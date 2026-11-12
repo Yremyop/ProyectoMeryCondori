@@ -53,7 +53,7 @@ MAIL_MAILER=log
 EOF
 fi
 if [ ! -f "$OUT/contrasenas.txt" ]; then
-  for usuario in admin vendedor; do
+  for usuario in merycondorim971@gmail.com sandralh.condori.2005@gmail.com; do
     echo "$usuario $(LC_ALL=C tr -dc 'A-HJ-NP-Za-km-z2-9' </dev/urandom | head -c 14)"
   done > "$OUT/contrasenas.txt"
 fi
@@ -81,7 +81,7 @@ run -e DB_HOST=db -e DB_DATABASE=$BD -e DB_USERNAME=root -e DB_PASSWORD= app php
 # Se lee por el descriptor 3: docker compose consume la entrada estándar y cortaría el bucle tras el primer usuario.
 while read -r usuario pw <&3; do
   hash=$(run app php -r 'echo password_hash($argv[1], PASSWORD_BCRYPT, ["cost" => 12]);' "$pw")
-  docker compose exec -T db mysql -uroot "$BD" -e "UPDATE usuarios SET password='$hash' WHERE usuario='${usuario%@*}'"  # %@* acepta contrasenas.txt viejos con correo
+  docker compose exec -T db mysql -uroot "$BD" -e "UPDATE usuarios SET password='$hash' WHERE usuario='$usuario'"
 done 3< "$OUT/contrasenas.txt"
 # Verificación: el paquete no sale si algún usuario conserva la contraseña de demostración.
 for demo in admin123 vendedor123; do
