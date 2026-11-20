@@ -60,10 +60,64 @@
     document.addEventListener('click', function (e) {
       var el = e.target.closest('[data-confirm]');
       if (!el) return;
-      if (!window.confirm(el.getAttribute('data-confirm'))) {
-        e.preventDefault();
+
+      e.preventDefault();
+      var text = el.getAttribute('data-confirm') || '¿Continuar?';
+      var modal = createConfirmModal(text, function () {
+        if (el.form) {
+          el.form.submit();
+          return;
+        }
+        if (el.getAttribute('href')) {
+          window.location.href = el.getAttribute('href');
+        }
+      });
+      if (modal) modal.querySelector('[data-confirm-accept]').focus();
+    });
+  }
+
+  function createConfirmModal(message, onConfirm) {
+    var overlay = document.createElement('div');
+    overlay.className = 'confirm-overlay';
+    overlay.innerHTML = [
+      '<div class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title">',
+      '  <h3 id="confirm-modal-title">Confirmación</h3>',
+      '  <p>' + escapeHtml(message) + '</p>',
+      '  <div class="confirm-actions">',
+      '    <button type="button" class="btn btn-outline" data-confirm-cancel>Cancelar</button>',
+      '    <button type="button" class="btn btn-primary" data-confirm-accept>Aceptar</button>',
+      '  </div>',
+      '</div>'
+    ].join('');
+
+    var close = function () { overlay.remove(); };
+    overlay.addEventListener('click', function (event) {
+      if (event.target === overlay) close();
+    });
+    overlay.querySelector('[data-confirm-cancel]').addEventListener('click', close);
+    overlay.querySelector('[data-confirm-accept]').addEventListener('click', function () {
+      close();
+      onConfirm();
+    });
+    document.body.appendChild(overlay);
+
+    document.addEventListener('keydown', function handler(event) {
+      if (event.key === 'Escape') {
+        close();
+        document.removeEventListener('keydown', handler);
       }
     });
+
+    return overlay;
+  }
+
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\"/g, '&quot;')
+      .replace(/'/g, '&#039;');
   }
 
   /* Ctrl/Cmd + K enfoca el buscador global */

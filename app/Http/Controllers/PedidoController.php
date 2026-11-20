@@ -60,6 +60,37 @@ class PedidoController extends Controller
         return back()->with('ok', 'Producto agregado al pedido.');
     }
 
+    public function actualizarCarrito(Request $request, int $indice)
+    {
+        $datos = $request->validate([
+            'cantidad' => ['required', 'integer', 'min:0'],
+        ]);
+
+        $carrito = $request->session()->get(self::CARRITO, []);
+        if (!isset($carrito[$indice])) {
+            return back()->with('error', 'La línea del carrito ya no existe.');
+        }
+
+        $cantidad = (int) $datos['cantidad'];
+        if ($cantidad <= 0) {
+            unset($carrito[$indice]);
+            $request->session()->put(self::CARRITO, array_values($carrito));
+            return back()->with('ok', 'Producto quitado del carrito.');
+        }
+
+        $producto = Producto::activos()->find($carrito[$indice]['producto_id']);
+        if (!$producto) {
+            unset($carrito[$indice]);
+            $request->session()->put(self::CARRITO, array_values($carrito));
+            return back()->with('error', 'Producto no válido.');
+        }
+
+        $carrito[$indice]['cantidad'] = $cantidad;
+        $request->session()->put(self::CARRITO, array_values($carrito));
+
+        return back()->with('ok', 'Cantidad actualizada.');
+    }
+
     public function quitar(Request $request, int $indice)
     {
         $carrito = $request->session()->get(self::CARRITO, []);

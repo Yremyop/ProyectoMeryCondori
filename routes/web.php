@@ -33,6 +33,7 @@ Route::middleware(['auth', 'activo', 'throttle:app'])->group(function () {
     Route::get('/ventas', [VentaController::class, 'index'])->name('ventas.index');
     Route::post('/ventas', [VentaController::class, 'store'])->name('ventas.store');
     Route::post('/ventas/carrito', [VentaController::class, 'agregar'])->name('ventas.carrito.agregar');
+    Route::patch('/ventas/carrito/{indice}', [VentaController::class, 'actualizarCarrito'])->whereNumber('indice')->name('ventas.carrito.actualizar');
     Route::delete('/ventas/carrito/{indice}', [VentaController::class, 'quitar'])->whereNumber('indice')->name('ventas.carrito.quitar');
     Route::post('/ventas/pedido/{pedido}', [VentaController::class, 'venderPedido'])->name('ventas.pedido');
     Route::post('/ventas/pedido/{pedido}/item', [VentaController::class, 'agregarItemPedido'])->name('ventas.pedido.item');
@@ -43,6 +44,7 @@ Route::middleware(['auth', 'activo', 'throttle:app'])->group(function () {
     Route::get('/pedidos', [PedidoController::class, 'index'])->name('pedidos.index');
     Route::post('/pedidos', [PedidoController::class, 'store'])->name('pedidos.store');
     Route::post('/pedidos/carrito', [PedidoController::class, 'agregar'])->name('pedidos.carrito.agregar');
+    Route::patch('/pedidos/carrito/{indice}', [PedidoController::class, 'actualizarCarrito'])->whereNumber('indice')->name('pedidos.carrito.actualizar');
     Route::delete('/pedidos/carrito/{indice}', [PedidoController::class, 'quitar'])->whereNumber('indice')->name('pedidos.carrito.quitar');
 
     // --- Solo Administrador ---

@@ -17,10 +17,10 @@
 
     <div class="card">
       <form method="GET" action="{{ route('productos.index') }}" class="filters">
-        <div class="field">
+        <!--<div class="field">
           <label>Buscar producto</label>
           <input type="text" name="buscar" placeholder="Código o nombre…" value="{{ $buscar }}">
-        </div>
+        </div>-->
         <div class="field">
           <label>Categoría</label>
           <select name="categoria">
@@ -70,6 +70,7 @@
               <th>Nombre</th>
               <th>Categoría</th>
               <th>Color</th>
+              <th>Tipo</th>
               <th class="right">Stock</th>
               @if ($esAdmin)<th class="nowrap">Acciones</th>@endif
             </tr>
@@ -91,6 +92,9 @@
                   {{ $p->color ?? 'Otro' }}
                 </span>
               </td>
+              <td>
+                <span class="chip {{ $p->es_generico ? 'chip-warn' : 'chip-soft' }}">{{ $p->tipo_producto }}</span>
+              </td>
               <td class="right">
                 <span class="stock-badge {{ $p->stock_bajo ? 'stock-low' : 'stock-ok' }}">{{ $p->stock }} u.</span>
               </td>
@@ -108,7 +112,7 @@
               @endif
             </tr>
           @empty
-            <tr class="table-empty"><td colspan="{{ $esAdmin ? 7 : 6 }}">No hay productos que coincidan con los filtros.</td></tr>
+            <tr class="table-empty"><td colspan="{{ $esAdmin ? 8 : 7 }}">No hay productos que coincidan con los filtros.</td></tr>
           @endforelse
           </tbody>
         </table>
@@ -158,6 +162,15 @@
           @endforeach
         </select>
         <div class="hint">El precio lo asigna el administrador en Inventario.</div>
+      </div>
+
+      <div class="field">
+        <label>Tipo de producto</label>
+        <select name="es_generico">
+          <option value="0" {{ (old('es_generico', $editando->es_generico ?? false) == 0) ? 'selected' : '' }}>Regular</option>
+          <option value="1" {{ (old('es_generico', $editando->es_generico ?? false) == 1) ? 'selected' : '' }}>Genérico</option>
+        </select>
+        <div class="hint">Los productos genéricos sirven como base adaptable para personalizar al momento del pedido.</div>
       </div>
 
       <div class="form-row">

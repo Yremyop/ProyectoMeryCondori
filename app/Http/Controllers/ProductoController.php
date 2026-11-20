@@ -39,6 +39,7 @@ class ProductoController extends Controller
     public function store(Request $request)
     {
         $datos = $this->validar($request);
+        $datos['es_generico'] = $request->boolean('es_generico');
         $datos['codigo'] = Producto::siguienteCodigo($datos['categoria'], $datos['color']);
         $datos['imagen'] = $this->guardarImagen($request);
         Producto::create($datos);
@@ -58,6 +59,7 @@ class ProductoController extends Controller
             $request->merge($fijos);
         }
         $datos = $this->validar($request);
+        $datos['es_generico'] = $request->boolean('es_generico');
         $anterior = $producto->imagen;
         if ($imagen = $this->guardarImagen($request)) {
             $datos['imagen'] = $imagen;
@@ -88,6 +90,7 @@ class ProductoController extends Controller
             'color' => ['required', Rule::in(Producto::COLORES)],
             'stock' => ['required', 'integer', 'min:0'],
             'stock_minimo' => ['required', 'integer', 'min:0'],
+            'es_generico' => ['sometimes', 'boolean'],
             'imagen' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
     }

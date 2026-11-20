@@ -212,6 +212,10 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.92em;bac
 .chip .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0;}
 .chip-alert{background:var(--wine-soft);color:var(--wine);border-color:transparent;}
 .chip-alert:hover{background:#F2D2DC;color:var(--wine);}
+.chip-warn{background:var(--gold-tint);color:var(--gold-ink);border-color:transparent;}
+.chip-warn:hover{background:var(--gold-soft);color:var(--gold-ink);}
+.chip-soft{background:var(--surface-2);color:var(--ink-soft);border-color:var(--line-soft);}
+.chip-soft:hover{background:var(--surface);color:var(--ink);}
 .chip-quiet{background:var(--emerald-soft);color:var(--emerald-dark);border-color:transparent;}
 .chip.is-on{background:var(--emerald);color:#FFFFFF;border-color:var(--emerald);}
 .chip.is-on:hover{background:var(--emerald-dark);color:#FFFFFF;}
@@ -424,6 +428,18 @@ input:focus,select:focus,textarea:focus{
   padding:16px 18px;min-width:0;
 }
 .modal-form h3{font-family:'Inter',Arial,sans-serif;font-size:14px;font-weight:700;margin:0 0 14px;}
+
+.confirm-overlay{
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  background:rgba(16,24,40,.45);padding:20px;z-index:1000;
+}
+.confirm-modal{
+  width:min(420px,100%);background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--r);box-shadow:0 22px 48px rgba(17,24,39,.18);padding:18px 18px 16px;
+}
+.confirm-modal h3{margin:0 0 10px;font-size:15px;color:var(--ink);}
+.confirm-modal p{margin:0 0 16px;font-size:13px;line-height:1.5;color:var(--ink-2);}
+.confirm-actions{display:flex;justify-content:flex-end;gap:8px;}
 
 /* =========================================================
    6. Avisos, vacíos, carrito

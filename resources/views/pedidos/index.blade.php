@@ -65,6 +65,7 @@
                           data-confirm="¿Cancelar el pedido Nº {{ $p->id }} de {{ $p->cliente->nombre ?? 'este cliente' }}? No se podrá reabrir.">Cancelar</button>
                 </form>
               </div>
+              <!-- Mostrar estado actual -->
             @else
               <span class="estado-tag estado-{{ $p->estado }}">{{ $estados[$p->estado] ?? $p->estado }}</span>
               @if ($p->dias_retraso > 0)
@@ -73,7 +74,7 @@
               @if ($p->venta_id)
                 <br><a href="{{ route('facturas.show', $p->venta_id) }}" style="font-size:11px;">✓ Facturado</a>
               @endif
-            @endif
+            @endif 
           </td>
         </tr>
         @empty
@@ -115,7 +116,14 @@
       @else
         @foreach ($carrito as $i => $l)
           <div class="cart-line">
-            <span>{{ (int)$l['cantidad'] }} × {{ $l['nombre'] }}</span>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span>{{ $l['nombre'] }}</span>
+              <form method="POST" action="{{ route('pedidos.carrito.actualizar', $i) }}" style="display:inline-flex;align-items:center;gap:6px;">
+                @csrf @method('PATCH')
+                <input type="number" name="cantidad" value="{{ (int)$l['cantidad'] }}" min="0" step="1" style="width:70px;height:var(--h-sm);text-align:right;">
+                <button type="submit" class="btn btn-outline btn-small">Guardar</button>
+              </form>
+            </div>
             <span class="cart-amount">
               {{ dinero($l['cantidad'] * $l['precio']) }}
               <form method="POST" action="{{ route('pedidos.carrito.quitar', $i) }}">
@@ -140,7 +148,7 @@
         </select>
       </div>
       <div class="form-row">
-        <div class="field"><label>Fecha de pedido</label><input type="date" name="fecha_pedido" value="{{ old('fecha_pedido', date('Y-m-d')) }}"></div>
+        <!--  <div class="field"><label>Fecha de pedido</label><input type="date" name="fecha_pedido" value="{{ old('fecha_pedido', date('Y-m-d')) }}"></div> -->
         <div class="field"><label>Fecha de entrega</label><input type="date" name="fecha_entrega" value="{{ old('fecha_entrega') }}" required></div>
       </div>
       <div class="form-row">
@@ -150,6 +158,7 @@
           <input type="number" step="0.01" min="{{ $minimoAdelanto }}" name="adelanto" value="{{ old('adelanto', $minimoAdelanto) }}" required>
           <div class="hint">Mínimo 50 % del total: {{ dinero($minimoAdelanto) }}</div>
         </div>
+        <!-- Mostrar estado actual 
         <div class="field">
           <label>Estado</label>
           <select name="estado">
@@ -157,7 +166,7 @@
               <option value="{{ $k }}" {{ $k === old('estado', 'Pendiente') ? 'selected' : '' }}>{{ $l }}</option>
             @endforeach
           </select>
-        </div>
+        </div> -->
       </div>
       <div class="form-actions">
         <button type="submit" class="btn btn-primary btn-block" data-confirm="¿Registrar el pedido por {{ dinero($totalCarrito) }}? Revisa cantidades, fecha de entrega y adelanto.">Confirmar pedido</button>

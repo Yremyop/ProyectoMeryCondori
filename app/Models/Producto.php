@@ -25,12 +25,12 @@ class Producto extends Model
     ];
 
     protected $fillable = [
-        'codigo', 'nombre', 'categoria', 'color', 'precio', 'stock', 'stock_minimo', 'imagen', 'activo',
+        'codigo', 'nombre', 'categoria', 'color', 'precio', 'stock', 'stock_minimo', 'imagen', 'activo', 'es_generico',
     ];
 
     protected function casts(): array
     {
-        return ['precio' => 'float', 'stock' => 'integer', 'stock_minimo' => 'integer', 'activo' => 'boolean'];
+        return ['precio' => 'float', 'stock' => 'integer', 'stock_minimo' => 'integer', 'activo' => 'boolean', 'es_generico' => 'boolean'];
     }
 
     /** Código consecutivo por categoría + color: Esp. Aventureros + Rojo → EAROJ001, EAROJ002… */
@@ -62,6 +62,15 @@ class Producto extends Model
             $q->where('color', $color);
         }
         return $q->orderBy('nombre', $orden === 'desc' ? 'desc' : 'asc');
+    }
+
+    public function scopeGenericos($q) { return $q->where('es_generico', true); }
+
+    public function esGenerico(): bool { return (bool) $this->es_generico; }
+
+    public function getTipoProductoAttribute(): string
+    {
+        return $this->es_generico ? 'Genérico' : 'Regular';
     }
 
     /** Ya figura en ventas o pedidos: su nombre, categoría y color quedan fijos para no alterar el historial. */

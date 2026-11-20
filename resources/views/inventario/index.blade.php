@@ -9,10 +9,10 @@
 @endphp
 <div class="card">
   <form method="GET" action="{{ route('inventario.index') }}" class="filters">
-    <div class="field">
+    <!--<div class="field">
       <label>Buscar producto</label>
       <input type="text" name="buscar" placeholder="Código o nombre…" value="{{ $buscar }}">
-    </div>
+    </div>-->
     <div class="field">
       <label>Categoría</label>
       <select name="categoria">
@@ -36,6 +36,13 @@
       <select name="orden">
         <option value="asc" {{ ($orden !== 'desc') ? 'selected' : '' }}>Nombre A–Z</option>
         <option value="desc" {{ ($orden === 'desc') ? 'selected' : '' }}>Nombre Z–A</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Estado</label>
+      <select name="estado">
+        <option value="ok">ok</option>
+        <option value="sin stock">Sin stock</option>
       </select>
     </div>
     <div class="filters-actions">

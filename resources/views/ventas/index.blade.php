@@ -156,7 +156,14 @@
       @else
         @foreach ($carrito as $i => $l)
           <div class="cart-line">
-            <span>{{ (int)$l['cantidad'] }} × {{ $l['nombre'] }}</span>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span>{{ $l['nombre'] }}</span>
+              <form method="POST" action="{{ route('ventas.carrito.actualizar', $i) }}" style="display:inline-flex;align-items:center;gap:6px;">
+                @csrf @method('PATCH')
+                <input type="number" name="cantidad" value="{{ (int)$l['cantidad'] }}" min="0" step="1" style="width:70px;height:var(--h-sm);text-align:right;">
+                <button type="submit" class="btn btn-outline btn-small">Guardar</button>
+              </form>
+            </div>
             <span class="cart-amount">
               {{ dinero($l['cantidad'] * $l['precio']) }}
               <form method="POST" action="{{ route('ventas.carrito.quitar', $i) }}">
