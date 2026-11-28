@@ -8,6 +8,11 @@ class Pedido extends Model
 {
     public const UPDATED_AT = null;
 
+    public const TIPOS = [
+        'definido' => 'Producto definido',
+        'personalizado' => 'Personalizado',
+    ];
+
     public const ESTADOS = [
         'Pendiente' => 'Pendiente', 'EnProceso' => 'En proceso', 'Listo' => 'Listo',
         'Entregado' => 'Entregado', 'Cancelado' => 'Cancelado',
@@ -23,8 +28,8 @@ class Pedido extends Model
     public const FINALES = ['Entregado', 'Cancelado'];
 
     protected $fillable = [
-        'cliente_id', 'diseno', 'tamano', 'colores', 'fecha_entrega', 'adelanto', 'total_pedido', 'estado', 'created_at',
-        'entregado_at', 'venta_id',
+        'cliente_id', 'producto_base_id', 'diseno', 'tamano', 'colores', 'fecha_entrega', 'adelanto', 'total_pedido', 'estado', 'created_at',
+        'entregado_at', 'venta_id', 'tipo_pedido', 'priorizado',
     ];
 
     protected function casts(): array
@@ -32,14 +37,20 @@ class Pedido extends Model
         return [
             'fecha_entrega' => 'date', 'entregado_at' => 'date', 'created_at' => 'datetime',
             'adelanto' => 'float', 'total_pedido' => 'float',
+            'priorizado' => 'boolean',
         ];
     }
 
     public function cliente() { return $this->belongsTo(Cliente::class); }
 
+    public function productoBase() { return $this->belongsTo(Producto::class, 'producto_base_id'); }
+
     public function items() { return $this->hasMany(PedidoItem::class); }
 
     public function scopeActivos($q) { return $q->whereIn('estado', self::ACTIVOS); }
+
+    /** Pedidos que aún no se entregaron ni cancelaron (incluye Listo). */
+    public function scopeAbiertos($q) { return $q->whereNotIn('estado', self::FINALES); }
 
     /** @return string[] líneas "3x Parche logo" */
     public function getItemsListaAttribute(): array
@@ -63,9 +74,78 @@ class Pedido extends Model
         return $this->total_pedido - $this->adelanto;
     }
 
+    /**
+     * Mensaje de lo que falta para que un pedido pueda estar Listo, o null si el stock alcanza.
+     * Descuenta lo que ya espera en otros pedidos Listo. La venta vuelve a verificar y bloquear el stock.
+     *
+     * @param array<int,int> $requerido producto_id => unidades
+     */
+    public static function faltanteParaListo(array $requerido, ?int $pedidoId = null, bool $bloquearProductos = false): ?string
+    {
+        ksort($requerido);
+        foreach ($requerido as $productoId => $cantidad) {
+            $producto = $bloquearProductos
+                ? Producto::lockForUpdate()->find($productoId)
+                : Producto::find($productoId);
+            $comprometido = $producto ? $producto->comprometido($pedidoId) : 0;
+            $disponible = max(0, ($producto->stock ?? 0) - $comprometido);
+            if ($disponible < $cantidad) {
+                return 'No hay stock suficiente para marcarlo como Listo: ' . ($producto->nombre ?? 'producto')
+                    . " (disponible $disponible, pedido $cantidad). Actualiza el inventario primero.";
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Pasa a Listo, solos, los pedidos abiertos (Pendiente o En proceso) con alguno de estos productos cuyo stock ya alcanza
+     * para TODAS sus cantidades. Primero los prioritarios y los más antiguos, para repartir el stock con orden.
+     * Llamar dentro de la transacción que cambió el stock.
+     *
+     * @param int[] $productoIds
+     * @return int[] ids de los pedidos que pasaron a Listo
+     */
+    public static function promoverListos(array $productoIds): array
+    {
+        $productoIds = array_values(array_unique(array_filter($productoIds)));
+        if ($productoIds === []) {
+            return [];
+        }
+
+        $promovidos = [];
+        $candidatos = static::whereIn('estado', ['Pendiente', 'EnProceso'])
+            ->whereHas('items', fn ($q) => $q->whereIn('producto_id', $productoIds))
+            ->with('items')->lockForUpdate()
+            ->orderByDesc('priorizado')->orderBy('created_at')->orderBy('id')->get();
+
+        foreach ($candidatos as $pedido) {
+            $requerido = $pedido->items->whereNotNull('producto_id')->groupBy('producto_id')
+                ->map(fn ($lineas) => (int) $lineas->sum('cantidad'))->all();
+            if ($requerido !== [] && static::faltanteParaListo($requerido, $pedido->id, true) === null) {
+                $pedido->update(['estado' => 'Listo']);
+                $promovidos[] = $pedido->id;
+            }
+        }
+
+        return $promovidos;
+    }
+
+    /** Texto para avisar al usuario de los pedidos que pasaron solos a Listo ('' si no hubo). */
+    public static function avisoPromovidos(array $ids): string
+    {
+        return $ids === [] ? '' : ' Pasaron a Listo y ya se pueden facturar: pedido(s) Nº ' . implode(', ', $ids) . '.';
+    }
+
+    /** Lo que falta cobrar: 0 si el pedido ya se entregó (se cobró en la venta) o se canceló. */
+    public function getSaldoPendienteAttribute(): float
+    {
+        return $this->cerrado ? 0.0 : max(0.0, $this->saldo);
+    }
+
     public function getAtrasadoAttribute(): bool
     {
-        return in_array($this->estado, self::ACTIVOS, true)
+        return !$this->cerrado
             && $this->fecha_entrega && $this->fecha_entrega->lt(today());
     }
 

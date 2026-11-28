@@ -59,14 +59,14 @@ class ClienteController extends Controller
     private function validar(Request $request, ?Cliente $actual = null): array
     {
         $request->merge([
-            'documento' => preg_replace('/\s+/', '', trim((string) $request->input('documento'))),
+            'documento' => Cliente::normalizarDocumento((string) $request->input('documento')),
             'telefono' => preg_replace('/[\s-]+/', '', (string) $request->input('telefono')) ?: null,
         ]);
 
         $datos = $request->validate([
             'nombre' => ['required', 'string', 'max:150'],
             'documento' => ['required', 'string', 'max:50', function ($attr, $valor, $fail) use ($actual) {
-                $existe = Cliente::whereRaw("REPLACE(UPPER(documento), ' ', '') = ?", [strtoupper($valor)])
+                $existe = Cliente::conDocumentoNormalizado($valor)
                     ->when($actual, fn ($q) => $q->where('id', '<>', $actual->id))->exists();
                 if ($existe) {
                     $fail('El carnet/NIT ya está registrado para otro cliente.');

@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Middleware\EsAdministrador;
+use App\Http\Middleware\PermisoRequerido;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\UsuarioActivo;
 use App\Models\LogSeguridad;
@@ -16,7 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['admin' => EsAdministrador::class, 'activo' => UsuarioActivo::class]);
+        $middleware->alias([
+            'activo' => UsuarioActivo::class,
+            'permiso' => PermisoRequerido::class,
+        ]);
         $middleware->web(append: [SecurityHeaders::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

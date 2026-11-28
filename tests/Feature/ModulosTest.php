@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Cliente;
+use App\Models\InventarioIngreso;
 use App\Models\Pedido;
 use App\Models\Producto;
 use App\Models\Usuario;
@@ -19,11 +20,41 @@ class ModulosTest extends TestCase
 
     private Usuario $admin;
 
+    private Usuario $vendedor;
+
     protected function setUp(): void
     {
         parent::setUp();
         $this->admin = $this->admin();
-        $this->actingAs($this->admin);
+        $this->vendedor = $this->vendedor();
+        // Por defecto opera el Vendedor (registra clientes, pedidos y ventas); el Administrador se usa donde corresponde.
+        $this->actingAs($this->vendedor);
+    }
+
+    public function test_pedidos_busca_clientes_y_muestra_precio_unitario_en_carrito(): void
+    {
+        $producto = $this->producto(['nombre' => 'Parche precio', 'precio' => 12.5]);
+        $this->post('/pedidos/carrito', ['producto_id' => $producto->id, 'cantidad' => 2])
+            ->assertSessionHasNoErrors();
+
+        $this->get(route('pedidos.index', ['registrar' => 'definido']))
+            ->assertSee('data-cliente-search', false)
+            ->assertSee('name="cliente_documento"', false)
+            ->assertSee('Precio unitario: Bs 12.50')
+            ->assertSee('Bs 25.00');
+
+        $this->productoGenerico();
+        $this->get(route('pedidos.index', ['registrar' => 'personalizado']))
+            ->assertSee('data-cliente-search', false)
+            ->assertSee('pedido-producto-base');
+    }
+
+    private function productoGenerico(array $extra = []): Producto
+    {
+        return $this->producto($extra + [
+            'nombre' => 'Base genérica',
+            'es_generico' => true,
+        ]);
     }
 
     // ---------- Clientes ----------
@@ -35,14 +66,15 @@ class ModulosTest extends TestCase
         $this->assertSame('Ana', $ana->nombre);
         $this->assertSame('123456', $ana->documento);
         $this->assertSame('70000001', $ana->telefono);
+        $this->get(route('clientes.index'))->assertOk()->assertSee('Ana');
 
         // Celular boliviano: 8 dígitos y empieza en 6 o 7.
         foreach (['7000000', '50000000', '7000000a', '700000011'] as $malo) {
             $this->post('/clientes', ['nombre' => 'X', 'documento' => '999', 'telefono' => $malo])->assertSessionHasErrors('telefono');
         }
 
-        // Mismo documento (con espacios / minúsculas) para otro cliente: rechazado.
-        $this->post('/clientes', ['nombre' => 'Otra', 'documento' => '123  456'])->assertSessionHasErrors('documento');
+        // El mismo documento con espacios o guiones para otro cliente se rechaza.
+        $this->post('/clientes', ['nombre' => 'Otra', 'documento' => '123- 456'])->assertSessionHasErrors('documento');
         $this->assertSame(1, Cliente::count());
 
         // Editar al mismo cliente conservando su documento: permitido.
@@ -51,6 +83,113 @@ class ModulosTest extends TestCase
 
         $this->delete("/clientes/{$ana->id}")->assertSessionHas('ok');
         $this->assertSame(0, Cliente::count());
+    }
+
+    public function test_busqueda_clientes_esta_en_la_barra_superior_sin_duplicarse(): void
+    {
+        $this->cliente(['nombre' => 'Ana Cliente']);
+        $this->cliente(['nombre' => 'Beatriz Cliente']);
+
+        $respuesta = $this->get(route('clientes.index', ['buscar' => 'Ana']))
+            ->assertOk()
+            ->assertSee('Ana Cliente')
+            ->assertDontSee('Beatriz Cliente')
+            ->assertSee('clientes-appbar-search', false)
+            ->assertSee('data-live-search-form', false)
+            ->assertSee('data-live-results="clientes"', false)
+            ->assertSee('aria-controls="rail"', false);
+
+        $this->assertSame(1, substr_count($respuesta->getContent(), 'name="buscar"'));
+    }
+
+    public function test_busquedas_del_catalogo_y_clientes_ignoran_mayusculas_tildes_y_usan_subcadenas(): void
+    {
+        $this->cliente(['nombre' => 'Ángela Campamento']);
+        $this->producto(['nombre' => 'Café Acampar']);
+
+        $this->get(route('clientes.index', ['buscar' => 'GELA CAMPA']))
+            ->assertOk()
+            ->assertSee('Ángela Campamento');
+        $this->get(route('productos.index', ['buscar' => 'FE ACAM']))
+            ->assertOk()
+            ->assertSee('Café Acampar');
+        $this->get(route('inventario.index', ['buscar' => 'fe acam']))
+            ->assertOk()
+            ->assertSee('Café Acampar');
+        $this->get(route('buscar', ['q' => 'cafe acam']))
+            ->assertOk()
+            ->assertSee('Café Acampar');
+    }
+
+    public function test_sugerencias_globales_y_filtros_muestran_buscadores_en_vivo(): void
+    {
+        $this->cliente(['nombre' => 'Ángela Campamento']);
+        $this->get(route('buscar.sugerencias', ['q' => 'angela camp']))
+            ->assertOk()
+            ->assertJsonPath('items.0.titulo', 'Ángela Campamento');
+
+        $this->get(route('productos.index'))
+            ->assertOk()
+            ->assertSee('data-live-search-form', false)
+            ->assertSee('data-live-results="productos"', false);
+        $this->get(route('inventario.index'))
+            ->assertOk()
+            ->assertSee('data-live-search-form', false)
+            ->assertSee('name="buscar"', false)
+            ->assertSee('data-live-results="inventario"', false);
+        $this->actingAs($this->admin);
+        $this->get(route('reportes.index'))
+            ->assertOk()
+            ->assertSee('data-filtro="reporte-cliente"', false)
+            ->assertSee('data-filtro="reporte-producto"', false);
+        $this->actingAs($this->vendedor);
+        $this->get(route('ventas.index', ['modal_venta' => 'directa']))
+            ->assertOk()
+            ->assertSee('data-cliente-search', false)
+            ->assertSee('data-venta-product-search', false);
+    }
+
+    public function test_modal_nuevo_cliente_se_abre_y_publica_al_endpoint_existente(): void
+    {
+        $respuesta = $this->get(route('clientes.index'))
+            ->assertOk()
+            ->assertSee('Nuevo Cliente')
+            ->assertSee('data-cliente-modal-open', false)
+            ->assertSee('data-cliente-modal-close', false)
+            ->assertSee('id="cliente-modal"', false)
+            ->assertSee('Nuevo cliente')
+            ->assertSee('NOMBRE COMPLETO')
+            ->assertSee('CARNET / NIT')
+            ->assertSee('CELULAR')
+            ->assertSee('EMAIL')
+            ->assertSee('placeholder="70000000"', false)
+            ->assertSee('Registrar cliente')
+            ->assertSee('action="' . route('clientes.store') . '"', false);
+
+        $this->assertSame(1, substr_count($respuesta->getContent(), 'name="nombre"'));
+    }
+
+    public function test_modal_nuevo_cliente_reabre_con_errores_de_validacion(): void
+    {
+        $this->from(route('clientes.index'))
+            ->post(route('clientes.store'), [
+                'nombre' => '',
+                'documento' => '',
+                'telefono' => '123',
+                'email' => 'correo-invalido',
+            ])
+            ->assertRedirect(route('clientes.index'))
+            ->assertSessionHasErrors(['nombre', 'documento', 'telefono', 'email']);
+
+        $this->get(route('clientes.index'))
+            ->assertOk()
+            ->assertSee('id="cliente-modal"', false)
+            ->assertSee('data-open-on-load', false)
+            ->assertSee('id="cliente-nombre-error"', false)
+            ->assertSee('id="cliente-documento-error"', false)
+            ->assertSee('id="cliente-telefono-error"', false)
+            ->assertSee('id="cliente-email-error"', false)
+            ->assertDontSee('data-feedback-modal', false);
     }
 
     public function test_no_se_elimina_cliente_con_ventas(): void
@@ -65,6 +204,7 @@ class ModulosTest extends TestCase
     // ---------- Productos ----------
     public function test_productos_alta_con_imagen_codigo_unico_y_desactivar(): void
     {
+        $this->actingAs($this->admin);
         Storage::fake('public');
         $datos = ['nombre' => 'Camisa', 'categoria' => 'Esp. Aventureros', 'color' => 'Azul', 'stock' => 7, 'stock_minimo' => 3];
 
@@ -102,11 +242,39 @@ class ModulosTest extends TestCase
         $this->get('/productos')->assertDontSee('Camisa v2');
     }
 
+    public function test_producto_nuevo_acepta_stock_minimo_cero_y_color_personalizado(): void
+    {
+        $this->actingAs($this->admin);
+        $this->post('/productos', [
+            'nombre' => 'Parche Turquesa',
+            'categoria' => 'Esp. Aventureros',
+            'color' => 'Otro',
+            'otro_color' => ' Turquesa ',
+            'stock' => 0,
+            'stock_minimo' => 0,
+        ])->assertSessionHasNoErrors();
+
+        $producto = Producto::firstOrFail();
+        $this->assertSame('Turquesa', $producto->color);
+        $this->assertSame(0, $producto->stock_minimo);
+        $this->assertSame('EATUR001', $producto->codigo);
+
+        $this->put("/productos/{$producto->id}", [
+            'nombre' => 'Parche Turquesa actualizado',
+            'categoria' => 'Esp. Aventureros',
+            'color' => 'Turquesa',
+            'stock' => 0,
+            'stock_minimo' => 0,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('Turquesa', $producto->fresh()->color);
+    }
+
     public function test_producto_con_ventas_no_cambia_nombre_categoria_ni_color(): void
     {
         $p = $this->producto(['nombre' => 'Original', 'stock' => 10]);
         $this->post('/ventas/carrito', ['producto_id' => $p->id, 'cantidad' => 1]);
         $this->post('/ventas', ['cliente_id' => $this->cliente()->id])->assertSessionMissing('error');
+        $this->actingAs($this->admin);
         $datos = ['nombre' => 'Original', 'categoria' => $p->categoria, 'color' => $p->color, 'stock' => 9, 'stock_minimo' => 2];
 
         $this->put("/productos/{$p->id}", ['nombre' => 'Otro'] + $datos)->assertSessionHas('error');
@@ -123,15 +291,86 @@ class ModulosTest extends TestCase
     {
         $this->producto(['codigo' => 'R1', 'nombre' => 'Parche Rojo', 'color' => 'Rojo']);
         $this->producto(['codigo' => 'A1', 'nombre' => 'Parche Azul', 'color' => 'Azul']);
+        $this->producto(['codigo' => 'G1', 'nombre' => 'Base genérica', 'es_generico' => true]);
 
-        $this->get('/productos?color=Azul')->assertSee('Parche Azul')->assertDontSee('Parche Rojo');
-        $this->get('/productos?buscar=R1')->assertSee('Parche Rojo')->assertDontSee('Parche Azul');
-        $this->get('/inventario?color=Rojo')->assertSee('Parche Rojo')->assertDontSee('Parche Azul');
+        $this->get('/productos?color=Azul')->assertOk()->assertViewHas('productos', function ($productos) {
+            $nombres = $productos->getCollection()->pluck('nombre');
+            return $nombres->contains('Parche Azul') && !$nombres->contains('Parche Rojo');
+        });
+        $this->get('/productos?buscar=R1')->assertOk()->assertViewHas('productos', function ($productos) {
+            $nombres = $productos->getCollection()->pluck('nombre');
+            return $nombres->contains('Parche Rojo') && !$nombres->contains('Parche Azul');
+        });
+        $this->get('/productos?tipo=generico')->assertOk()->assertViewHas('productos', function ($productos) {
+            $nombres = $productos->getCollection()->pluck('nombre');
+            return $nombres->contains('Base genérica') && !$nombres->contains('Parche Rojo');
+        });
+        $this->get('/productos?tipo=regular')->assertOk()->assertViewHas('productos', function ($productos) {
+            $nombres = $productos->getCollection()->pluck('nombre');
+            return $nombres->contains('Parche Rojo') && !$nombres->contains('Base genérica');
+        });
+        $this->get('/inventario?color=Rojo')->assertOk()->assertViewHas('productos', function ($productos) {
+            $nombres = $productos->getCollection()->pluck('nombre');
+            return $nombres->contains('Parche Rojo') && !$nombres->contains('Parche Azul');
+        });
+    }
+
+    public function test_catalogo_respeta_el_orden_alfabetico_seleccionado(): void
+    {
+        $this->producto(['nombre' => 'Zorro']);
+        $this->producto(['nombre' => 'Aventurero']);
+
+        $this->get('/productos?orden=asc')->assertViewHas('productos', fn ($productos) =>
+            $productos->pluck('nombre')->values()->all() === ['Aventurero', 'Zorro']);
+        $this->get('/productos?orden=desc')->assertViewHas('productos', fn ($productos) =>
+            $productos->pluck('nombre')->values()->all() === ['Zorro', 'Aventurero']);
+    }
+
+    public function test_catalogo_no_muestra_cantidad_en_la_tabla(): void
+    {
+        $this->producto(['nombre' => 'Producto sin cantidad en tabla', 'stock' => 13]);
+
+        $this->get('/productos')->assertOk()
+            ->assertSee('Producto sin cantidad en tabla')
+            ->assertDontSee('<th class="right">Stock</th>', false)
+            ->assertDontSee('13 u.');
+    }
+
+    public function test_catalogo_pagina_resultados_y_conserva_filtros(): void
+    {
+        for ($i = 1; $i <= 26; $i++) {
+            $this->producto([
+                'codigo' => 'CAT' . str_pad((string) $i, 3, '0', STR_PAD_LEFT),
+                'nombre' => 'Catalogo ' . str_pad((string) $i, 2, '0', STR_PAD_LEFT),
+                'categoria' => 'Parches Personalizados',
+                'color' => 'Rojo',
+            ]);
+        }
+
+        $url = '/productos?categoria=' . urlencode('Parches Personalizados') . '&color=Rojo&orden=desc';
+        $this->get($url)
+            ->assertOk()
+            ->assertViewHas('productos', function ($productos) {
+                $this->assertSame(26, $productos->total());
+                $this->assertSame(25, $productos->count());
+                $this->assertTrue(str_contains($productos->nextPageUrl(), 'categoria='));
+                $this->assertTrue(str_contains($productos->nextPageUrl(), 'color=Rojo'));
+                $this->assertTrue(str_contains($productos->nextPageUrl(), 'orden=desc'));
+                return true;
+            })
+            ->assertSee('Siguiente');
+
+        $this->get($url . '&page=2')
+            ->assertOk()
+            ->assertViewHas('productos', fn ($productos) => $productos->currentPage() === 2
+                && $productos->total() === 26
+                && $productos->count() === 1);
     }
 
     // ---------- Inventario ----------
     public function test_admin_modifica_stock_y_precio_sin_negativos(): void
     {
+        $this->actingAs($this->admin);
         $p = $this->producto(['stock' => 3, 'precio' => 10]);
         $this->post("/inventario/{$p->id}/ajustar", ['stock' => 8, 'precio' => '12.50'])->assertSessionHasNoErrors();
         $this->post("/inventario/{$p->id}/ajustar", ['stock' => 8, 'precio' => '12.5'])->assertSessionHasNoErrors(); // mismo precio: no se registra
@@ -147,6 +386,92 @@ class ModulosTest extends TestCase
 
         $this->post("/inventario/{$p->id}/ajustar", ['stock' => 0, 'precio' => 12.5]);
         $this->get('/inventario')->assertSee('Sin stock');
+    }
+
+    public function test_ingreso_multiple_actualiza_stock_y_registra_al_usuario_autenticado(): void
+    {
+        $this->actingAs($this->admin);
+        $primero = $this->producto(['codigo' => 'ING1', 'nombre' => 'Parche Primero', 'stock' => 3]);
+        $segundo = $this->producto(['codigo' => 'ING2', 'nombre' => 'Parche Segundo', 'stock' => 8]);
+
+        $this->get('/inventario')->assertOk()
+            ->assertSee('Ingresar productos')
+            ->assertSee('Parche Primero')
+            ->assertSee('Registrado por');
+
+        $this->post('/inventario/ingresos', [
+            'usuario_id' => 999,
+            'entradas' => [
+                ['producto_id' => $primero->id, 'cantidad' => 4],
+                ['producto_id' => $segundo->id, 'cantidad' => 2],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(7, $primero->fresh()->stock);
+        $this->assertSame(10, $segundo->fresh()->stock);
+        $this->assertSame(2, InventarioIngreso::count());
+        $this->assertDatabaseHas('inventario_ingresos', [
+            'producto_id' => $primero->id,
+            'usuario_id' => $this->admin->id,
+            'cantidad' => 4,
+        ]);
+        $this->assertDatabaseHas('inventario_ingresos', [
+            'producto_id' => $segundo->id,
+            'usuario_id' => $this->admin->id,
+            'cantidad' => 2,
+        ]);
+    }
+
+    public function test_ingreso_multiple_no_aplica_parcialmente_si_supera_stock_maximo(): void
+    {
+        $this->actingAs($this->admin);
+        $primero = $this->producto(['stock' => 5]);
+        $segundo = $this->producto(['stock' => 99999]);
+
+        $this->post('/inventario/ingresos', [
+            'entradas' => [
+                ['producto_id' => $primero->id, 'cantidad' => 3],
+                ['producto_id' => $segundo->id, 'cantidad' => 2],
+            ],
+        ])->assertSessionHasErrors('entradas.1.cantidad');
+
+        $this->assertSame(5, $primero->fresh()->stock);
+        $this->assertSame(99999, $segundo->fresh()->stock);
+        $this->assertSame(0, InventarioIngreso::count());
+    }
+
+    public function test_filtro_estado_inventario_considera_stock_cero_o_negativo_sin_stock(): void
+    {
+        $this->producto(['codigo' => 'OK1', 'nombre' => 'Disponible', 'stock' => 1]);
+        $this->producto(['codigo' => 'S0', 'nombre' => 'Agotado', 'stock' => 0]);
+        $this->producto(['codigo' => 'SN', 'nombre' => 'Stock negativo', 'stock' => -1]);
+
+        $this->get('/inventario?estado=ok')
+            ->assertOk()
+            ->assertViewHas('productos', function ($productos) {
+                $nombres = $productos->getCollection()->pluck('nombre');
+                return $nombres->contains('Disponible')
+                    && !$nombres->contains('Agotado')
+                    && !$nombres->contains('Stock negativo');
+            });
+
+        $this->get('/inventario?estado=sin%20stock')
+            ->assertOk()
+            ->assertViewHas('productos', function ($productos) {
+                $nombres = $productos->getCollection()->pluck('nombre');
+                return $nombres->contains('Agotado')
+                    && $nombres->contains('Stock negativo')
+                    && !$nombres->contains('Disponible');
+            });
+
+        $this->get('/inventario?estado=desconocido')
+            ->assertOk()
+            ->assertViewHas('productos', function ($productos) {
+                $nombres = $productos->getCollection()->pluck('nombre');
+                return $nombres->contains('Disponible')
+                    && $nombres->contains('Agotado')
+                    && $nombres->contains('Stock negativo');
+            });
     }
 
     // ---------- Ventas ----------
@@ -168,11 +493,234 @@ class ModulosTest extends TestCase
         $this->assertCount(2, $venta->detalles);
         $this->assertSame(7, $a->fresh()->stock);
         $this->assertSame(2, $b->fresh()->stock);
-        $this->assertSame($this->admin->id, $venta->usuario_id);
+        $this->assertSame($this->vendedor->id, $venta->usuario_id);
 
         // El carrito se vacía tras confirmar.
         $this->post('/ventas', ['cliente_id' => $c->id])->assertSessionHas('error');
         $this->assertSame(1, Venta::count());
+    }
+
+    public function test_venta_directa_reutiliza_ci_existente_o_crea_cliente_nuevo(): void
+    {
+        $existente = $this->cliente(['nombre' => 'Cliente Existente', 'documento' => '12-345 678']);
+        $productoExistente = $this->producto(['stock' => 3]);
+        $this->post('/ventas?modal_venta=directa', [
+            'cliente_nombre' => 'Nombre ingresado distinto',
+            'cliente_documento' => '12345678',
+            'productos' => [['producto_id' => $productoExistente->id, 'cantidad' => 1]],
+        ])->assertSessionHasNoErrors();
+
+        $ventaExistente = Venta::firstOrFail();
+        $this->assertSame($existente->id, $ventaExistente->cliente_id);
+        $this->assertSame(1, Cliente::count());
+
+        $productoNuevo = $this->producto(['stock' => 2]);
+        $this->post('/ventas?modal_venta=directa', [
+            'cliente_nombre' => 'Cliente Nuevo Venta',
+            'cliente_documento' => '98-76 543',
+            'cliente_telefono' => '7000-0000',
+            'cliente_email' => 'nuevo@example.com',
+            'productos' => [['producto_id' => $productoNuevo->id, 'cantidad' => 1]],
+        ])->assertSessionHasNoErrors();
+
+        $clienteNuevo = Cliente::where('documento', '9876543')->firstOrFail();
+        $ventaNueva = Venta::latest('id')->firstOrFail();
+        $this->assertSame($clienteNuevo->id, $ventaNueva->cliente_id);
+        $this->assertSame('70000000', $clienteNuevo->telefono);
+        $this->assertSame(2, Cliente::count());
+        $this->get(route('clientes.index'))->assertSee('Cliente Nuevo Venta');
+    }
+
+    public function test_venta_directa_reabre_modal_y_muestra_errores_de_cliente(): void
+    {
+        $producto = $this->producto(['stock' => 2]);
+        $url = route('ventas.index', ['modal_venta' => 'directa']);
+
+        $this->from($url)->followingRedirects()->post('/ventas?modal_venta=directa', [
+            'productos' => [['producto_id' => $producto->id, 'cantidad' => 1]],
+        ])->assertOk()
+            ->assertSee('id="venta-directa-modal"', false)
+            ->assertSee('Ingresa el nombre completo del cliente.')
+            ->assertSee('Ingresa el CI/NIT del cliente.')
+            ->assertDontSee('data-feedback-modal', false);
+
+        $this->assertSame(0, Cliente::count());
+        $this->assertSame(0, Venta::count());
+        $this->assertSame(2, $producto->fresh()->stock);
+    }
+
+    public function test_venta_directa_desde_modal_registra_varios_productos_y_muestra_nit(): void
+    {
+        $cliente = $this->cliente(['nombre' => 'Cliente Modal', 'documento' => '987654321']);
+        $primero = $this->producto(['codigo' => 'MOD1', 'nombre' => 'Parche Modal Uno', 'stock' => 6]);
+        $segundo = $this->producto(['codigo' => 'MOD2', 'nombre' => 'Parche Modal Dos', 'stock' => 4]);
+
+        $this->get('/ventas?modal_venta=directa')->assertOk()
+            ->assertSee('data-cliente-opcion-documento="987654321"', false)
+            ->assertSee('Parche Modal Uno');
+
+        $this->post('/ventas?modal_venta=directa', [
+            'cliente_id' => $cliente->id,
+            'productos' => [
+                ['producto_id' => $primero->id, 'cantidad' => 2],
+                ['producto_id' => $segundo->id, 'cantidad' => 3],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $venta = Venta::with('detalles')->firstOrFail();
+        $this->assertSame([4, 1], [$primero->fresh()->stock, $segundo->fresh()->stock]);
+        $this->assertCount(2, $venta->detalles);
+        $this->get(route('facturas.show', $venta))->assertOk()->assertSee('NIT: 987654321');
+        $this->get(route('facturas.pdf', $venta))->assertOk();
+    }
+
+    public function test_modal_de_pedido_listo_no_permite_editar_cantidad_y_factura_la_cantidad_original(): void
+    {
+        $cliente = $this->cliente(['nombre' => 'Cliente Pedido Modal', 'documento' => '123456789']);
+        $producto = $this->producto(['stock' => 10, 'precio' => 10]);
+        $pedido = $this->crearPedido($cliente, $producto, 2, 10, 'Listo');
+        $item = $pedido->items->firstOrFail();
+
+        $this->get('/ventas?modal_venta=pedido')->assertOk()
+            ->assertSee('Pedido Nº ' . $pedido->id)
+            ->assertSee('NIT / documento: 123456789')
+            ->assertSee(route('ventas.index', [
+                'modal_venta' => 'pedido',
+                'editar_pedido_id' => $pedido->id,
+            ]));
+
+        $this->get(route('ventas.index', [
+            'modal_venta' => 'pedido',
+            'editar_pedido_id' => $pedido->id,
+        ]))->assertOk()
+            ->assertDontSee('cantidades[' . $item->id . ']', false)
+            ->assertDontSee('Guardar cambios')
+            ->assertDontSee('Agregar producto')
+            ->assertSee('Emitir factura');
+
+        $this->post("/ventas/pedido/{$pedido->id}", [
+            'cantidades' => [$item->id => 1],
+        ])->assertSessionHas('error', 'Las cantidades de un pedido Listo no se pueden editar.');
+        $this->assertSame(2, $item->fresh()->cantidad);
+        $this->assertSame(0, Venta::count());
+
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
+        $venta = Venta::firstOrFail();
+        $this->assertSame(8, $producto->fresh()->stock);
+        $this->assertSame('Entregado', $pedido->fresh()->estado);
+        $this->assertEquals(20.0, $venta->total);
+    }
+
+    public function test_pedido_personalizado_muestra_el_detalle_guardado_en_pedidos_y_ventas(): void
+    {
+        $cliente = $this->cliente(['nombre' => 'Cliente Diseño Guardado']);
+        $base = $this->productoGenerico(['nombre' => 'Base genérica']);
+        $this->post(route('pedidos.personalizado.store'), [
+            'cliente_id' => $cliente->id,
+            'producto_base_id' => $base->id,
+            'nombre_producto' => 'Parche personalizado',
+            'color' => 'Azul',
+            'descripcion' => 'Flores bordadas',
+            'cantidad' => 2,
+            'tamano' => 'Mediano',
+            'fecha_entrega' => today()->addDays(3)->toDateString(),
+            'estado' => 'Pendiente',
+            'adelanto' => 7,
+        ])->assertSessionHasNoErrors()->assertRedirect(route('pedidos.index') . '#pedidos-registrados');
+
+        $pedido = Pedido::with(['productoBase', 'items.producto'])->latest('id')->firstOrFail();
+        $producto = $pedido->items->firstOrFail()->producto;
+        $this->assertSame($base->id, $pedido->producto_base_id);
+        $this->assertFalse($producto->es_generico);
+        $this->assertTrue($producto->activo);
+        $this->assertTrue($base->tieneMovimientos());
+        $this->actingAs($this->admin);
+        $this->put("/productos/{$base->id}", ['nombre' => 'Base renombrada'])->assertSessionHas('error');
+        $this->assertSame('Base genérica', $base->fresh()->nombre);
+        $this->actingAs($this->vendedor);
+
+        $this->get(route('pedidos.index'))->assertOk()
+            ->assertSee('Parche personalizado')
+            ->assertSee('Base genérica: Base genérica')
+            ->assertSee('Flores bordadas');
+
+        $this->get(route('ventas.index', ['modal_venta' => 'pedido']))->assertOk()
+            ->assertSee('Pedido Nº ' . $pedido->id)
+            ->assertSee('2x Parche personalizado')
+            ->assertSee('Flores bordadas')
+            ->assertSee('Aún no está listo')
+            ->assertDontSee(route('ventas.index', [
+                'modal_venta' => 'pedido',
+                'editar_pedido_id' => $pedido->id,
+            ]), false);
+
+        $producto->update(['stock' => 2]);
+        $pedido->update(['estado' => 'Listo']);
+
+        $this->get(route('ventas.index', ['modal_venta' => 'pedido']))->assertOk()
+            ->assertSee(route('ventas.index', [
+                'modal_venta' => 'pedido',
+                'editar_pedido_id' => $pedido->id,
+            ]));
+
+        $this->get(route('ventas.index', [
+            'modal_venta' => 'pedido',
+            'editar_pedido_id' => $pedido->id,
+        ]))->assertOk()
+            ->assertSee('Base genérica: Base genérica')
+            ->assertSee('Flores bordadas')
+            ->assertSee('Tamaño: Mediano · Color: Azul')
+            ->assertSee('Parche personalizado');
+
+        $this->actingAs($this->admin);
+        $this->get('/reportes?tipo=pedidos')->assertOk()
+            ->assertSee('Base genérica: Base genérica');
+        $this->actingAs($this->vendedor);
+
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
+
+        $this->assertSame('Entregado', $pedido->fresh()->estado);
+        $this->assertSame('Parche personalizado', Venta::firstOrFail()->detalles()->firstOrFail()->producto->nombre);
+    }
+
+    public function test_modal_de_pedido_rechaza_edicion_de_cantidad_en_pedido_listo(): void
+    {
+        $cliente = $this->cliente();
+        $producto = $this->producto(['stock' => 10, 'precio' => 10]);
+        $pedido = $this->crearPedido($cliente, $producto, 2, 10, 'Listo');
+        $item = $pedido->items->firstOrFail();
+
+        $this->post("/ventas/pedido/{$pedido->id}", [
+            'accion' => 'guardar',
+            'cantidades' => [$item->id => 1],
+        ])->assertSessionHas('error', 'Las cantidades de un pedido Listo no se pueden editar.');
+
+        $this->assertSame('Listo', $pedido->fresh()->estado);
+        $this->assertSame(2, $pedido->items()->firstOrFail()->cantidad);
+        $this->assertEquals(20.0, $pedido->fresh()->total_pedido);
+        $this->assertSame(0, Venta::count());
+        $this->assertSame(10, $producto->fresh()->stock);
+    }
+
+    public function test_no_se_agregan_productos_a_un_pedido_listo(): void
+    {
+        $cliente = $this->cliente();
+        $producto = $this->producto(['codigo' => 'PEDMOD1', 'nombre' => 'Producto inicial', 'stock' => 10]);
+        $adicional = $this->producto(['codigo' => 'PEDMOD2', 'nombre' => 'Producto adicional', 'stock' => 10]);
+        $pedido = $this->crearPedido($cliente, $producto, 1, 5, 'Listo');
+
+        $this->post(route('ventas.pedido.item', [
+            'pedido' => $pedido,
+            'modal_venta' => 'pedido',
+            'editar_pedido_id' => $pedido->id,
+        ]), [
+            'producto_id' => $adicional->id,
+            'cantidad' => 2,
+        ])->assertSessionHas('error', 'No se pueden agregar productos a un pedido Listo.');
+
+        $this->assertCount(1, $pedido->fresh()->items);
+        $this->assertSame(10, $adicional->fresh()->stock);
+        $this->assertSame('Listo', $pedido->fresh()->estado);
     }
 
     public function test_venta_cobra_el_precio_vigente_al_confirmar(): void
@@ -216,9 +764,9 @@ class ModulosTest extends TestCase
         $this->get(route('facturas.pdf', $venta))->assertOk();
     }
 
-    public function test_venta_valida_cliente_y_carrito_vacio(): void
+    public function test_venta_valida_datos_del_cliente_y_carrito_vacio(): void
     {
-        $this->post('/ventas', [])->assertSessionHasErrors('cliente_id');
+        $this->post('/ventas', [])->assertSessionHasErrors(['cliente_nombre', 'cliente_documento']);
         $this->post('/ventas', ['cliente_id' => $this->cliente()->id])->assertSessionHas('error');
     }
 
@@ -241,6 +789,47 @@ class ModulosTest extends TestCase
     }
 
     // ---------- Pedidos ----------
+    public function test_pedidos_muestra_botones_y_solo_el_formulario_seleccionado(): void
+    {
+        $this->get('/pedidos')->assertOk()
+            ->assertSee('Pedido productos')
+            ->assertSee('Pedidos personalizados')
+            ->assertDontSee('Confirmar pedido definido')
+            ->assertDontSee('Confirmar pedido personalizado');
+
+        $this->get(route('pedidos.index', ['registrar' => 'definido']))
+            ->assertSee('<dialog class="app-dialog" id="pedido-modal"', false)
+            ->assertSee('data-open-on-load', false)
+            ->assertSee('Pedido de producto')
+            ->assertSee('Confirmar pedido definido')
+            ->assertDontSee('Confirmar pedido personalizado');
+
+        $personalizado = $this->get(route('pedidos.index', ['registrar' => 'personalizado']))
+            ->assertSee('<dialog class="app-dialog" id="pedido-modal"', false)
+            ->assertSee('data-open-on-load', false)
+            ->assertSee('Pedido personalizado')
+            ->assertSee('Guardar también como producto nuevo en el catálogo')
+            ->assertSee('Confirmar pedido personalizado')
+            ->assertDontSee('Confirmar pedido definido');
+        $this->assertMatchesRegularExpression(
+            '/<input type="checkbox" name="guardar_en_catalogo" value="1"\s+checked>/',
+            $personalizado->getContent()
+        );
+    }
+
+    public function test_pedidos_se_ordenan_del_registro_mas_reciente_al_mas_antiguo(): void
+    {
+        $cliente = $this->cliente();
+        $producto = $this->producto(['precio' => 10]);
+        $anterior = $this->crearPedido($cliente, $producto, 1);
+        $anterior->update(['created_at' => '2026-01-10 09:00:00']);
+        $reciente = $this->crearPedido($cliente, $producto, 1);
+        $reciente->update(['created_at' => '2026-02-10 09:00:00']);
+
+        $this->get('/pedidos')->assertViewHas('pedidos', fn ($pedidos) => $pedidos->first()->id === $reciente->id
+            && $pedidos->last()->id === $anterior->id);
+    }
+
     /** Adelanto por defecto: el mínimo (50 %). */
     private function crearPedido(Cliente $c, Producto $p, int $cant, ?float $adelanto = null, string $estado = 'Pendiente'): Pedido
     {
@@ -248,7 +837,7 @@ class ModulosTest extends TestCase
         $this->post('/pedidos', [
             'cliente_id' => $c->id, 'fecha_pedido' => '2026-01-10', 'fecha_entrega' => today()->addDays(3)->toDateString(),
             'estado' => $estado, 'adelanto' => $adelanto ?? Pedido::adelantoMinimo($p->precio * $cant),
-        ])->assertSessionHasNoErrors()->assertRedirect(route('pedidos.index'));
+        ])->assertSessionHasNoErrors()->assertRedirect(route('pedidos.index') . '#pedidos-registrados');
 
         return Pedido::with('items')->latest('id')->first();
     }
@@ -260,9 +849,435 @@ class ModulosTest extends TestCase
 
         $this->assertEquals(60.0, $pedido->total_pedido);
         $this->assertEquals(30.0, $pedido->saldo);
+        $this->assertSame('definido', $pedido->tipo_pedido);
+        $this->assertFalse($pedido->priorizado);
         $this->assertCount(1, $pedido->items);
         $this->assertSame('2026-01-10', $pedido->created_at->toDateString());
         $this->assertSame(1, $p->fresh()->stock);
+
+        $nombreProducto = $pedido->items->firstOrFail()->producto_nombre;
+        $this->get(route('pedidos.index'))->assertOk()
+            ->assertDontSee('id="pedido-modal"', false)
+            ->assertSee('data-feedback-modal', false)
+            ->assertSee('Pedido registrado correctamente.')
+            ->assertSee($nombreProducto);
+        $this->get(route('ventas.index', ['modal_venta' => 'pedido']))->assertOk()
+            ->assertSee('Pedido Nº ' . $pedido->id)
+            ->assertSee('5x ' . $nombreProducto)
+            ->assertSee('Aún no está listo');
+    }
+
+    public function test_pedido_definido_acepta_stock_cero_y_marca_prioridad(): void
+    {
+        $cliente = $this->cliente();
+        $producto = $this->producto(['precio' => 10, 'stock' => 0]);
+        $normal = $this->crearPedido($cliente, $producto, 1);
+        $this->post('/pedidos/carrito', ['producto_id' => $producto->id, 'cantidad' => 2]);
+        $this->post('/pedidos', [
+            'cliente_id' => $cliente->id,
+            'fecha_entrega' => today()->addDays(3)->toDateString(),
+            'estado' => 'Pendiente',
+            'adelanto' => 10,
+            'priorizado' => '1',
+        ])->assertSessionHasNoErrors();
+
+        $prioritario = Pedido::latest('id')->firstOrFail();
+        $this->assertSame('definido', $prioritario->tipo_pedido);
+        $this->assertTrue($prioritario->priorizado);
+        $this->assertSame(0, $producto->fresh()->stock);
+        $this->get('/pedidos')->assertViewHas('pedidos', fn ($pedidos) => $pedidos->first()->id === $prioritario->id
+            && $pedidos->first()->id !== $normal->id);
+    }
+
+    public function test_pedido_definido_se_marca_listo_solo_si_hay_stock_disponible(): void
+    {
+        $producto = $this->producto(['precio' => 10, 'stock' => 3]);
+        $cliente = $this->cliente();
+        $primero = $this->crearPedido($cliente, $producto, 3);
+        $segundo = $this->crearPedido($cliente, $producto, 1);
+
+        $this->assertSame('Listo', $primero->fresh()->estado);
+        $this->assertSame('Pendiente', $segundo->fresh()->estado);
+        $this->get(route('ventas.index', ['modal_venta' => 'pedido']))
+            ->assertSee(route('ventas.index', ['modal_venta' => 'pedido', 'editar_pedido_id' => $primero->id]))
+            ->assertDontSee(route('ventas.index', ['modal_venta' => 'pedido', 'editar_pedido_id' => $segundo->id]));
+
+        $producto->update(['stock' => 4]);
+        $this->patch("/pedidos/{$segundo->id}/estado", ['estado' => 'Listo'])->assertSessionHas('ok');
+        $this->get(route('ventas.index', ['modal_venta' => 'pedido']))
+            ->assertSee(route('ventas.index', ['modal_venta' => 'pedido', 'editar_pedido_id' => $segundo->id]));
+
+        $this->post("/ventas/pedido/{$primero->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
+        $this->post("/ventas/pedido/{$segundo->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
+        $this->assertSame(2, Venta::count());
+        $this->assertSame(0, $producto->fresh()->stock);
+    }
+
+    public function test_pedido_definido_crea_cliente_nuevo_y_lo_muestra_en_clientes(): void
+    {
+        $producto = $this->producto(['precio' => 10, 'stock' => 0]);
+        $this->post('/pedidos/carrito', ['producto_id' => $producto->id, 'cantidad' => 1]);
+
+        $this->post('/pedidos', [
+            'cliente_nombre' => 'María Nueva',
+            'cliente_documento' => '12-34 567',
+            'cliente_telefono' => '7000-0000',
+            'cliente_email' => 'maria@example.com',
+            'fecha_entrega' => today()->addDays(3)->toDateString(),
+            'estado' => 'Pendiente',
+            'adelanto' => 5,
+        ])->assertSessionHasNoErrors();
+
+        $cliente = Cliente::where('documento', '1234567')->firstOrFail();
+        $pedido = Pedido::latest('id')->firstOrFail();
+        $this->assertSame($cliente->id, $pedido->cliente_id);
+        $this->assertSame('María Nueva', $cliente->nombre);
+        $this->assertSame('70000000', $cliente->telefono);
+        $this->get(route('clientes.index'))->assertSee('María Nueva');
+    }
+
+    public function test_pedido_personalizado_reutiliza_cliente_por_ci_normalizado(): void
+    {
+        $cliente = $this->cliente(['nombre' => 'Cliente Existente', 'documento' => '12-34 567']);
+        $base = $this->productoGenerico();
+
+        $this->post(route('pedidos.personalizado.store'), [
+            'cliente_nombre' => 'Otro nombre',
+            'cliente_documento' => '1234567',
+            'producto_base_id' => $base->id,
+            'nombre_producto' => 'Parche personalizado',
+            'color' => 'Azul',
+            'descripcion' => 'Flores bordadas',
+            'cantidad' => 1,
+            'tamano' => 'Pequeño',
+            'fecha_entrega' => today()->addDays(3)->toDateString(),
+            'estado' => 'Pendiente',
+            'adelanto' => 2.5,
+        ])->assertSessionHasNoErrors();
+
+        $pedido = Pedido::latest('id')->firstOrFail();
+        $this->assertSame($cliente->id, $pedido->cliente_id);
+        $this->assertSame(1, Cliente::count());
+        $this->assertSame('Cliente Existente', $cliente->fresh()->nombre);
+
+        $this->post(route('pedidos.personalizado.store'), [
+            'cliente_nombre' => 'Cliente Nuevo Personalizado',
+            'cliente_documento' => '98-76 543',
+            'producto_base_id' => $base->id,
+            'nombre_producto' => 'Otro parche personalizado',
+            'color' => 'Rojo',
+            'descripcion' => 'Diseño nuevo',
+            'cantidad' => 1,
+            'tamano' => 'Pequeño',
+            'fecha_entrega' => today()->addDays(3)->toDateString(),
+            'estado' => 'Pendiente',
+            'adelanto' => 2.5,
+        ])->assertSessionHasNoErrors();
+
+        $clienteNuevo = Cliente::where('documento', '9876543')->firstOrFail();
+        $pedidoNuevo = Pedido::latest('id')->firstOrFail();
+        $this->assertSame($clienteNuevo->id, $pedidoNuevo->cliente_id);
+        $this->assertSame(2, Cliente::count());
+        $this->get(route('clientes.index'))->assertSee('Cliente Nuevo Personalizado');
+    }
+
+    public function test_pedido_personalizado_se_guarda_sin_base_y_muestra_ninguna_en_detalles_y_reportes(): void
+    {
+        $cliente = $this->cliente();
+        $this->get(route('pedidos.index', ['registrar' => 'personalizado']))
+            ->assertOk()
+            ->assertSee('<option value="ninguna" data-producto-base-ninguna data-filtro-siempre', false)
+            ->assertSee('>Ninguna</option>', false);
+
+        $this->post(route('pedidos.personalizado.store'), [
+            'cliente_id' => $cliente->id,
+            'producto_base_id' => 'ninguna',
+            'nombre_producto' => 'Parche sin base',
+            'color' => 'Azul',
+            'descripcion' => 'Diseño sin base genérica',
+            'cantidad' => 1,
+            'tamano' => 'Pequeño',
+            'fecha_entrega' => today()->addDays(3)->toDateString(),
+            'estado' => 'Pendiente',
+            'adelanto' => 2.5,
+        ])->assertSessionHasNoErrors()
+            ->assertRedirect(route('pedidos.index') . '#pedidos-registrados');
+
+        $pedido = Pedido::with('items.producto')->latest('id')->firstOrFail();
+        $this->assertNull($pedido->producto_base_id);
+        $this->get('/pedidos')->assertOk()->assertSee('Base genérica: Ninguna');
+        $this->actingAs($this->admin);
+        $this->get('/reportes?tipo=pedidos')->assertOk()->assertSee('Base genérica: Ninguna');
+        $this->get('/reportes?tipo=pedidos&export=excel')
+            ->assertOk()->assertSee('Base genérica: Ninguna');
+        $this->actingAs($this->vendedor);
+
+        $pedido->items->firstOrFail()->producto->update(['stock' => 1]);
+        $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'Listo'])->assertSessionHas('ok');
+        $this->get(route('ventas.index', [
+            'modal_venta' => 'pedido',
+            'editar_pedido_id' => $pedido->id,
+        ]))->assertOk()->assertSee('Base genérica: Ninguna');
+    }
+
+    public function test_pedido_personalizado_crea_producto_activo_en_catalogo_y_lo_vende_tras_el_ingreso(): void
+    {
+        $cliente = $this->cliente();
+        $base = $this->productoGenerico();
+
+        $this->post(route('pedidos.personalizado.store'), [
+            'cliente_id' => $cliente->id,
+            'producto_base_id' => $base->id,
+            'guardar_en_catalogo' => '1',
+            'nombre_producto' => 'Parche Integrado',
+            'color' => 'Azul',
+            'descripcion' => 'Diseño integrado con inventario',
+            'cantidad' => 1,
+            'tamano' => 'Pequeño',
+            'fecha_entrega' => today()->addDays(3)->toDateString(),
+            'estado' => 'Pendiente',
+            'adelanto' => 2.5,
+        ])->assertSessionHasNoErrors();
+
+        $pedido = Pedido::with('items.producto')->latest('id')->firstOrFail();
+        $producto = $pedido->items->firstOrFail()->producto;
+        $this->assertNotNull($producto);
+        $this->assertTrue($producto->activo);
+        $this->assertSame(0, $producto->stock);
+        $this->assertSame($producto->id, $pedido->items->firstOrFail()->producto_id);
+        $this->get('/productos?buscar=Parche%20Integrado')->assertOk()->assertSee('Parche Integrado');
+
+        $this->actingAs($this->admin);
+        $this->post('/inventario/ingresos', [
+            'entradas' => [['producto_id' => $producto->id, 'cantidad' => 1]],
+        ])->assertSessionHasNoErrors();
+        $this->actingAs($this->vendedor);
+        $this->assertSame(1, $producto->fresh()->stock);
+
+        $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'Listo'])->assertSessionHas('ok');
+        $this->get('/ventas?modal_venta=directa')
+            ->assertOk()
+            ->assertSee('Parche Integrado (1 disp.)');
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
+
+        $venta = Venta::with('detalles')->firstOrFail();
+        $this->assertSame($producto->id, $venta->detalles->firstOrFail()->producto_id);
+        $this->assertSame(0, $producto->fresh()->stock);
+    }
+
+    public function test_producto_personalizado_desmarcado_se_activa_al_registrar_ingreso(): void
+    {
+        $cliente = $this->cliente();
+
+        $this->post(route('pedidos.personalizado.store'), [
+            'cliente_id' => $cliente->id,
+            'producto_base_id' => 'ninguna',
+            'guardar_en_catalogo' => '0',
+            'nombre_producto' => 'Producto Interno',
+            'color' => 'Rojo',
+            'descripcion' => 'Pendiente de producción',
+            'cantidad' => 1,
+            'tamano' => 'Pequeño',
+            'fecha_entrega' => today()->addDays(3)->toDateString(),
+            'estado' => 'Pendiente',
+            'adelanto' => 2.5,
+        ])->assertSessionHasNoErrors();
+
+        $pedido = Pedido::with('items.producto')->latest('id')->firstOrFail();
+        $producto = $pedido->items->firstOrFail()->producto;
+        $this->assertFalse($producto->activo);
+        $this->assertSame(0, $producto->stock);
+        $this->actingAs($this->admin);
+        $this->get('/productos?buscar=Producto%20Interno')
+            ->assertOk()
+            ->assertViewHas('productos', fn ($productos) => $productos->isEmpty());
+        $this->get('/inventario?buscar=Producto%20Interno')
+            ->assertOk()
+            ->assertSee('Producto Interno')
+            ->assertSee('producción pendiente');
+
+        $this->post('/inventario/ingresos', [
+            'entradas' => [['producto_id' => $producto->id, 'cantidad' => 1]],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertTrue($producto->fresh()->activo);
+        $this->assertSame(1, $producto->fresh()->stock);
+        $this->assertDatabaseHas('inventario_ingresos', [
+            'producto_id' => $producto->id,
+            'cantidad' => 1,
+        ]);
+        $this->get('/productos?buscar=Producto%20Interno')
+            ->assertOk()
+            ->assertSee('Producto Interno');
+        $this->actingAs($this->vendedor);
+        $this->get('/ventas?modal_venta=directa')
+            ->assertOk()
+            ->assertSee('Producto Interno (1 disp.)');
+    }
+
+    public function test_pedido_personalizado_reutiliza_producto_identico_sin_duplicarlo(): void
+    {
+        $cliente = $this->cliente();
+        $existente = $this->producto([
+            'nombre' => 'Parche Águila',
+            'categoria' => 'Parches Personalizados',
+            'color' => 'Azul',
+            'precio' => 5,
+            'stock' => 0,
+            'activo' => false,
+        ]);
+
+        $this->post(route('pedidos.personalizado.store'), [
+            'cliente_id' => $cliente->id,
+            'producto_base_id' => 'ninguna',
+            'guardar_en_catalogo' => '1',
+            'nombre_producto' => 'parche aguila',
+            'color' => 'Azul',
+            'descripcion' => 'Mismo producto, nueva orden',
+            'cantidad' => 1,
+            'tamano' => 'Pequeño',
+            'fecha_entrega' => today()->addDays(3)->toDateString(),
+            'estado' => 'Pendiente',
+            'adelanto' => 2.5,
+        ])->assertSessionHasNoErrors();
+
+        $pedido = Pedido::with('items')->latest('id')->firstOrFail();
+        $this->assertSame($existente->id, $pedido->items->firstOrFail()->producto_id);
+        $this->assertSame(1, Producto::count());
+        $this->assertTrue($existente->fresh()->activo);
+    }
+
+    public function test_pedido_personalizado_usa_precios_fijos_y_la_imagen_es_opcional(): void
+    {
+        $cliente = $this->cliente();
+        $base = $this->productoGenerico();
+        foreach (['Pequeño' => 5, 'Mediano' => 7, 'Grande' => 10] as $tamano => $precio) {
+            $cantidad = 2;
+            $total = $cantidad * $precio;
+            $this->post(route('pedidos.personalizado.store'), [
+                'cliente_id' => $cliente->id,
+                'producto_base_id' => $base->id,
+                'nombre_producto' => 'Parche ' . $tamano,
+                'color' => 'Azul',
+                'descripcion' => 'Diseño de prueba ' . $tamano,
+                'cantidad' => $cantidad,
+                'tamano' => $tamano,
+                'fecha_entrega' => today()->addDays(3)->toDateString(),
+                'estado' => 'Pendiente',
+                'adelanto' => $total / 2,
+            ])->assertSessionHasNoErrors();
+
+            $pedido = Pedido::with('items.producto')->latest('id')->firstOrFail();
+            $producto = $pedido->items->first()->producto;
+            $this->assertSame('personalizado', $pedido->tipo_pedido);
+            $this->assertEquals((float) $precio, $producto->precio);
+            $this->assertSame(0, $producto->stock);
+            $this->assertNull($producto->imagen);
+            $this->assertEquals((float) $total, $pedido->total_pedido);
+        }
+
+        $this->get('/pedidos')->assertOk()
+            ->assertSee('Personalizado')
+            ->assertSee('Diseño de prueba Pequeño');
+        $this->actingAs($this->admin);
+        $this->get('/reportes?tipo=pedidos')->assertOk()
+            ->assertSee('Prioridad')
+            ->assertSee('Normal')
+            ->assertSee('Personalizado');
+    }
+
+    public function test_pedido_personalizado_otro_acepta_precio_manual_y_imagen(): void
+    {
+        Storage::fake('public');
+        $cliente = $this->cliente();
+        $base = $this->productoGenerico();
+        $this->post(route('pedidos.personalizado.store'), [
+            'cliente_id' => $cliente->id,
+            'producto_base_id' => $base->id,
+            'nombre_producto' => 'Parche especial',
+            'color' => 'Rojo',
+            'descripcion' => 'Diseño especial',
+            'cantidad' => 2,
+            'tamano' => 'Otro',
+            'precio_otro' => '3.75',
+            'fecha_entrega' => today()->addDays(3)->toDateString(),
+            'estado' => 'Pendiente',
+            'adelanto' => '3.75',
+            'imagen' => UploadedFile::fake()->createWithContent(
+                'referencia.png',
+                base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==')
+            ),
+        ])->assertSessionHasNoErrors();
+
+        $pedido = Pedido::with('items.producto')->latest('id')->firstOrFail();
+        $producto = $pedido->items->first()->producto;
+        $this->assertEquals(3.75, $producto->precio);
+        $this->assertEquals(7.5, $pedido->total_pedido);
+        $this->assertNotNull($producto->imagen);
+        Storage::disk('public')->assertExists('productos/' . $producto->imagen);
+
+        $this->post(route('pedidos.personalizado.store'), [
+            'cliente_id' => $cliente->id,
+            'producto_base_id' => $base->id,
+            'nombre_producto' => 'Sin precio',
+            'color' => 'Rojo',
+            'descripcion' => 'Diseño',
+            'cantidad' => 1,
+            'tamano' => 'Otro',
+            'fecha_entrega' => today()->addDays(3)->toDateString(),
+            'estado' => 'Pendiente',
+            'adelanto' => 1,
+        ])->assertSessionHasErrors('precio_otro');
+        $this->assertSame(1, Pedido::count());
+
+        $this->post(route('pedidos.personalizado.store'), [
+            'cliente_id' => $cliente->id,
+            'producto_base_id' => $base->id,
+            'nombre_producto' => 'No listo sin stock',
+            'color' => 'Rojo',
+            'descripcion' => 'Diseño',
+            'cantidad' => 1,
+            'tamano' => 'Pequeño',
+            'fecha_entrega' => today()->addDays(3)->toDateString(),
+            'estado' => 'Listo',
+            'adelanto' => 2.5,
+        ])->assertSessionHas('error');
+        $this->assertSame(1, Pedido::count());
+    }
+
+    public function test_pedido_personalizado_necesita_stock_para_listo_y_venta(): void
+    {
+        $cliente = $this->cliente();
+        $base = $this->productoGenerico();
+        $this->post(route('pedidos.personalizado.store'), [
+            'cliente_id' => $cliente->id,
+            'producto_base_id' => $base->id,
+            'nombre_producto' => 'Parche de encargo',
+            'color' => 'Verde',
+            'descripcion' => 'Diseño bajo pedido',
+            'cantidad' => 2,
+            'tamano' => 'Pequeño',
+            'fecha_entrega' => today()->addDays(3)->toDateString(),
+            'estado' => 'Pendiente',
+            'adelanto' => 5,
+        ])->assertSessionHasNoErrors();
+        $pedido = Pedido::with('items')->latest('id')->firstOrFail();
+        $producto = Producto::findOrFail($pedido->items->first()->producto_id);
+
+        $extra = $this->producto(['codigo' => 'NO-EDITAR']);
+        $this->post("/ventas/pedido/{$pedido->id}/item", [
+            'producto_id' => $extra->id,
+            'cantidad' => 1,
+        ])->assertSessionHas('error', 'Los pedidos personalizados no se pueden editar.');
+        $this->assertCount(1, $pedido->fresh()->items);
+
+        $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'Listo'])->assertSessionHas('error');
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHas('error');
+        $producto->update(['stock' => 2]);
+        $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'Listo'])->assertSessionHas('ok');
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
+        $this->assertSame('Entregado', $pedido->fresh()->estado);
+        $this->assertSame(0, $producto->fresh()->stock);
     }
 
     public function test_adelanto_mayor_al_total_se_rechaza(): void
@@ -279,7 +1294,8 @@ class ModulosTest extends TestCase
         $p = $this->producto(['precio' => 10.25]);
         $this->post('/pedidos/carrito', ['producto_id' => $p->id, 'cantidad' => 1]);
         $datos = ['cliente_id' => $this->cliente()->id, 'fecha_entrega' => '2026-12-01', 'estado' => 'Pendiente'];
-        $this->get('/pedidos')->assertOk()->assertSee('Mínimo 50 % del total: Bs 5.13');
+        $this->get(route('pedidos.index', ['registrar' => 'definido']))
+            ->assertOk()->assertSee('Mínimo 50 % del total: Bs 5.13');
 
         $this->post('/pedidos', $datos + ['adelanto' => '5.12'])->assertSessionHas('error'); // 50 % de 10.25 = 5.125 → 5.13
         $this->post('/pedidos', $datos)->assertSessionHas('error');
@@ -342,20 +1358,23 @@ class ModulosTest extends TestCase
         $pedido = $this->crearPedido($this->cliente(), $p, 4, null, 'Listo');
         $item = $pedido->items->first();
 
-        // Edita la cantidad de 4 a 3 y vende.
-        $this->post("/ventas/pedido/{$pedido->id}", ['cantidades' => [$item->id => 3]])->assertSessionHasNoErrors();
+        $this->post("/ventas/pedido/{$pedido->id}", ['cantidades' => [$item->id => 3]])
+            ->assertSessionHas('error', 'Las cantidades de un pedido Listo no se pueden editar.');
+        $this->assertSame(0, Venta::count());
+        $this->assertSame(4, $item->fresh()->cantidad);
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
         $venta = Venta::with('detalles')->firstOrFail();
-        $this->assertEquals(30.0, $venta->total);
-        $this->assertSame(7, $p->fresh()->stock);
+        $this->assertEquals(40.0, $venta->total);
+        $this->assertSame(6, $p->fresh()->stock);
         $this->assertSame('Entregado', $pedido->fresh()->estado);
-        $this->assertEquals(30.0, $pedido->fresh()->total_pedido);
+        $this->assertEquals(40.0, $pedido->fresh()->total_pedido);
         $this->assertSame($venta->id, $pedido->fresh()->venta_id);
         $this->get('/pedidos')->assertSee('✓ Facturado');
 
         // Intentar venderlo otra vez no duplica la venta ni el descuento de stock.
-        $this->post("/ventas/pedido/{$pedido->id}", [])->assertSessionHas('error');
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHas('error');
         $this->assertSame(1, Venta::count());
-        $this->assertSame(7, $p->fresh()->stock);
+        $this->assertSame(6, $p->fresh()->stock);
     }
 
     public function test_pedido_sin_stock_suficiente_no_se_vende_y_no_modifica_nada(): void
@@ -364,7 +1383,7 @@ class ModulosTest extends TestCase
         $pedido = $this->crearPedido($this->cliente(), $p, 5, null, 'Listo');
         $p->update(['stock' => 2]);
 
-        $this->post("/ventas/pedido/{$pedido->id}", [])->assertSessionHas('error');
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHas('error');
         $this->assertSame(0, Venta::count());
         $this->assertSame(2, $p->fresh()->stock);
         $this->assertSame('Listo', $pedido->fresh()->estado);
@@ -372,36 +1391,43 @@ class ModulosTest extends TestCase
 
     public function test_solo_se_venden_pedidos_listos(): void
     {
-        $p = $this->producto(['stock' => 10]);
+        $p = $this->producto(['stock' => 1]);
         $pedido = $this->crearPedido($this->cliente(), $p, 2);
 
-        $this->post("/ventas/pedido/{$pedido->id}", [])->assertSessionHas('error');
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHas('error');
         $this->assertSame(0, Venta::count());
-        $this->get('/ventas?modo_venta=pedido')->assertViewHas('pedidos', fn ($l) => $l->isEmpty());
+        $this->get('/ventas?modo_venta=pedido')
+            ->assertViewHas('pedidos', fn ($l) => $l->contains('id', $pedido->id))
+            ->assertDontSee(route('ventas.index', [
+                'modal_venta' => 'pedido',
+                'editar_pedido_id' => $pedido->id,
+            ]));
 
+        $p->update(['stock' => 2]);
         $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'Listo']);
         $this->get('/ventas?modo_venta=pedido')->assertViewHas('pedidos', fn ($l) => $l->count() === 1);
-        $this->post("/ventas/pedido/{$pedido->id}", [])->assertSessionHasNoErrors();
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
         $this->assertSame(1, Venta::count());
     }
 
-    public function test_quitar_todos_los_items_revierte_la_edicion(): void
+    public function test_no_se_pueden_quitar_items_de_un_pedido_listo(): void
     {
         $p = $this->producto(['stock' => 10]);
-        $pedido = $this->crearPedido($this->cliente(), $p, 2, null, 'Listo');
+        $pedido = $this->crearPedido($this->cliente(), $p, 2, null, 'Pendiente');
 
         $this->post("/ventas/pedido/{$pedido->id}", ['eliminar' => [$pedido->items->first()->id]])->assertSessionHas('error');
         $this->assertCount(1, $pedido->fresh()->items); // la transacción se revirtió
     }
 
-    public function test_solo_el_admin_cambia_el_estado_del_pedido(): void
+    public function test_solo_el_vendedor_cambia_el_estado_del_pedido(): void
     {
         $pedido = $this->crearPedido($this->cliente(), $this->producto(), 1);
         $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'Listo']);
         $this->assertSame('Listo', $pedido->fresh()->estado);
         $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'Inventado'])->assertSessionHasErrors('estado');
 
-        $this->actingAs($this->vendedor());
+        // El Administrador solo consulta los pedidos.
+        $this->actingAs($this->admin);
         $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'Cancelado'])->assertForbidden();
         $this->assertSame('Listo', $pedido->fresh()->estado);
     }
@@ -410,12 +1436,12 @@ class ModulosTest extends TestCase
     {
         $p = $this->producto(['stock' => 10]);
         $entregado = $this->crearPedido($this->cliente(), $p, 2, null, 'Listo');
-        $this->post("/ventas/pedido/{$entregado->id}", [])->assertSessionHasNoErrors();
+        $this->post("/ventas/pedido/{$entregado->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
 
         // Reabrirlo permitiría venderlo y descontar stock otra vez.
         $this->patch("/pedidos/{$entregado->id}/estado", ['estado' => 'Listo'])->assertSessionHas('error');
         $this->assertSame('Entregado', $entregado->fresh()->estado);
-        $this->post("/ventas/pedido/{$entregado->id}", [])->assertSessionHas('error');
+        $this->post("/ventas/pedido/{$entregado->id}", ['saldo_cobrado' => 1])->assertSessionHas('error');
         $this->assertSame(1, Venta::count());
         $this->assertSame(8, $p->fresh()->stock);
 
@@ -431,22 +1457,22 @@ class ModulosTest extends TestCase
         $pedido = $this->crearPedido($this->cliente(), $p, 1, null, 'Listo');
         $pedido->update(['fecha_entrega' => today()->subDays(3)]);
 
-        $this->post("/ventas/pedido/{$pedido->id}", [])->assertSessionHasNoErrors();
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
         $this->assertSame(3, $pedido->fresh()->dias_retraso);
         $this->get('/pedidos')->assertSee('con retraso (3 días)');
 
         $aTiempo = $this->crearPedido(Cliente::first(), $p, 1, null, 'Listo');
         $aTiempo->update(['fecha_entrega' => today()->addDay()]);
-        $this->post("/ventas/pedido/{$aTiempo->id}", [])->assertSessionHasNoErrors();
+        $this->post("/ventas/pedido/{$aTiempo->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
         $this->assertSame(0, $aTiempo->fresh()->dias_retraso);
         $this->assertNotNull($aTiempo->fresh()->entregado_at);
     }
 
-    public function test_venta_por_pedido_permite_anadir_items(): void
+    public function test_venta_por_pedido_permite_anadir_items_antes_de_marcarlo_listo(): void
     {
-        $p = $this->producto(['precio' => 10, 'stock' => 10]);
+        $p = $this->producto(['precio' => 10, 'stock' => 1]);
         $extra = $this->producto(['codigo' => 'EXTRA', 'precio' => 4, 'stock' => 10]);
-        $pedido = $this->crearPedido($this->cliente(), $p, 2, null, 'Listo');
+        $pedido = $this->crearPedido($this->cliente(), $p, 2, null, 'Pendiente');
 
         $this->post("/ventas/pedido/{$pedido->id}/item", ['producto_id' => $extra->id, 'cantidad' => 3])
             ->assertRedirect(route('ventas.index', ['modo_venta' => 'pedido', 'editar_pedido_id' => $pedido->id]));
@@ -454,9 +1480,12 @@ class ModulosTest extends TestCase
         $this->assertEquals(32.0, $pedido->fresh()->total_pedido);
         $this->post("/ventas/pedido/{$pedido->id}/item", ['producto_id' => $extra->id, 'cantidad' => 0])->assertSessionHasErrors('cantidad');
 
-        $this->get(route('ventas.index', ['modo_venta' => 'pedido', 'editar_pedido_id' => $pedido->id]))
-            ->assertOk()->assertSee('Descuento (Bs)')->assertSee('data-filtro="pedido-item-producto"', false);
-        $this->post("/ventas/pedido/{$pedido->id}", [])->assertSessionHasNoErrors();
+        $p->update(['stock' => 5]);
+        $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'Listo'])->assertSessionHas('ok');
+        $this->get(route('ventas.index', ['modal_venta' => 'pedido', 'editar_pedido_id' => $pedido->id]))
+            ->assertOk()->assertSee('Descuento al facturar (Bs)')
+            ->assertDontSee('data-filtro="venta-pedido-producto"', false);
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
         $this->assertEquals(32.0, Venta::firstOrFail()->total);
         $this->assertSame(7, $extra->fresh()->stock);
 
@@ -479,20 +1508,26 @@ class ModulosTest extends TestCase
         }
         $this->assertSame(2, Venta::count()); // totales: 40 y 15 = 55
 
-        $r = $this->get('/reportes?periodo=mensual')->assertOk();
+        $this->actingAs($this->admin);
+        $r = $this->get('/reportes')->assertOk()
+            ->assertSee('Reporte de ventas')
+            ->assertDontSee('Ventas por producto')
+            ->assertDontSee('Top clientes')
+            ->assertDontSee('name="periodo"', false)
+            ->assertSee('class="card card-flush report-print-table"', false);
         $d = $r->viewData('ingresos');
         $this->assertEquals(55.0, $d);
         $this->assertSame(2, $r->viewData('numVentas'));
-        $this->assertEquals(55.0, $r->viewData('porCliente')->first()['total']);
-        $this->assertEquals(55.0, $r->viewData('ventasPeriodo')->first()['total']);
-        $this->assertSame([4, 3], $r->viewData('porProducto')->pluck('cantidad')->all()); // A=3+1, B=2+1
+        $cantidades = $r->viewData('detalle')->groupBy('producto_id')
+            ->map(fn ($lineas) => $lineas->sum('cantidad'))->sortDesc()->values()->all();
+        $this->assertSame([4, 3], $cantidades); // A=3+1, B=2+1
 
         // Filtros por color / producto.
         $r = $this->get('/reportes?color=Azul')->assertOk();
-        $this->assertSame(3, $r->viewData('porColor')->first()['cantidad']);
-        $this->assertCount(1, $r->viewData('porColor'));
+        $this->assertSame(3, $r->viewData('detalle')->sum('cantidad'));
+        $this->assertSame(['Azul'], $r->viewData('detalle')->pluck('producto.color')->unique()->all());
         $r = $this->get('/reportes?producto=' . $a->id)->assertOk();
-        $this->assertSame(4, $r->viewData('porProducto')->first()['cantidad']);
+        $this->assertSame(4, $r->viewData('detalle')->sum('cantidad'));
         $this->assertSame([$a->id], $r->viewData('detalle')->pluck('producto_id')->unique()->values()->all());
         $this->assertSame(4, $r->viewData('detalle')->sum('cantidad'));
 
@@ -514,18 +1549,100 @@ class ModulosTest extends TestCase
         $cancelado = $this->crearPedido($c, $p, 2);
         $this->patch("/pedidos/{$cancelado->id}/estado", ['estado' => 'Cancelado']);
 
-        $r = $this->get('/reportes?tipo=pedidos&desde=2026-01-01&hasta=2026-01-31')->assertOk()->assertSee('Detalle de pedidos');
+        $this->actingAs($this->admin);
+        $r = $this->get('/reportes?tipo=pedidos&desde=2026-01-01&hasta=2026-01-31')->assertOk()
+            ->assertSee('Detalle de pedidos')
+            ->assertSee('<header class="report-print-head"', false)
+            ->assertSee('Reporte de pedidos')
+            ->assertSee('Bordados T&amp;O', false)
+            ->assertDontSee('Pedidos por estado')
+            ->assertSee(fechaCorta('2026-01-01'))
+            ->assertSee(fechaCorta('2026-01-31'))
+            ->assertSee('class="card card-flush report-print-table"', false)
+            ->assertSee('Totales del reporte');
         $this->assertCount(2, $r->viewData('pedidos'));
         $this->assertEquals([40.0, 20.0, 20.0], [$r->viewData('totalPedidos'), $r->viewData('adelantos'), $r->viewData('saldoPendiente')]);
-        $this->assertSame(1, $r->viewData('porEstado')->firstWhere('nombre', 'Cancelado')['pedidos']);
+
+        $excel = $this->get('/reportes?tipo=pedidos&desde=2026-01-01&hasta=2026-01-31&export=excel')->assertOk();
+        $this->assertStringContainsString('Reporte mensual mes de enero', $excel->getContent());
+        $this->assertStringContainsString('Bordados T&O', $excel->getContent());
+        $this->assertStringContainsString('Pedido', $excel->getContent());
+        $this->assertStringContainsString('40,00', $excel->getContent());
+        $pdf = $this->get('/reportes?tipo=pedidos&desde=2026-01-01&hasta=2026-01-31&export=pdf')->assertOk();
+        $this->assertStringStartsWith('%PDF-1.4', $pdf->getContent());
+        $this->assertStringContainsString('Reporte mensual mes de enero', $pdf->getContent());
+        $this->assertStringContainsString('Bordados T&O', $pdf->getContent());
+        $this->assertStringContainsString('0.09 0.42 0.30 RG', $pdf->getContent());
 
         $r = $this->get('/reportes?tipo=pedidos&desde=2025-01-01&hasta=2025-12-31')->assertOk();
         $this->assertCount(0, $r->viewData('pedidos'));
     }
 
+    public function test_titulo_dinamico_de_reportes_segun_el_rango(): void
+    {
+        $this->actingAs($this->admin);
+        $this->get('/reportes')->assertViewHas('tituloReporte', 'Reporte General')
+            ->assertSee('Reporte de ventas')
+            ->assertSee('Todos los registros');
+        $this->get('/reportes?desde=2026-01-01&hasta=2026-12-31')
+            ->assertViewHas('tituloReporte', 'Reporte Anual 2026');
+        $this->get('/reportes?desde=2026-11-01&hasta=2026-11-30')
+            ->assertViewHas('tituloReporte', 'Reporte mensual mes de noviembre');
+        $this->get('/reportes?desde=2026-11-01&hasta=2026-11-07')
+            ->assertViewHas('tituloReporte', 'Reporte semanal 01/11/2026 al 07/11/2026');
+    }
+
+    public function test_exportaciones_de_ventas_respetan_filtros_y_conservan_titulo_y_totales(): void
+    {
+        $cliente = $this->cliente();
+        $incluido = $this->producto([
+            'codigo' => 'EXPA', 'nombre' => 'Producto exportado', 'categoria' => 'Esp. Aventureros',
+            'color' => 'Rojo', 'precio' => 10, 'stock' => 10,
+        ]);
+        $excluido = $this->producto([
+            'codigo' => 'EXPB', 'nombre' => 'Producto no filtrado', 'categoria' => 'Emblema Aventureros',
+            'color' => 'Azul', 'precio' => 5, 'stock' => 10,
+        ]);
+        $this->post('/ventas/carrito', ['producto_id' => $incluido->id, 'cantidad' => 2]);
+        $this->post('/ventas/carrito', ['producto_id' => $excluido->id, 'cantidad' => 1]);
+        $this->post('/ventas', ['cliente_id' => $cliente->id]);
+
+        $query = http_build_query([
+            'desde' => today()->toDateString(),
+            'hasta' => today()->toDateString(),
+            'categoria' => 'Esp. Aventureros',
+            'color' => 'Rojo',
+        ]);
+        $this->actingAs($this->admin);
+        $preview = $this->get('/reportes?' . $query)->assertOk()
+            ->assertSee('Exportar a PDF')
+            ->assertSee('Exportar a Excel')
+            ->assertSee('Producto exportado');
+        $this->assertSame(2, $preview->viewData('detalle')->sum('cantidad'));
+        $this->assertSame([$incluido->id], $preview->viewData('detalle')->pluck('producto_id')->unique()->values()->all());
+        parse_str(parse_url($preview->viewData('excelLink'), PHP_URL_QUERY), $parametrosExportacion);
+        $this->assertSame('Esp. Aventureros', $parametrosExportacion['categoria']);
+        $this->assertSame('Rojo', $parametrosExportacion['color']);
+        $this->assertSame('excel', $parametrosExportacion['export']);
+
+        $excel = $this->get('/reportes?' . $query . '&export=excel')->assertOk();
+        $this->assertStringContainsString('text/csv', $excel->headers->get('Content-Type'));
+        $this->assertStringContainsString('Reporte semanal', $excel->getContent());
+        $this->assertStringContainsString('Producto exportado', $excel->getContent());
+        $this->assertStringNotContainsString('Producto no filtrado', $excel->getContent());
+        $this->assertStringContainsString('20,00', $excel->getContent());
+
+        $pdf = $this->get('/reportes?' . $query . '&export=pdf')->assertOk();
+        $this->assertStringContainsString('application/pdf', $pdf->headers->get('Content-Type'));
+        $this->assertStringStartsWith('%PDF-1.4', $pdf->getContent());
+        $this->assertStringContainsString('Reporte semanal', $pdf->getContent());
+        $this->assertStringContainsString('Bordados T&O', $pdf->getContent());
+    }
+
     // ---------- Usuarios ----------
     public function test_usuarios_alta_cifrada_y_activacion(): void
     {
+        $this->actingAs($this->admin);
         $this->post('/usuarios', ['nombre' => 'Nuevo', 'usuario' => 'nuevo', 'password' => 'clave-larga-1', 'rol' => 'Vendedor'])
             ->assertSessionHasNoErrors();
         $u = Usuario::where('usuario', 'nuevo')->first();
@@ -535,6 +1652,10 @@ class ModulosTest extends TestCase
         $this->post('/usuarios', ['nombre' => 'Dup', 'usuario' => 'nuevo', 'password' => 'clave-larga-1', 'rol' => 'Vendedor'])->assertSessionHasErrors('usuario');
         $this->post('/usuarios', ['nombre' => 'Corta', 'usuario' => 'corta', 'password' => '123', 'rol' => 'Vendedor'])->assertSessionHasErrors('password');
         $this->post('/usuarios', ['nombre' => 'Rol', 'usuario' => 'rolx', 'password' => 'clave-larga-1', 'rol' => 'Dios'])->assertSessionHasErrors('rol');
+        // El rol Almacenero está retirado: no se puede asignar.
+        $this->post('/usuarios', ['nombre' => 'Almacén', 'usuario' => 'almacen', 'password' => 'clave-larga-1', 'rol' => 'Almacenero'])
+            ->assertSessionHasErrors('rol');
+        $this->assertNull(Usuario::where('usuario', 'almacen')->first());
         $this->post('/usuarios', ['nombre' => 'Esp', 'usuario' => 'con espacio', 'password' => 'clave-larga-1', 'rol' => 'Vendedor'])->assertSessionHasErrors('usuario');
         $this->post('/usuarios', ['nombre' => 'May', 'usuario' => 'NUEVO', 'password' => 'clave-larga-1', 'rol' => 'Vendedor'])->assertSessionHasErrors('usuario'); // se guarda en minúsculas
 
@@ -546,6 +1667,9 @@ class ModulosTest extends TestCase
         $this->patch("/usuarios/{$u->id}/rol")->assertSessionHas('ok');
         $this->assertSame('Administrador', $u->fresh()->rol);
         $this->patch("/usuarios/{$u->id}/rol");
+        $this->assertSame('Vendedor', $u->fresh()->rol);
+        $this->patch("/usuarios/{$u->id}/rol", ['rol' => 'Almacenero'])->assertSessionHasErrors('rol');
+        $this->patch("/usuarios/{$u->id}/rol", ['rol' => 'Dios'])->assertSessionHasErrors('rol');
         $this->assertSame('Vendedor', $u->fresh()->rol);
         $this->patch("/usuarios/{$this->admin->id}/rol")->assertSessionHas('error'); // no se puede cambiar su propio rol
         $this->assertSame('Administrador', $this->admin->fresh()->rol);
@@ -570,5 +1694,662 @@ class ModulosTest extends TestCase
     {
         $this->cliente(['nombre' => '<script>alert(1)</script>', 'documento' => '9']);
         $this->get('/clientes')->assertDontSee('<script>alert(1)</script>', false)->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false);
+    }
+
+    // ---------- Críticos de la auditoría ----------
+    public function test_factura_de_pedido_muestra_adelanto_y_saldo_a_cobrar(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 10]);
+        $pedido = $this->crearPedido($this->cliente(), $p, 4, 25, 'Listo'); // total 40, adelanto 25
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
+        $venta = Venta::firstOrFail();
+
+        $this->get(route('facturas.show', $venta))->assertOk()
+            ->assertSee('Adelanto recibido (pedido Nº ' . $pedido->id . ')')
+            ->assertSee('Saldo cobrado')
+            ->assertSee('Bs 15.00');
+        $this->assertStringContainsString('Saldo cobrado: Bs 15.00', $this->get(route('facturas.pdf', $venta))->getContent());
+    }
+
+    public function test_descuento_no_puede_dejar_el_total_bajo_el_adelanto_del_pedido(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 10]);
+        $pedido = $this->crearPedido($this->cliente(), $p, 4, 25, 'Listo'); // total 40, adelanto 25
+
+        $this->post("/ventas/pedido/{$pedido->id}", ['descuento' => 20])->assertSessionHas('error');
+        $this->assertSame(0, Venta::count());
+        $this->assertSame('Listo', $pedido->fresh()->estado);
+        $this->assertSame(10, $p->fresh()->stock);
+
+        $this->post("/ventas/pedido/{$pedido->id}", ['descuento' => 15])->assertSessionHasNoErrors();
+        $this->assertEquals(25.0, Venta::firstOrFail()->total);
+    }
+
+    public function test_anular_venta_de_pedido_devuelve_stock_reabre_pedido_y_sale_de_reportes(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 10]);
+        $pedido = $this->crearPedido($this->cliente(), $p, 4, null, 'Listo');
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
+        $venta = Venta::firstOrFail();
+        $this->assertSame(6, $p->fresh()->stock);
+
+        $this->post(route('ventas.anular', $venta))->assertSessionHas('ok');
+
+        $venta->refresh();
+        $this->assertTrue($venta->anulada);
+        $this->assertSame($this->vendedor->id, (int) $venta->anulada_por);
+        $this->assertSame(10, $p->fresh()->stock);
+        $pedido->refresh();
+        $this->assertSame('Listo', $pedido->estado);
+        $this->assertNull($pedido->venta_id);
+        $this->assertNull($pedido->entregado_at);
+        $this->get('/ventas')->assertSee('Anulada');
+        $this->actingAs($this->admin);
+        $this->get('/reportes')->assertOk()->assertSee('Ingresos del rango')->assertDontSee('Bs 40.00');
+        $this->actingAs($this->vendedor);
+
+        // No se anula dos veces (no devuelve el stock otra vez) y el pedido puede volver a facturarse.
+        $this->post(route('ventas.anular', $venta))->assertSessionHas('error');
+        $this->assertSame(10, $p->fresh()->stock);
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
+        $this->assertSame(6, $p->fresh()->stock);
+        $this->assertSame('Entregado', $pedido->fresh()->estado);
+    }
+
+    public function test_anular_venta_directa_devuelve_el_stock_de_todas_sus_lineas(): void
+    {
+        $a = $this->producto(['precio' => 10, 'stock' => 5]);
+        $b = $this->producto(['precio' => 4, 'stock' => 5]);
+        $this->post('/ventas', [
+            'cliente_id' => $this->cliente()->id,
+            'productos' => [['producto_id' => $a->id, 'cantidad' => 2], ['producto_id' => $b->id, 'cantidad' => 3]],
+        ])->assertSessionHasNoErrors();
+        $venta = Venta::firstOrFail();
+
+        $this->post(route('ventas.anular', $venta))->assertSessionHas('ok');
+        $this->assertSame(5, $a->fresh()->stock);
+        $this->assertSame(5, $b->fresh()->stock);
+    }
+
+    public function test_solo_el_vendedor_anula_ventas_y_el_administrador_recibe_403(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 5]);
+        $this->post('/ventas', [
+            'cliente_id' => $this->cliente()->id,
+            'productos' => [['producto_id' => $p->id, 'cantidad' => 1]],
+        ]);
+        $venta = Venta::firstOrFail();
+
+        $this->actingAs($this->admin)
+            ->post(route('ventas.anular', $venta))->assertForbidden();
+        $this->assertFalse($venta->fresh()->anulada);
+        $this->assertSame(4, $p->fresh()->stock);
+    }
+
+    public function test_no_se_desactiva_un_producto_que_esta_en_pedidos_abiertos(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 10]);
+        $pedido = $this->crearPedido($this->cliente(), $p, 2, null, 'Listo');
+
+        $this->actingAs($this->admin);
+        $this->delete(route('productos.destroy', $p))->assertSessionHas('error');
+        $this->assertTrue($p->fresh()->activo);
+
+        $this->actingAs($this->vendedor);
+        $this->patch(route('pedidos.estado', $pedido), ['estado' => 'Cancelado']);
+        $this->actingAs($this->admin);
+        $this->delete(route('productos.destroy', $p))->assertSessionHas('ok');
+        $this->assertFalse($p->fresh()->activo);
+    }
+
+    // ---------- Medios de la auditoría ----------
+    private function pedidoPersonalizado(array $extra = []): Pedido
+    {
+        $this->post(route('pedidos.personalizado.store'), $extra + [
+            'cliente_id' => $this->cliente()->id,
+            'producto_base_id' => 'ninguna',
+            'guardar_en_catalogo' => '0',
+            'nombre_producto' => 'Parche Interno',
+            'color' => 'Azul',
+            'descripcion' => 'Diseño propio',
+            'cantidad' => 1,
+            'tamano' => 'Pequeño',
+            'fecha_entrega' => today()->addDays(3)->toDateString(),
+            'estado' => 'Pendiente',
+            'adelanto' => 2.5,
+        ])->assertSessionHasNoErrors();
+
+        return Pedido::with('items.producto')->latest('id')->firstOrFail();
+    }
+
+    public function test_ingreso_individual_acepta_el_producto_interno_de_un_pedido_personalizado(): void
+    {
+        $producto = $this->pedidoPersonalizado()->items->firstOrFail()->producto;
+        $this->assertFalse($producto->activo);
+
+        $this->actingAs($this->admin);
+        $this->post("/inventario/{$producto->id}/ingresos", ['cantidad' => 3])->assertSessionHasNoErrors();
+        $this->assertSame(3, $producto->fresh()->stock);
+        $this->assertTrue($producto->fresh()->activo);
+    }
+
+    public function test_cancelar_un_personalizado_retira_su_producto_sin_uso(): void
+    {
+        $pedido = $this->pedidoPersonalizado(['guardar_en_catalogo' => '1']);
+        $producto = $pedido->items->firstOrFail()->producto;
+        $this->assertTrue($producto->activo);
+
+        $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'Cancelado'])->assertSessionHas('ok');
+        $this->assertFalse($producto->fresh()->activo);
+    }
+
+    public function test_cancelar_un_personalizado_conserva_el_producto_si_otro_pedido_lo_usa(): void
+    {
+        $primero = $this->pedidoPersonalizado(['guardar_en_catalogo' => '1']);
+        $segundo = $this->pedidoPersonalizado(['guardar_en_catalogo' => '1']); // mismo nombre/color/precio: reutiliza
+        $this->assertSame($primero->items->first()->producto_id, $segundo->items->first()->producto_id);
+
+        $this->patch("/pedidos/{$primero->id}/estado", ['estado' => 'Cancelado']);
+        $this->assertTrue($primero->items->first()->producto->fresh()->activo);
+    }
+
+    public function test_personalizado_exige_elegir_base_o_ninguna(): void
+    {
+        $this->post(route('pedidos.personalizado.store'), [
+            'cliente_id' => $this->cliente()->id, 'producto_base_id' => '',
+            'nombre_producto' => 'X', 'color' => 'Azul', 'descripcion' => 'd', 'cantidad' => 1, 'tamano' => 'Pequeño',
+            'fecha_entrega' => today()->addDay()->toDateString(), 'estado' => 'Pendiente', 'adelanto' => 2.5,
+        ])->assertSessionHasErrors('producto_base_id');
+        $this->assertSame(0, Pedido::count());
+    }
+
+    public function test_pedido_definido_rechaza_un_producto_desactivado_despues_de_agregarlo_al_carrito(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 5]);
+        $this->post('/pedidos/carrito', ['producto_id' => $p->id, 'cantidad' => 1]);
+        $p->update(['activo' => false]);
+
+        $this->post('/pedidos', [
+            'cliente_id' => $this->cliente()->id, 'fecha_entrega' => today()->addDay()->toDateString(),
+            'estado' => 'Pendiente', 'adelanto' => 5,
+        ])->assertSessionHas('error');
+        $this->assertSame(0, Pedido::count());
+    }
+
+    public function test_pedido_listo_sin_recoger_figura_atrasado_y_por_vencer(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 5]);
+        $pedido = $this->crearPedido($this->cliente(), $p, 1, null, 'Listo');
+        $this->assertFalse($pedido->fresh()->atrasado);
+
+        $pedido->update(['fecha_entrega' => today()->subDays(2)]);
+        $this->assertTrue($pedido->fresh()->atrasado);
+        $this->get('/')->assertOk()->assertSee('1 pedido vence esta semana');
+    }
+
+    public function test_ajustar_stock_no_baja_de_lo_prometido_a_pedidos_listo_y_deja_bitacora(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 10]);
+        $this->crearPedido($this->cliente(), $p, 4, null, 'Listo');
+
+        $this->actingAs($this->admin);
+        $this->post("/inventario/{$p->id}/ajustar", ['stock' => 3, 'precio' => 10])->assertSessionHasErrors('stock');
+        $this->assertSame(10, $p->fresh()->stock);
+
+        $this->post("/inventario/{$p->id}/ajustar", ['stock' => 6, 'precio' => 10])->assertSessionHasNoErrors();
+        $this->assertSame(6, $p->fresh()->stock);
+        $this->assertDatabaseHas('log_seguridad', ['tipo_evento' => 'ajuste_stock']);
+    }
+
+    public function test_reporte_de_pedidos_no_cuenta_saldo_de_entregados_ni_cancelados_y_filtra_por_producto(): void
+    {
+        $a = $this->producto(['precio' => 10, 'stock' => 10, 'color' => 'Rojo']);
+        $b = $this->producto(['precio' => 10, 'stock' => 10, 'color' => 'Azul']);
+        $entregado = $this->crearPedido($this->cliente(), $a, 4, 20, 'Listo'); // total 40, adelanto 20
+        $this->post("/ventas/pedido/{$entregado->id}", ['saldo_cobrado' => 1]);
+        $cancelado = $this->crearPedido($this->cliente(['documento' => '777']), $a, 2, 10);
+        $this->patch("/pedidos/{$cancelado->id}/estado", ['estado' => 'Cancelado']);
+        $abierto = $this->crearPedido($this->cliente(['documento' => '888']), $b, 2, 10); // total 20, saldo 10
+
+        $this->actingAs($this->admin);
+        $r = $this->get('/reportes?tipo=pedidos');
+        $r->assertOk();
+        $this->assertEquals(60.0, $r->viewData('totalPedidos'));   // 40 + 20, sin el cancelado
+        $this->assertEquals(10.0, $r->viewData('saldoPendiente')); // solo el abierto
+
+        $this->assertStringContainsString('TOTAL (sin cancelados)', $this->get('/reportes?tipo=pedidos&export=excel')->getContent());
+
+        $filtrado = $this->get('/reportes?tipo=pedidos&color=Azul');
+        $this->assertSame([$abierto->id], $filtrado->viewData('pedidos')->pluck('id')->all());
+    }
+
+    public function test_reporte_de_ventas_muestra_ingreso_neto_y_descuentos(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 10]);
+        $this->post('/ventas', [
+            'cliente_id' => $this->cliente()->id, 'descuento' => 5,
+            'productos' => [['producto_id' => $p->id, 'cantidad' => 3]],
+        ])->assertSessionHasNoErrors();
+
+        $this->actingAs($this->admin);
+        $r = $this->get('/reportes');
+        $this->assertEquals(25.0, $r->viewData('ingresos'));
+        $this->assertEquals(5.0, $r->viewData('descuentos'));
+        $r->assertSee('Ya descontados')->assertSee('antes de descuentos');
+
+        $conFiltro = $this->get('/reportes?producto=' . $p->id);
+        $this->assertNull($conFiltro->viewData('descuentos'));
+        $this->assertEquals(30.0, $conFiltro->viewData('ingresos'));
+    }
+
+    public function test_un_error_en_el_modal_de_venta_muestra_un_solo_dialogo_de_observacion(): void
+    {
+        $html = $this->withSession(['error' => 'Algo falló'])->get('/ventas?modal_venta=directa')->getContent();
+        $this->assertSame(1, substr_count($html, 'data-feedback-modal'));
+    }
+
+    // ---------- Tipos de producto: catálogo / genérico / personalizado ----------
+    public function test_formulario_ofrece_los_tres_tipos_y_el_pedido_de_origen(): void
+    {
+        $pedido = $this->pedidoPersonalizado(['nombre_producto' => 'Parche Cumpleaños', 'descripcion' => 'Globos y estrellas']);
+
+        $this->actingAs($this->admin);
+        $this->get('/productos')->assertOk()
+            ->assertSee('Producto de catálogo')
+            ->assertSee('Producto genérico')
+            ->assertSee('Producto personalizado')
+            ->assertDontSee('>Regular<', false)
+            ->assertSee('name="pedido_origen_id"', false)
+            ->assertSee('Pedido Nº ' . $pedido->id . ' · Parche Cumpleaños')
+            ->assertSee('Globos y estrellas');
+    }
+
+    public function test_alta_de_producto_guarda_el_tipo_elegido(): void
+    {
+        $this->actingAs($this->admin);
+        $base = ['categoria' => 'Esp. Aventureros', 'color' => 'Azul', 'stock' => 0, 'stock_minimo' => 1];
+
+        foreach (['catalogo' => [false, false], 'generico' => [true, false], 'personalizado' => [false, true]] as $tipo => [$generico, $personalizado]) {
+            $this->post('/productos', $base + ['nombre' => "Tipo {$tipo}", 'tipo' => $tipo])->assertSessionHasNoErrors();
+            $p = Producto::where('nombre', "Tipo {$tipo}")->firstOrFail();
+            $this->assertSame([$generico, $personalizado], [$p->es_generico, $p->es_personalizado]);
+            $this->assertSame($tipo, $p->tipo_clave);
+        }
+        $this->post('/productos', $base + ['nombre' => 'Tipo raro', 'tipo' => 'otro'])->assertSessionHasErrors('tipo');
+
+        $this->get('/productos?tipo=personalizado')->assertOk()->assertSee('Tipo personalizado')->assertDontSee('Tipo generico')->assertDontSee('Tipo catalogo');
+        $this->get('/productos?tipo=generico')->assertOk()->assertSee('Tipo generico')->assertDontSee('Tipo personalizado');
+        $this->get('/productos?tipo=regular')->assertOk()->assertSee('Tipo catalogo')->assertDontSee('Tipo generico'); // nombre anterior del filtro
+    }
+
+    public function test_producto_de_un_pedido_personalizado_nace_como_personalizado(): void
+    {
+        $producto = $this->pedidoPersonalizado()->items->firstOrFail()->producto;
+
+        $this->assertTrue($producto->es_personalizado);
+        $this->assertSame('Producto personalizado', $producto->tipo_producto);
+    }
+
+    public function test_completar_producto_personalizado_desde_un_pedido_no_duplica_el_producto(): void
+    {
+        $pedido = $this->pedidoPersonalizado(['nombre_producto' => 'Parche Original', 'color' => 'Azul']); // interno: guardar_en_catalogo = 0
+        $producto = $pedido->items->firstOrFail()->producto;
+        $this->assertFalse($producto->activo);
+        $total = Producto::count();
+
+        $this->actingAs($this->admin);
+        $this->post('/productos', [
+            'tipo' => 'personalizado', 'pedido_origen_id' => $pedido->id,
+            'nombre' => 'Intento de renombrar', 'categoria' => 'Esp. Aventureros', 'color' => 'Rojo', // se ignoran: son los del pedido
+            'stock' => 0, 'stock_minimo' => 4,
+        ])->assertSessionHasNoErrors()->assertSessionHas('ok');
+
+        $this->assertSame($total, Producto::count());
+        $producto->refresh();
+        $this->assertTrue($producto->activo);
+        $this->assertSame(4, $producto->stock_minimo);
+        $this->assertSame(['Parche Original', 'Parches Personalizados', 'Azul'], [$producto->nombre, $producto->categoria, $producto->color]);
+        $this->assertTrue($producto->es_personalizado);
+        $this->get('/productos?buscar=Parche%20Original')->assertOk()->assertSee('Parche Original');
+    }
+
+    public function test_pedido_de_origen_solo_para_personalizados_y_pedidos_abiertos(): void
+    {
+        $abierto = $this->pedidoPersonalizado();
+        $datos = ['nombre' => 'X', 'categoria' => 'Esp. Aventureros', 'color' => 'Azul', 'stock' => 0, 'stock_minimo' => 1];
+
+        $this->actingAs($this->admin);
+        $this->post('/productos', $datos + ['tipo' => 'catalogo', 'pedido_origen_id' => $abierto->id])
+            ->assertSessionHasErrors('pedido_origen_id');
+
+        $this->actingAs($this->vendedor);
+        $this->patch("/pedidos/{$abierto->id}/estado", ['estado' => 'Cancelado'])->assertSessionHas('ok');
+
+        $this->actingAs($this->admin);
+        $this->post('/productos', $datos + ['tipo' => 'personalizado', 'pedido_origen_id' => $abierto->id])
+            ->assertSessionHasErrors('pedido_origen_id');
+        $this->get('/productos')->assertOk()->assertDontSee('Pedido Nº ' . $abierto->id . ' ·');
+    }
+
+    public function test_el_vendedor_no_ve_el_selector_de_pedidos_ni_puede_crear_productos(): void
+    {
+        $this->pedidoPersonalizado();
+
+        $this->get('/productos')->assertOk()->assertDontSee('pedido_origen_id')->assertDontSee('Nuevo producto');
+        $this->post('/productos', ['nombre' => 'X', 'tipo' => 'personalizado'])->assertForbidden();
+    }
+
+    // ---------- Pedido pasa solo a Listo cuando el stock alcanza ----------
+    public function test_pedido_sin_stock_pasa_solo_a_listo_al_registrar_el_ingreso(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 1]);
+        $pedido = $this->crearPedido($this->cliente(), $p, 3);
+        $this->assertSame('Pendiente', $pedido->estado);
+
+        $this->actingAs($this->admin);
+        $this->post("/inventario/{$p->id}/ingresos", ['cantidad' => 1])->assertSessionHasNoErrors(); // 2 de 3: todavía no
+        $this->assertSame('Pendiente', $pedido->fresh()->estado);
+
+        $this->post('/inventario/ingresos', ['entradas' => [['producto_id' => $p->id, 'cantidad' => 1]]])
+            ->assertSessionHas('ok', fn ($m) => str_contains($m, 'Pasaron a Listo') && str_contains($m, (string) $pedido->id));
+        $this->assertSame('Listo', $pedido->fresh()->estado);
+
+        // Ya Listo, el vendedor puede facturarlo y el stock baja.
+        $this->actingAs($this->vendedor);
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
+        $this->assertSame('Entregado', $pedido->fresh()->estado);
+        $this->assertSame(0, $p->fresh()->stock);
+    }
+
+    public function test_pedido_personalizado_pasa_solo_a_listo_con_el_ingreso_de_su_producto(): void
+    {
+        $pedido = $this->pedidoPersonalizado(['cantidad' => 2, 'adelanto' => 5]);
+        $producto = $pedido->items->firstOrFail()->producto;
+        $this->assertSame('Pendiente', $pedido->estado);
+
+        $this->actingAs($this->admin);
+        $this->post('/inventario/ingresos', ['entradas' => [['producto_id' => $producto->id, 'cantidad' => 1]]]);
+        $this->assertSame('Pendiente', $pedido->fresh()->estado);
+        $this->post('/inventario/ingresos', ['entradas' => [['producto_id' => $producto->id, 'cantidad' => 1]]]);
+        $this->assertSame('Listo', $pedido->fresh()->estado);
+    }
+
+    public function test_pedido_en_proceso_tambien_pasa_solo_a_listo(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 0]);
+        $pedido = $this->crearPedido($this->cliente(), $p, 1);
+        $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'EnProceso'])->assertSessionHas('ok');
+
+        $this->actingAs($this->admin);
+        $this->post("/inventario/{$p->id}/ajustar", ['stock' => 1, 'precio' => 10])->assertSessionHasNoErrors();
+        $this->assertSame('Listo', $pedido->fresh()->estado);
+    }
+
+    public function test_el_stock_nuevo_se_reparte_primero_al_pedido_prioritario_y_mas_antiguo(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 0]);
+        $viejo = $this->crearPedido($this->cliente(), $p, 2);
+        $nuevo = $this->crearPedido($this->cliente(['documento' => '555']), $p, 2);
+        $viejo->forceFill(['created_at' => '2026-01-01'])->save();
+        $nuevo->forceFill(['created_at' => '2026-02-01'])->save();
+
+        $this->actingAs($this->admin);
+        $this->post("/inventario/{$p->id}/ingresos", ['cantidad' => 3]); // alcanza para uno solo
+        $this->assertSame('Listo', $viejo->fresh()->estado);
+        $this->assertSame('Pendiente', $nuevo->fresh()->estado);
+
+        $nuevo->forceFill(['priorizado' => true])->save();
+        $this->post("/inventario/{$p->id}/ingresos", ['cantidad' => 1]); // 4 u., 2 comprometidas: el segundo ya cabe
+        $this->assertSame('Listo', $nuevo->fresh()->estado);
+    }
+
+    public function test_pedido_con_dos_productos_espera_a_tener_todas_las_cantidades(): void
+    {
+        $a = $this->producto(['precio' => 10, 'stock' => 5]);
+        $b = $this->producto(['precio' => 5, 'stock' => 0]);
+        $this->post('/pedidos/carrito', ['producto_id' => $a->id, 'cantidad' => 2]);
+        $this->post('/pedidos/carrito', ['producto_id' => $b->id, 'cantidad' => 2]);
+        $this->post('/pedidos', [
+            'cliente_id' => $this->cliente()->id, 'fecha_entrega' => today()->addDays(2)->toDateString(),
+            'estado' => 'Pendiente', 'adelanto' => 15,
+        ])->assertSessionHasNoErrors();
+        $pedido = Pedido::latest('id')->firstOrFail();
+        $this->assertSame('Pendiente', $pedido->estado);
+
+        $this->actingAs($this->admin);
+        $this->post("/inventario/{$a->id}/ingresos", ['cantidad' => 1]); // A sobra, B sigue en cero
+        $this->assertSame('Pendiente', $pedido->fresh()->estado);
+        $this->post("/inventario/{$b->id}/ingresos", ['cantidad' => 2]);
+        $this->assertSame('Listo', $pedido->fresh()->estado);
+    }
+
+    public function test_pedidos_cancelados_o_entregados_no_se_promueven(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 0]);
+        $cancelado = $this->crearPedido($this->cliente(), $p, 1);
+        $this->patch("/pedidos/{$cancelado->id}/estado", ['estado' => 'Cancelado']);
+
+        $this->actingAs($this->admin);
+        $this->post("/inventario/{$p->id}/ingresos", ['cantidad' => 5]);
+        $this->assertSame('Cancelado', $cancelado->fresh()->estado);
+    }
+
+    public function test_completar_un_personalizado_con_stock_deja_su_pedido_listo(): void
+    {
+        $pedido = $this->pedidoPersonalizado(['cantidad' => 2, 'adelanto' => 5]);
+
+        $this->actingAs($this->admin);
+        $this->post('/productos', [
+            'tipo' => 'personalizado', 'pedido_origen_id' => $pedido->id,
+            'stock' => 2, 'stock_minimo' => 1,
+        ])->assertSessionHas('ok', fn ($m) => str_contains($m, 'Pasaron a Listo'));
+        $this->assertSame('Listo', $pedido->fresh()->estado);
+    }
+
+    public function test_pedido_personalizado_con_producto_ya_en_stock_nace_listo(): void
+    {
+        $primero = $this->pedidoPersonalizado(['guardar_en_catalogo' => '1']);
+        $producto = $primero->items->firstOrFail()->producto;
+        $producto->update(['stock' => 3]);
+
+        $segundo = $this->pedidoPersonalizado(['guardar_en_catalogo' => '1', 'cantidad' => 1]); // reutiliza el producto
+        $this->assertSame($producto->id, $segundo->items->firstOrFail()->producto_id);
+        $this->assertSame('Listo', $segundo->fresh()->estado);
+    }
+
+    public function test_anular_una_venta_libera_stock_para_otro_pedido_en_espera(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 2]);
+        $primero = $this->crearPedido($this->cliente(), $p, 2, null, 'Listo');
+        $this->post("/ventas/pedido/{$primero->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors(); // stock 0
+        $esperando = $this->crearPedido($this->cliente(['documento' => '777']), $p, 2);
+        $this->assertSame('Pendiente', $esperando->estado);
+
+        $venta = Venta::firstOrFail();
+        $this->post(route('ventas.anular', $venta))->assertSessionHas('ok');
+
+        // El pedido anulado vuelve a Listo y compromete las 2 u., así que el otro sigue esperando.
+        $this->assertSame('Listo', $primero->fresh()->estado);
+        $this->assertSame('Pendiente', $esperando->fresh()->estado);
+    }
+
+    // ---------- Buscador del catálogo ----------
+    public function test_buscador_del_catalogo_acepta_varias_palabras_y_busca_en_categoria_y_color(): void
+    {
+        $this->producto(['codigo' => 'ECADR001', 'nombre' => 'Alivio del Hambre', 'categoria' => 'Esp. Conquistadores', 'color' => 'Rojo']);
+        $this->producto(['codigo' => 'EAAZU001', 'nombre' => 'Nudos básicos', 'categoria' => 'Esp. Aventureros', 'color' => 'Azul']);
+        $this->producto(['codigo' => 'EAROJ001', 'nombre' => 'Mascotas', 'categoria' => 'Esp. Aventureros', 'color' => 'Rojo']);
+
+        $nombres = fn (string $q) => $this->get('/productos?buscar=' . urlencode($q))->assertOk()
+            ->viewData('productos')->pluck('nombre')->sort()->values()->all();
+
+        $this->assertSame(['Mascotas'], $nombres('esp aventureros rojo'));      // palabras en cualquier campo
+        $this->assertSame(['Mascotas', 'Nudos básicos'], $nombres('aventureros')); // categoría
+        $this->assertSame(['Alivio del Hambre', 'Mascotas'], $nombres('ROJO'));  // color, sin importar mayúsculas
+        $this->assertSame(['Nudos básicos'], $nombres('basicos azul'));          // sin tildes
+        $this->assertSame(['Alivio del Hambre'], $nombres('hambre  alivio'));    // orden y espacios dobles
+        $this->assertSame([], $nombres('aventureros conquistadores'));
+        $this->assertCount(3, $this->get('/productos?buscar=')->viewData('productos'));
+    }
+
+    public function test_buscador_en_vivo_responde_lo_mismo_con_una_respuesta_mas_ligera(): void
+    {
+        $this->actingAs($this->admin);
+        $this->producto(['nombre' => 'Parche Nube', 'color' => 'Azul']);
+        $this->pedidoPersonalizadoComoVendedor();
+
+        $normal = $this->get('/productos?buscar=nube');
+        $vivo = $this->get('/productos?buscar=nube', ['X-Requested-With' => 'XMLHttpRequest']);
+
+        $this->assertSame(
+            $normal->viewData('productos')->pluck('id')->all(),
+            $vivo->viewData('productos')->pluck('id')->all()
+        );
+        $vivo->assertSee('data-live-results="productos"', false)->assertSee('Parche Nube');
+        $this->assertTrue($vivo->viewData('pedidosPersonalizados')->isEmpty());
+        $this->assertTrue($normal->viewData('pedidosPersonalizados')->isNotEmpty());
+    }
+
+    private function pedidoPersonalizadoComoVendedor(): Pedido
+    {
+        $this->actingAs($this->vendedor);
+        $pedido = $this->pedidoPersonalizado();
+        $this->actingAs($this->admin);
+
+        return $pedido;
+    }
+
+    // ---------- Cobro del saldo y forma de pago ----------
+    public function test_pedido_con_saldo_no_se_factura_hasta_confirmar_el_cobro(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 10]);
+        $pedido = $this->crearPedido($this->cliente(), $p, 4, 20, 'Listo'); // total 40, adelanto 20 → saldo 20
+
+        $this->post("/ventas/pedido/{$pedido->id}", [])
+            ->assertSessionHas('error', fn ($m) => str_contains($m, 'pago restante') && str_contains($m, 'Bs 20.00'));
+        $this->assertSame(0, Venta::count());
+        $this->assertSame(10, $p->fresh()->stock);
+        $this->assertSame('Listo', $pedido->fresh()->estado);
+
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1, 'forma_pago' => 'QR'])->assertSessionHasNoErrors();
+        $this->assertSame('QR', Venta::firstOrFail()->forma_pago);
+        $this->assertSame('Entregado', $pedido->fresh()->estado);
+        $this->assertSame(6, $p->fresh()->stock);
+    }
+
+    public function test_el_descuento_puede_dejar_el_pedido_sin_saldo_y_no_exige_confirmar(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 10]);
+        $pedido = $this->crearPedido($this->cliente(), $p, 4, 25, 'Listo'); // total 40, adelanto 25
+
+        $this->post("/ventas/pedido/{$pedido->id}", ['descuento' => 15])->assertSessionHasNoErrors(); // 40 - 15 - 25 = 0
+        $this->assertSame('Entregado', $pedido->fresh()->estado);
+    }
+
+    public function test_forma_de_pago_se_guarda_se_valida_y_se_muestra(): void
+    {
+        $a = $this->producto(['precio' => 10, 'stock' => 10]);
+        $cliente = $this->cliente();
+        $linea = [['producto_id' => $a->id, 'cantidad' => 1]];
+
+        $this->post('/ventas', ['cliente_id' => $cliente->id, 'productos' => $linea, 'forma_pago' => 'Transferencia'])->assertSessionHasNoErrors();
+        $this->post('/ventas', ['cliente_id' => $cliente->id, 'productos' => $linea])->assertSessionHasNoErrors(); // sin dato: Efectivo
+        $this->post('/ventas', ['cliente_id' => $cliente->id, 'productos' => $linea, 'forma_pago' => 'Cheque'])->assertSessionHasErrors('forma_pago');
+
+        $this->assertSame(['Transferencia', 'Efectivo'], Venta::orderBy('id')->pluck('forma_pago')->all());
+        $primera = Venta::orderBy('id')->firstOrFail();
+        $this->get(route('facturas.show', $primera))->assertSee('Forma de pago')->assertSee('Transferencia');
+        $this->assertStringContainsString('Forma de pago: Transferencia', $this->get(route('facturas.pdf', $primera))->getContent());
+        $this->get('/ventas')->assertOk()->assertSee('Transferencia')->assertSee('Efectivo');
+    }
+
+    public function test_los_dos_formularios_de_venta_ofrecen_efectivo_qr_y_transferencia(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 10]);
+        $pedido = $this->crearPedido($this->cliente(), $p, 4, 20, 'Listo');
+
+        $this->get('/ventas?modal_venta=directa')->assertOk()
+            ->assertSee('name="forma_pago"', false)
+            ->assertSee('Efectivo')->assertSee('QR')->assertSee('Transferencia');
+
+        $this->get(route('ventas.index', ['modal_venta' => 'pedido', 'editar_pedido_id' => $pedido->id]))->assertOk()
+            ->assertSee('name="forma_pago"', false)
+            ->assertSee('Efectivo')->assertSee('QR')->assertSee('Transferencia')
+            ->assertSee('Total del pedido')->assertSee('Adelanto recibido')->assertSee('Saldo por cobrar')
+            ->assertSee('name="saldo_cobrado"', false)
+            ->assertSee('Recibí el pago restante');
+    }
+
+    // ---------- Reserva de stock por pedidos ----------
+    public function test_pedido_muestra_en_reserva_lo_que_otros_pedidos_listo_tienen_apartado(): void
+    {
+        $p = $this->producto(['nombre' => 'Parche Reserva', 'precio' => 10, 'stock' => 10]);
+        $apartado = $this->crearPedido($this->cliente(['nombre' => 'Ana Reserva']), $p, 3, null, 'Listo'); // 3 u. en reserva
+        $this->post('/pedidos/carrito', ['producto_id' => $p->id, 'cantidad' => 4]);
+
+        $r = $this->get(route('pedidos.index', ['registrar' => 'definido']))->assertOk()
+            ->assertSee('En reserva')
+            ->assertSee('Pedido Nº ' . $apartado->id . ' · Ana Reserva (3 u.)')
+            ->assertSee('(stock 10 · en reserva 3)')
+            ->assertSee('Hay stock')
+            ->assertSee('quedará <b>Listo</b>', false);
+
+        $fila = $r->viewData('detalleReserva')->first();
+        $this->assertSame([4, 10, 3, 7, 0], [$fila['pedido'], $fila['stock'], $fila['reservado'], $fila['disponible'], $fila['falta']]);
+    }
+
+    public function test_pedido_avisa_cuando_falta_stock_y_no_reserva_nada(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 5]);
+        $this->crearPedido($this->cliente(), $p, 3, null, 'Listo'); // quedan 2 disponibles
+        $this->post('/pedidos/carrito', ['producto_id' => $p->id, 'cantidad' => 4]);
+
+        $this->get(route('pedidos.index', ['registrar' => 'definido']))->assertOk()
+            ->assertSee('Faltan 2')
+            ->assertSee('quedará <b>Pendiente</b>', false);
+
+        $this->post('/pedidos', [
+            'cliente_id' => $this->cliente(['documento' => '321'])->id, 'fecha_entrega' => today()->addDays(2)->toDateString(),
+            'estado' => 'Pendiente', 'adelanto' => 20,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('Pendiente', Pedido::latest('id')->firstOrFail()->estado);
+    }
+
+    public function test_el_stock_no_baja_al_reservar_y_solo_baja_al_facturar(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 10]);
+        $pedido = $this->crearPedido($this->cliente(), $p, 4, null);
+
+        $this->assertSame('Listo', $pedido->estado);          // reservado
+        $this->assertSame(10, $p->fresh()->stock);            // el stock sigue intacto
+        $this->assertSame(4, Producto::reservadoPorProducto()[$p->id]);
+
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
+        $this->assertSame(6, $p->fresh()->stock);             // baja al ejecutar la venta
+        $this->assertSame([], Producto::reservadoPorProducto()->all()); // y la reserva termina
+    }
+
+    // ---------- Precio unitario y total a la vista al vender ----------
+    public function test_venta_directa_muestra_precio_unitario_y_total_a_cobrar(): void
+    {
+        $this->producto(['nombre' => 'Parche Precio Visible', 'precio' => 7.5, 'stock' => 10]);
+
+        $this->get('/ventas?modal_venta=directa')->assertOk()
+            ->assertSee('data-precio="7.5"', false)        // el navegador calcula con el precio de cada producto
+            ->assertSee('data-venta-linea', false)         // "Precio unitario Bs 7.50 × 2 = Bs 15.00"
+            ->assertSee('data-venta-totales', false)
+            ->assertSee('Subtotal')->assertSee('Total a cobrar');
+    }
+
+    public function test_venta_por_pedido_muestra_precio_unitario_y_subtotal_por_producto(): void
+    {
+        $p = $this->producto(['precio' => 12.5, 'stock' => 10]);
+        $pedido = $this->crearPedido($this->cliente(), $p, 4, null, 'Listo');
+
+        $this->get(route('ventas.index', ['modal_venta' => 'pedido', 'editar_pedido_id' => $pedido->id]))->assertOk()
+            ->assertSee('P. unit.')->assertSee('Subtotal')
+            ->assertSee('Bs 12.50')   // precio unitario
+            ->assertSee('Bs 50.00')   // 4 × 12.50
+            ->assertSee('Total del pedido');
     }
 }

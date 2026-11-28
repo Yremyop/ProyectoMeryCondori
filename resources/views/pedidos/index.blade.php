@@ -1,12 +1,11 @@
 @extends('layouts.app')
 @section('titulo', 'Pedidos')
 @section('nav', 'pedidos')
-@section('sub', 'Pedidos personalizados: registro, entrega y estado de producción')
+@section('sub', 'Pedidos de productos definidos y personalizados')
 
 @section('contenido')
-<div class="grid grid-2">
 
-  <div class="card card-flush">
+  <div class="card card-flush" id="pedidos-registrados">
     <div class="card-head">
       <h2>Pedidos registrados</h2>
       <span class="chip">{{ $pedidos->total() }} pedido(s)</span>
@@ -17,7 +16,9 @@
         <tr>
           <th>Nº</th>
           <th>Cliente</th>
-          <th>Items</th>
+          <th>Tipo</th>
+          <th>Prioridad</th>
+          <th>Productos solicitados</th>
           <th class="nowrap">Pedido</th>
           <th class="nowrap">Entrega</th>
           <th class="right">Total</th>
@@ -32,11 +33,24 @@
         <tr>
           <td class="num muted">{{ $p->id }}</td>
           <td><strong>{{ $p->cliente->nombre ?? '—' }}</strong></td>
+          <td><span class="chip chip-soft">{{ $tiposPedido[$p->tipo_pedido] ?? $p->tipo_pedido }}</span></td>
+          <td>
+            <span class="chip {{ $p->priorizado ? 'chip-warn' : 'chip-soft' }}">{{ $p->priorizado ? 'Prioritario' : 'Normal' }}</span>
+          </td>
           <td>
             @if ($items)
               @foreach ($items as $item)<div>{{ $item }}</div>@endforeach
             @else
               <span class="muted">Sin items</span>
+            @endif
+            @if ($p->tipo_pedido === 'personalizado')
+              @php $productoPersonalizado = $p->items->first()?->producto; @endphp
+              <div class="muted">Base genérica: {{ $p->productoBase->nombre ?? 'Ninguna' }}</div>
+              <div class="muted">{{ $p->tamano }} · {{ $p->colores }}</div>
+              <div class="muted">{{ $p->diseno }}</div>
+              @if ($productoPersonalizado && $productoPersonalizado->imagen)
+                <a href="{{ $productoPersonalizado->imagen_url }}" target="_blank" rel="noopener">Ver imagen de referencia</a>
+              @endif
             @endif
           </td>
           <td class="num muted nowrap">{{ fechaCorta($p->created_at) }}</td>
@@ -48,7 +62,7 @@
           <td class="right muted">{{ dinero($p->adelanto) }}</td>
           <td class="right">@if ($p->saldo > 0)<strong>{{ dinero($p->saldo) }}</strong>@else<span class="muted">Pagado</span>@endif</td>
           <td class="nowrap">
-            @if (auth()->user()->esAdmin() && !$p->cerrado)
+            @if (Gate::allows('pedidos.editar') && !$p->cerrado)
               <div class="row-actions">
                 <form method="POST" action="{{ route('pedidos.estado', $p) }}">
                   @csrf @method('PATCH')
@@ -78,7 +92,7 @@
           </td>
         </tr>
         @empty
-        <tr class="table-empty"><td colspan="9">Aún no hay pedidos registrados.</td></tr>
+        <tr class="table-empty"><td colspan="11">Aún no hay pedidos registrados.</td></tr>
         @endforelse
       </tbody>
     </table>
@@ -86,17 +100,23 @@
     {{ $pedidos->links('partials.paginacion') }}
   </div>
 
-  <div class="modal-form">
-    <h3>Nuevo pedido</h3>
+  @if ($registro)
+  <dialog class="app-dialog" id="pedido-modal" aria-labelledby="pedido-modal-title" data-open-on-load>
+    <div class="app-dialog-head">
+      <h3 id="pedido-modal-title">{{ $registro === 'definido' ? 'Pedido de producto' : 'Pedido personalizado' }}</h3>
+      <a class="app-dialog-close" href="{{ route('pedidos.index') }}" aria-label="Cerrar ventana" title="Cerrar">&times;</a>
+    </div>
+    @if ($registro === 'definido')
+    <div class="field"><div class="hint">Si hay stock disponible, el pedido queda Listo y sus cantidades pasan a <b>reserva</b>: siguen en el inventario y el stock baja solo cuando se factura la venta. Si no alcanza, queda Pendiente y pasa solo a Listo cuando el inventario cubra todas sus cantidades; el stock vuelve a verificarse al vender.</div></div>
 
     <form method="POST" action="{{ route('pedidos.carrito.agregar') }}">
       @csrf
       <div class="field">
         <label for="pedido-producto">Producto</label>
-        <input type="search" data-filtro="pedido-producto" placeholder="Buscar por código o nombre…" aria-label="Buscar producto" style="margin-bottom:6px;">
+        <input class="pedido-search" type="search" data-filtro="pedido-producto" placeholder="Buscar por código o nombre…" aria-label="Buscar producto">
         <select name="producto_id" id="pedido-producto" required>
           @foreach ($productos as $p)
-            <option value="{{ $p->id }}">{{ $p->codigo }} — {{ $p->nombre }} ({{ $p->stock }} disp.)</option>
+            <option value="{{ $p->id }}">{{ $p->codigo }} — {{ $p->nombre }} (stock {{ $p->stock }} · en reserva {{ $reservado[$p->id] ?? 0 }})</option>
           @endforeach
         </select>
       </div>
@@ -109,18 +129,18 @@
       </div>
     </form>
 
-    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line-soft);">
+    <div class="pedido-form-section">
       <div class="section-head"><h2>Carrito del pedido</h2></div>
       @if (empty($carrito))
-        <div class="empty" style="padding:18px 10px;">{{ icono('caja', 26) }}El carrito está vacío.</div>
+        <div class="empty pedido-cart-empty">{{ icono('caja', 26) }}El carrito está vacío.</div>
       @else
         @foreach ($carrito as $i => $l)
           <div class="cart-line">
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-              <span>{{ $l['nombre'] }}</span>
-              <form method="POST" action="{{ route('pedidos.carrito.actualizar', $i) }}" style="display:inline-flex;align-items:center;gap:6px;">
+            <div class="pedido-cart-line-main">
+              <span>{{ $l['nombre'] }}<br><small class="muted">Precio unitario: {{ dinero($l['precio']) }}</small></span>
+              <form method="POST" action="{{ route('pedidos.carrito.actualizar', $i) }}" class="pedido-cart-quantity">
                 @csrf @method('PATCH')
-                <input type="number" name="cantidad" value="{{ (int)$l['cantidad'] }}" min="0" step="1" style="width:70px;height:var(--h-sm);text-align:right;">
+                <input type="number" name="cantidad" value="{{ (int)$l['cantidad'] }}" min="0" step="1">
                 <button type="submit" class="btn btn-outline btn-small">Guardar</button>
               </form>
             </div>
@@ -134,45 +154,169 @@
           </div>
         @endforeach
         <div class="cart-total"><span>Total</span><span>{{ dinero($totalCarrito) }}</span></div>
+
+        <div class="table-responsive pedido-reserva">
+          <table>
+            <thead>
+              <tr>
+                <th>Producto</th><th class="right">Pedido</th><th class="right">Stock</th>
+                <th class="right">En reserva</th><th class="right">Disponible</th><th>Resultado</th>
+              </tr>
+            </thead>
+            <tbody>
+              @foreach ($detalleReserva as $d)
+              <tr>
+                <td>{{ $d['producto']->nombre }}</td>
+                <td class="right">{{ $d['pedido'] }}</td>
+                <td class="right">{{ $d['stock'] }}</td>
+                <td class="right">
+                  {{ $d['reservado'] }}
+                  @foreach ($d['detalle'] as $linea)<div class="muted" style="font-size:11px;">{{ $linea }}</div>@endforeach
+                </td>
+                <td class="right">{{ $d['disponible'] }}</td>
+                <td>
+                  @if ($d['falta'] === 0)
+                    <span class="chip chip-quiet">Hay stock</span>
+                  @else
+                    <span class="chip chip-warn">Faltan {{ $d['falta'] }}</span>
+                  @endif
+                </td>
+              </tr>
+              @endforeach
+            </tbody>
+          </table>
+        </div>
+        @if ($detalleReserva->every(fn ($d) => $d['falta'] === 0))
+          <div class="hint">Este pedido quedará <b>Listo</b>: sus cantidades se pondrán en reserva y el stock no baja hasta facturar la venta.</div>
+        @else
+          <div class="hint">Falta stock en algún producto: el pedido quedará <b>Pendiente</b>, sin reservar nada, y pasará solo a Listo cuando el inventario alcance.</div>
+        @endif
       @endif
     </div>
 
-    <form method="POST" action="{{ route('pedidos.store') }}" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line-soft);">
+    <form method="POST" action="{{ route('pedidos.store') }}" class="pedido-form-section">
       @csrf
-      <div class="field">
-        <label>Cliente</label>
-        <select name="cliente_id" required>
-          @foreach ($clientes as $c)
-            <option value="{{ $c->id }}" {{ (int) old('cliente_id') === $c->id ? 'selected' : '' }}>{{ $c->nombre }}</option>
-          @endforeach
-        </select>
-      </div>
+      <input type="hidden" name="estado" value="Pendiente">
+      @include('partials.cliente-selector', ['clientes' => $clientes, 'prefijoCliente' => 'pedido-definido'])
       <div class="form-row">
-        <!--  <div class="field"><label>Fecha de pedido</label><input type="date" name="fecha_pedido" value="{{ old('fecha_pedido', date('Y-m-d')) }}"></div> -->
         <div class="field"><label>Fecha de entrega</label><input type="date" name="fecha_entrega" value="{{ old('fecha_entrega') }}" required></div>
       </div>
       <div class="form-row">
-        @php $minimoAdelanto = \App\Models\Pedido::adelantoMinimo(round($totalCarrito, 2)); @endphp
         <div class="field">
           <label>Adelanto (Bs)</label>
           <input type="number" step="0.01" min="{{ $minimoAdelanto }}" name="adelanto" value="{{ old('adelanto', $minimoAdelanto) }}" required>
           <div class="hint">Mínimo 50 % del total: {{ dinero($minimoAdelanto) }}</div>
         </div>
-        <!-- Mostrar estado actual 
         <div class="field">
-          <label>Estado</label>
-          <select name="estado">
-            @foreach ($estadosManuales as $k => $l)
-              <option value="{{ $k }}" {{ $k === old('estado', 'Pendiente') ? 'selected' : '' }}>{{ $l }}</option>
-            @endforeach
-          </select>
-        </div> -->
+          <label class="checkbox-field">
+            <input type="checkbox" name="priorizado" value="1" {{ old('priorizado') ? 'checked' : '' }}>
+            Marcar como prioritario
+          </label>
+          <div class="hint">Si comparten fecha de registro, los prioritarios aparecen primero.</div>
+        </div>
       </div>
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary btn-block" data-confirm="¿Registrar el pedido por {{ dinero($totalCarrito) }}? Revisa cantidades, fecha de entrega y adelanto.">Confirmar pedido</button>
+        <button type="submit" class="btn btn-primary btn-block" data-confirm="¿Registrar el pedido definido por {{ dinero($totalCarrito) }}? Revisa cantidades, fecha de entrega y adelanto.">Confirmar pedido definido</button>
       </div>
     </form>
-  </div>
+    @elseif ($registro === 'personalizado')
+      <div class="field"><div class="hint">Elige una base genérica y adapta el nombre, color y diseño. Se crea un producto específico con stock inicial cero; al registrar su ingreso en Inventario, el pedido pasa solo a Listo.</div></div>
+      <form method="POST" action="{{ route('pedidos.personalizado.store') }}" enctype="multipart/form-data" data-pedido-personalizado>
+        @csrf
+        <input type="hidden" name="estado" value="Pendiente">
 
-</div>
+        @include('partials.cliente-selector', ['clientes' => $clientes, 'prefijoCliente' => 'pedido-personalizado'])
+
+        <div class="field">
+          <label for="pedido-producto-base">Producto genérico base</label>
+          <input class="pedido-search" type="search" data-filtro="pedido-producto-base" placeholder="Buscar base genérica…" aria-label="Buscar producto genérico base">
+          <select id="pedido-producto-base" name="producto_base_id" required data-producto-base>
+            <option value="">Selecciona una base genérica</option>
+            <option value="ninguna" data-producto-base-ninguna data-filtro-siempre
+                    {{ (string) old('producto_base_id') === 'ninguna' ? 'selected' : '' }}>Ninguna</option>
+            @foreach ($productosGenericos as $base)
+              <option value="{{ $base->id }}" data-nombre="{{ $base->nombre }}" data-color="{{ $base->color }}"
+                      {{ (string) old('producto_base_id') === (string) $base->id ? 'selected' : '' }}>
+                {{ $base->codigo }} — {{ $base->nombre }} ({{ $base->color }})
+              </option>
+            @endforeach
+          </select>
+          @if ($productosGenericos->isEmpty())
+            <div class="hint">Puedes elegir “Ninguna”{!! Gate::allows('catalogo.registrar')
+              ? ' o <a href="' . e(route('productos.index', ['nuevo' => 1])) . '">crear un producto y marcarlo como genérico</a>'
+              : '; pide al administrador o al almacenero que cree una base genérica' !!}.</div>
+          @else
+            <div class="hint">La base solo sirve como referencia; también puedes elegir “Ninguna”.</div>
+          @endif
+        </div>
+        <div class="field">
+          <label>Nombre del producto</label>
+          <input type="text" name="nombre_producto" value="{{ old('nombre_producto') }}" maxlength="150" required>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label>Color</label>
+            <select name="color" required>
+              <option value="">Selecciona un color</option>
+              @foreach ($colores as $color)
+                <option value="{{ $color }}" {{ old('color') === $color ? 'selected' : '' }}>{{ $color }}</option>
+              @endforeach
+            </select>
+          </div>
+          <div class="field">
+            <label>Cantidad</label>
+            <input type="number" name="cantidad" value="{{ old('cantidad', 1) }}" min="1" max="100000" required>
+          </div>
+        </div>
+        <div class="field">
+          <label>Descripción</label>
+          <textarea name="descripcion" rows="3" maxlength="200" required>{{ old('descripcion') }}</textarea>
+        </div>
+        <div class="field">
+          <label>Tamaño y precio unitario</label>
+          <div class="hint">Los tamaños habituales tienen precio fijo; solo “Otro” requiere ingresar un precio manual.</div>
+          <select name="tamano" data-precio-size required>
+            <option value="Pequeño" data-precio="5" {{ old('tamano', 'Pequeño') === 'Pequeño' ? 'selected' : '' }}>Pequeño — 5 Bs</option>
+            <option value="Mediano" data-precio="7" {{ old('tamano') === 'Mediano' ? 'selected' : '' }}>Mediano — 7 Bs</option>
+            <option value="Grande" data-precio="10" {{ old('tamano') === 'Grande' ? 'selected' : '' }}>Grande — 10 Bs</option>
+            <option value="Otro" data-precio="0" {{ old('tamano') === 'Otro' ? 'selected' : '' }}>Otro — definir precio</option>
+          </select>
+        </div>
+        <div class="field" data-precio-otro @if (old('tamano', 'Pequeño') !== 'Otro') hidden @endif>
+          <label>Precio manual (Bs)</label>
+          <input type="number" name="precio_otro" value="{{ old('precio_otro') }}" min="0.01" max="99999999" step="0.01" data-precio-manual>
+        </div>
+        <div class="field">
+          <input type="hidden" name="guardar_en_catalogo" value="0">
+          <label class="checkbox-field">
+            <input type="checkbox" name="guardar_en_catalogo" value="1"
+                   {{ (string) old('guardar_en_catalogo', '1') === '1' ? 'checked' : '' }}>
+            Guardar también como producto nuevo en el catálogo
+          </label>
+          <div class="hint">Usa el nombre, color y precio de este pedido. Si lo desmarcas, el producto queda interno hasta registrar su ingreso de producción en Inventario; si ya existe uno igual, se reutiliza.</div>
+        </div>
+        <div class="field">
+          <label>Imagen de referencia (opcional)</label>
+          <input type="file" name="imagen" accept=".jpg,.jpeg,.png,.webp">
+          <div class="hint">JPG, PNG o WebP; máximo 2 MB. Puedes dejarlo vacío.</div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label>Fecha de entrega</label>
+            <input type="date" name="fecha_entrega" value="{{ old('fecha_entrega') }}" required>
+          </div>
+          <div class="field">
+            <label>Adelanto (Bs)</label>
+            <input type="number" name="adelanto" value="{{ old('adelanto', $minimoPersonalizado) }}" min="{{ $minimoPersonalizado }}" step="0.01" required data-adelanto-personalizado>
+            <div class="hint" data-resumen-personalizado>Total y adelanto mínimo se calculan según cantidad, tamaño y precio.</div>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-block" data-confirm="¿Registrar este pedido personalizado y crear su producto con stock inicial cero?">Confirmar pedido personalizado</button>
+        </div>
+      </form>
+    @endif
+  </dialog>
+  @endif
+
 @endsection

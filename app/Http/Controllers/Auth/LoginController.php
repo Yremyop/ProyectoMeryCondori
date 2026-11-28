@@ -35,7 +35,7 @@ class LoginController extends Controller
         }
 
         try {
-            $ok = Auth::attempt(['usuario' => $usuario, 'password' => $datos['password'], 'estado' => 'Activo']);
+            $ok = Auth::attempt(['usuario' => $usuario, 'password' => $datos['password'], 'estado' => 'Activo', 'rol' => \App\Models\Usuario::ROLES]);
         } catch (QueryException $e) {
             throw $e; // una falla de la base no es una contraseña incorrecta ni cuenta como intento
         } catch (\RuntimeException $e) {

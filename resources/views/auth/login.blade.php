@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=7">
+<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=9">
 </head>
 <body>
 <div class="login-wrap">
@@ -18,9 +18,7 @@
       <p>Sistema de Gestión de Ventas</p>
     </div>
 
-    @if ($errors->any())
-      <div class="alert alert-error">{{ icono('alerta', 16) }}<span>{{ $errors->first() }}</span></div>
-    @endif
+    @include('partials.mensajes')
 
     <form method="POST" action="{{ route('login.store') }}" autocomplete="off">
       @csrf
@@ -40,5 +38,6 @@
     </div>
   </div>
 </div>
+<script src="{{ asset('js/app.js') }}?v=21" defer></script>
 </body>
 </html>

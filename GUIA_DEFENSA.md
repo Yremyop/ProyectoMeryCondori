@@ -35,7 +35,7 @@
 > roles (Administrador y Vendedor) y los módulos de **clientes, catálogo, inventario, ventas con comprobante
 > PDF, pedidos con adelanto, reportes, usuarios y búsqueda global**. El sistema controla el stock dentro de
 > transacciones para que nunca quede negativo, protege contra los ataques más comunes (fuerza bruta, CSRF,
-> XSS, inyección SQL) y está respaldado por **48 pruebas automáticas**. Ya tiene cargado el catálogo real del
+> XSS, inyección SQL) y está respaldado por **53 pruebas automáticas**. Ya tiene cargado el catálogo real del
 > almacén: **517 productos con foto**."
 
 Datos clave para memorizar:
@@ -47,10 +47,10 @@ Datos clave para memorizar:
 | Patrón | MVC (Modelo–Vista–Controlador) |
 | Vistas | Blade + CSS y JS propios (sin frameworks de frontend) |
 | Roles | Administrador, Vendedor |
-| Tablas propias | 9: `usuarios`, `clientes`, `productos`, `ventas`, `venta_detalle`, `pedidos`, `pedido_items`, `precios_historial`, `log_seguridad` |
+| Tablas propias | 10: `usuarios`, `clientes`, `productos`, `ventas`, `venta_detalle`, `pedidos`, `pedido_items`, `precios_historial`, `inventario_ingresos`, `log_seguridad` |
 | Controladores | 11 (Login, Dashboard, Búsqueda, Clientes, Productos, Inventario, Ventas, Factura, Pedidos, Reportes, Usuarios) |
-| Middleware propios | 3 (`EsAdministrador`, `UsuarioActivo`, `SecurityHeaders`) |
-| Pruebas | 48 (47 de funcionalidad + 1 unitaria del PDF) |
+| Middleware propios | 4 (`EsAdministrador`, `RolPermitido`, `UsuarioActivo`, `SecurityHeaders`) |
+| Pruebas | 53 (52 de funcionalidad + 1 unitaria del PDF) |
 | Catálogo real | 517 productos, 511 fotos `.webp`, del Excel *ALMACEN 2024* |
 | Moneda / zona | Bolivianos (Bs), `America/La_Paz` |
 | Hosting | InfinityFree (gratuito) + Docker para desarrollo |
@@ -124,15 +124,15 @@ Navegador ──HTTP──> public/index.php ──> Middleware ──> Ruta (ro
 |---|---|
 | `routes/web.php` | Todas las rutas, agrupadas por middleware (invitado, autenticado, solo admin). |
 | `app/Http/Controllers/` | Lógica de cada módulo. |
-| `app/Http/Middleware/` | `EsAdministrador`, `UsuarioActivo`, `SecurityHeaders`. |
-| `app/Models/` | 9 modelos Eloquent con relaciones, *casts*, *scopes* y reglas (p. ej. `Pedido::adelantoMinimo`). |
+| `app/Http/Middleware/` | `EsAdministrador`, `RolPermitido`, `UsuarioActivo`, `SecurityHeaders`. |
+| `app/Models/` | 10 modelos Eloquent con relaciones, *casts*, *scopes* y reglas (p. ej. `Pedido::adelantoMinimo`). |
 | `app/Support/SimplePdf.php`, `Pdfs.php` | Generador de PDF y plantillas de factura/historial. |
 | `app/Exceptions/VentaRechazada.php` | Excepción de negocio: su mensaje se muestra al usuario y revierte la transacción. |
 | `app/Providers/AppServiceProvider.php` | Límites de peticiones (`RateLimiter`) y contadores de alertas de la barra superior (*View Composer*). |
 | `app/helpers.php` | `dinero()`, `fechaCorta()`, `iniciales()`, `icono()`. |
 | `bootstrap/app.php` | Registro de middleware y registro de errores CSRF (419) en la bitácora. |
 | `config/seguridad.php` | Parámetros de seguridad configurables por `.env`. |
-| `database/migrations/` | 4 migraciones (esquema versionado). |
+| `database/migrations/` | 7 migraciones (esquema versionado). |
 | `database/seeders/` | Datos de demostración + catálogo real. |
 | `resources/views/` | Vistas Blade por módulo. |
 | `tests/` | Pruebas automáticas. |
@@ -173,14 +173,15 @@ log_seguridad          (bitácora, sin relaciones)
 
 | Tabla | Campos clave | Notas |
 |---|---|---|
-| `usuarios` | `usuario` (único), `password` (bcrypt), `rol` ENUM, `estado` ENUM | Login por nombre de usuario (antes era por correo; la migración 4 lo convirtió). |
+| `usuarios` | `usuario` (único), `password` (bcrypt), `rol` VARCHAR, `estado` ENUM | Login por nombre de usuario (antes era por correo; la migración 5 lo convirtió). Los roles se validan en la aplicación. |
 | `clientes` | `nombre`, `documento` (CI/NIT), `telefono`, `email` | El documento se valida único ignorando espacios y mayúsculas. |
 | `productos` | `codigo` (único), `categoria`, `color`, `precio` DECIMAL(10,2), `stock`, `stock_minimo`, `imagen`, `activo` | Borrado **lógico** (`activo = false`). |
 | `ventas` | `cliente_id`, `usuario_id`, `fecha`, `total`, `descuento` | Cabecera. |
 | `venta_detalle` | `venta_id`, `producto_id`, `cantidad`, `precio_unitario`, `subtotal` | Guarda el precio **del momento**. |
-| `pedidos` | `cliente_id`, `fecha_entrega`, `adelanto`, `total_pedido`, `estado` ENUM, `entregado_at`, `venta_id` | 5 estados. |
+| `pedidos` | `cliente_id`, `fecha_entrega`, `adelanto`, `total_pedido`, `estado` ENUM, `tipo_pedido`, `priorizado`, `entregado_at`, `venta_id` | 5 estados; distingue producto definido/personalizado y prioridad. |
 | `pedido_items` | `pedido_id`, `producto_id` (nullable), `producto_codigo`, `producto_nombre`, `cantidad`, `precio_unitario` | Copia nombre/código del producto. |
 | `precios_historial` | `producto_id`, `usuario_id`, `precio_anterior`, `precio_nuevo` | Auditoría de cambios de precio. |
+| `inventario_ingresos` | `producto_id`, `usuario_id`, `cantidad`, `created_at` | Auditoría de entradas de stock. |
 | `log_seguridad` | `tipo_evento`, `detalle`, `ip`, `creado_en` | Bitácora de seguridad. |
 
 ### Decisiones de diseño que debes saber justificar
@@ -193,17 +194,20 @@ log_seguridad          (bitácora, sin relaciones)
   - `CASCADE` en `venta_detalle → ventas`, `pedido_items → pedidos`: el detalle no existe sin su cabecera.
   - `SET NULL` en `pedido_items.producto_id`, `pedidos.venta_id`, `precios_historial.usuario_id`.
 - **Borrado lógico de productos** (`activo`): un producto vendido no puede borrarse físicamente sin romper el historial.
-- **ENUM** para `rol`, `estado` de usuario y `estado` de pedido: la base solo acepta valores válidos.
+- **ENUM** para `estado` de usuario y `estado` de pedido; los roles son VARCHAR y la aplicación valida sus valores.
 - **DECIMAL(10,2)** para dinero: exacto en la base (no FLOAT).
 - **Índices** (migración 2): `ventas.fecha`, `pedidos.estado`, `pedidos.fecha_entrega`, `productos.activo` → aceleran el dashboard, reportes y alertas. Además los índices únicos (`productos.codigo`, `usuarios.usuario`) y los de las claves foráneas.
 - **Normalización:** las tablas están en **3FN** salvo las copias históricas indicadas arriba (decisión consciente) y `ventas.total` / `pedidos.total_pedido`, que son totales calculados guardados para no recalcular en cada reporte.
 
-### Las 4 migraciones
+### Las migraciones
 
 1. `create_bordados_teo_tables` — esquema completo (incluye columnas que el PHP original usaba pero no estaban en su `.sql`).
 2. `add_indices_de_filtros` — índices.
-3. `add_entrega_a_pedidos` — `entregado_at` (medir retrasos) y `venta_id`.
-4. `historial_precios_descuento_y_usuario` — tabla de historial de precios, descuento en ventas y login con usuario (convierte los correos existentes en nombres de usuario sin perder datos; tiene `down()` para revertir).
+3. `add_es_generico_to_productos` — distingue productos genéricos.
+4. `add_entrega_a_pedidos` — `entregado_at` (medir retrasos) y `venta_id`.
+5. `historial_precios_descuento_y_usuario` — historial de precios, descuento en ventas y login con usuario.
+6. `add_almacenero_role_and_inventory_entries` — amplía el rol y crea la auditoría de entradas de inventario.
+7. `add_tipo_y_prioridad_a_pedidos` — distingue pedidos definidos/personalizados y permite priorizar.
 
 ---
 
@@ -211,19 +215,21 @@ log_seguridad          (bitácora, sin relaciones)
 
 ### 6.1 Roles y permisos
 
-| Funcionalidad | Administrador | Vendedor |
+| Módulo | Administrador | Vendedor |
 |---|:-:|:-:|
-| Dashboard, búsqueda global | ✔ | ✔ |
-| Clientes: listar, crear, editar | ✔ | ✔ |
-| Clientes: eliminar | ✔ | ✘ |
-| Catálogo e Inventario: ver | ✔ | ✔ |
-| Productos: crear, editar, desactivar; ajustar stock y precio | ✔ | ✘ |
-| Ventas y pedidos: registrar | ✔ | ✔ |
-| Pedidos: cambiar estado | ✔ | ✘ |
-| Reportes | ✔ | ✘ |
-| Usuarios | ✔ | ✘ |
+| Dashboard | ver | ver |
+| Búsqueda global | ver | ver |
+| Catálogo | ver, registrar, editar (incluye desactivar) | solo ver |
+| Clientes | solo ver | ver, registrar, editar (incluye eliminar) |
+| Inventario | ver, registrar ingresos, ajustar stock y precio | solo ver |
+| Pedidos | solo ver | ver, registrar, editar (cambiar estado y cancelar) |
+| Ventas | solo ver | ver, registrar, editar (incluye anular) |
+| Reportes | ver | sin acceso |
+| Usuarios | ver, registrar, editar | sin acceso |
 
-Se aplica en `routes/web.php` con el middleware `admin` (`EsAdministrador`). Si un vendedor entra a una URL de admin → **403** y queda registrado en `log_seguridad`.
+La matriz vive en `config/permisos.php`: cada permiso (`clientes.editar`, `ventas.registrar`…) se convierte en un Gate (`AppServiceProvider`), las rutas lo exigen con el middleware `permiso:<permiso>` (`PermisoRequerido`) y las vistas lo consultan con `@can`. Los accesos denegados responden **403** y quedan registrados en `log_seguridad`.
+
+El descuento de stock al vender y el alta del producto de un pedido personalizado son efectos del backend: no requieren que el Vendedor tenga permiso sobre Inventario o Catálogo. El rol Almacenero está retirado; reactivarlo es agregarlo a `Usuario::ROLES` y a la matriz.
 
 ### 6.2 Login (`LoginController`)
 
@@ -271,6 +277,10 @@ Reglas:
 
 Estados: **Pendiente → En proceso → Listo → Entregado**, y **Cancelado**.
 
+- La pantalla inicial muestra botones separados para abrir el registro de productos definidos o el formulario personalizado; los formularios no aparecen hasta elegir una opción.
+- El listado se ordena por fecha de registro descendente (más recientes primero); en igualdad de fecha, los prioritarios aparecen antes.
+- El pedido definido permite pedir cualquier producto activo del catálogo, incluso sin stock o con stock insuficiente; puede marcarse prioritario.
+- El pedido personalizado parte de un producto genérico del catálogo, vinculado al pedido como referencia adaptable. El producto específico creado usa precio fijo por tamaño (5/7/10 Bs) o manual solo para “Otro”, imagen opcional y stock inicial 0. Se registra su ingreso de inventario antes de marcarlo como Listo.
 - **Adelanto mínimo del 50 %** del total (redondeado hacia arriba al centavo) y nunca mayor al total.
 - Fecha de entrega ≥ fecha del pedido.
 - Un pedido **no reserva stock**; el stock se descuenta al venderlo.
@@ -278,7 +288,7 @@ Estados: **Pendiente → En proceso → Listo → Entregado**, y **Cancelado**.
 - **Entregado** no se elige a mano: solo se alcanza **vendiendo** el pedido (así el stock siempre se descuenta).
 - **Entregado** y **Cancelado** son estados **finales**: no se reabren (evita vender dos veces y descontar stock dos veces).
 - Solo el admin cambia estados.
-- Al venderlo se puede ajustar cantidades, quitar o añadir productos; se guarda `entregado_at` y la venta asociada.
+- Al venderlo se conservan las cantidades aprobadas al registrar el pedido; no se pueden editar ni agregar líneas cuando está Listo. Se guarda `entregado_at` y la venta asociada.
 - **Atrasado**: pedido Pendiente/En proceso con fecha de entrega vencida. **Días de retraso**: diferencia entre `entregado_at` y `fecha_entrega`.
 - Alerta "por vencer": pedidos activos que vencen en los próximos 7 días.
 
@@ -320,7 +330,7 @@ Relaciónalo con el **OWASP Top 10** (te lo van a preguntar):
 | **Inyección SQL** (A03) | Eloquent/Query Builder usan consultas **parametrizadas** (PDO prepared statements). El único SQL crudo con datos del usuario usa *bindings* (`?`). | Modelos, `ClienteController::validar` |
 | **XSS** (A03) | Blade escapa todo con `{{ }}`; **no se usa `{!! !!}`** en ninguna vista. CSP `script-src 'self'` bloquea scripts inyectados. Hay una prueba (`test_html_se_escapa_en_las_vistas`). | Vistas, `SecurityHeaders` |
 | **CSRF** | Token `@csrf` en cada formulario; Laravel rechaza con **419** y se registra en la bitácora. Logout y eliminar son POST/DELETE, nunca GET. | `bootstrap/app.php` |
-| **Control de acceso roto** (A01) | Middleware `auth`, `activo`, `admin`; 403 + bitácora. | `routes/web.php`, `EsAdministrador` |
+| **Control de acceso roto** (A01) | Middleware `auth`, `activo`, `rol` y `admin`; 403 + bitácora. | `routes/web.php`, `RolPermitido`, `EsAdministrador` |
 | **Fallas criptográficas** (A02) | Contraseñas con **bcrypt** (12 rondas, cast `hashed`); nunca se guardan ni muestran en claro (`$hidden`). | `Usuario` |
 | **Fallas de autenticación** (A07) | Bloqueo tras 5 intentos, límite por IP, mensaje genérico, regeneración de sesión. | `LoginController` |
 | **Fijación de sesión** | `session()->regenerate()` al entrar; `invalidate()` al salir. | `LoginController` |
@@ -356,14 +366,15 @@ Lo mismo al vender un pedido: se bloquea el pedido para que no se pueda vender d
 
 ## 9. Pruebas
 
-- **48 pruebas** en `tests/`: `AccesoTest` (11), `ModulosTest` (33), `PaginasTest` (3), `SimplePdfTest` (1, unitaria).
+- **53 pruebas** en `tests/`: `AccesoTest` (15), `ModulosTest` (34), `PaginasTest` (3), `SimplePdfTest` (1, unitaria).
 - Se ejecutan con `php artisan test` (o `docker compose exec app php artisan test`).
 - Usan **SQLite en memoria** y `RefreshDatabase`: cada prueba empieza con una base limpia y no tocan datos reales.
 - Tipo: mayormente **pruebas de funcionalidad / integración** (simulan peticiones HTTP completas: ruta → middleware → controlador → base → respuesta).
 
 Qué cubren (di 4 o 5 de memoria):
 - Login correcto, incorrecto con mensaje genérico, bloqueo tras 5 intentos, usuario inactivo, logout por POST, CSRF rechazado.
-- Vendedor no accede a módulos de admin.
+- Matriz de permisos: cada ruta responde 403 al rol sin permiso y nunca error 500; menús y botones cambian según el rol.
+- El Vendedor vende y el stock baja aunque no pueda editar inventario; una cuenta con rol retirado no puede entrar.
 - Venta descuenta stock, cobra precio vigente, valida descuento, rechaza carrito vacío y productos inactivos.
 - Pedido: adelanto ≥ 50 %, no se vende dos veces, solo se venden pedidos Listo, Listo exige stock contando otros pedidos.
 - Reportes no duplican importes.
@@ -399,7 +410,7 @@ Qué cubren (di 4 o 5 de memoria):
 **Ingeniería de software**
 - **Metodología:** **[COMPLETAR: la que pusiste en tu documento — Scrum, XP, cascada, RUP, incremental]**. El historial de Git muestra entregas incrementales por módulo (agosto–noviembre 2026: base → migraciones → login/roles → clientes → productos/inventario → ventas/pedidos → reportes → mejoras), úsalo como evidencia.
 - **Requisitos funcionales vs no funcionales:** funcionales = lo que hace (registrar venta); no funcionales = cómo (seguridad, rendimiento, usabilidad, disponibilidad, mantenibilidad).
-- **Casos de uso / actores:** Administrador y Vendedor (el Vendedor es un caso particular con menos permisos).
+- **Casos de uso / actores:** Administrador (catálogo, inventario, reportes, usuarios; consulta clientes, pedidos y ventas) y Vendedor (clientes, pedidos y ventas; consulta catálogo e inventario).
 - **Diagramas que deberías tener a mano:** casos de uso, ER, clases (modelos), secuencia de "registrar venta", estados del pedido.
 - **Calidad (ISO/IEC 25010):** funcionalidad, fiabilidad, usabilidad, eficiencia, mantenibilidad, portabilidad, seguridad, compatibilidad.
 
@@ -516,7 +527,7 @@ Conócelas **antes** de que te las digan; reconocerlas con una propuesta suma pu
 
 ### G. Pruebas y calidad
 
-53. **¿Cómo sabes que funciona?** → 48 pruebas automáticas + pruebas manuales con el catálogo real. **[Agrega pruebas con la usuaria si las hiciste.]**
+53. **¿Cómo sabes que funciona?** → 53 pruebas automáticas + pruebas manuales con el catálogo real. **[Agrega pruebas con la usuaria si las hiciste.]**
 54. **¿Qué tipo de pruebas hiciste?** → Funcionales/integración (HTTP completo) y una unitaria (PDF). Base SQLite en memoria.
 55. **¿Cuál es la cobertura?** → No medí cobertura en porcentaje; las pruebas cubren todas las reglas de negocio críticas (stock, pedidos, permisos, login). Se puede medir con `php artisan test --coverage` (requiere Xdebug/PCOV).
 56. **¿Hiciste pruebas de rendimiento o carga?** → No formales. **Mejora:** JMeter/k6.
@@ -552,8 +563,8 @@ Practícalo cronometrado (≈ 8–10 min). Ten la base recién sembrada y prueba
 5. **Catálogo:** filtra por categoría y color (muestra las fotos reales).
 6. **Venta directa:** agrega 2 productos, intenta pasar el stock → error; aplica descuento → confirma → **comprobante** → **descarga el PDF** (muestra tildes).
 7. Ve a **Inventario**: el stock bajó. Cambia un precio → aparece en el **historial de precios**.
-8. **Pedido:** crea uno con adelanto menor al 50 % → error; corrige → registra. Cámbialo a *En proceso* → *Listo* → véndelo desde **Ventas → modo pedido** → queda **Entregado**; intenta cambiarle el estado → no se puede.
-9. **Reportes:** filtra por fechas y por periodo mensual; exporta PDF.
+8. **Pedido:** crea uno con adelanto menor al 50 % → error; corrige → registra. Si el producto definido tiene stock disponible, el pedido queda *Listo* y aparece para vender; si no, ingresa stock y márcalo *Listo*. Véndelo desde **Ventas → modo pedido** → queda **Entregado**; los personalizados requieren registrar su ingreso y no permiten editar sus líneas.
+9. **Reportes:** filtra por fechas y cliente/producto; revisa el resumen breve y el detalle, e imprime o exporta PDF con la marca del negocio.
 10. **Usuarios:** desactiva al vendedor (si tienes otra ventana con él conectado, muestra que lo expulsa).
 11. **Búsqueda global** por nombre de cliente.
 12. (Opcional) Terminal: `php artisan test` → todas en verde.
@@ -569,7 +580,7 @@ Practícalo cronometrado (≈ 8–10 min). Ten la base recién sembrada y prueba
 - [ ] Cambiar las contraseñas de demo en producción (`admin123`, `vendedor123`).
 - [ ] Decidir qué responder sobre "Factura" vs "Nota de venta" (§12, §13-F).
 - [ ] Tener impresos/a mano: diagrama ER, casos de uso, diagrama de estados del pedido, secuencia de venta.
-- [ ] Repasar de memoria: 9 tablas, 2 roles, 5 estados del pedido, 48 pruebas, 517 productos, OWASP del §7.
+- [ ] Repasar de memoria: 10 tablas, 3 roles, 5 estados del pedido, 53 pruebas, 517 productos, OWASP del §7.
 - [ ] Practicar explicar `VentaController::store` línea por línea.
 - [ ] Llenar los **[COMPLETAR]** con lo que dice tu documento.
 - [ ] Video de respaldo de la demo.

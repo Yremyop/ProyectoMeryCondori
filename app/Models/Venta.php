@@ -8,12 +8,22 @@ class Venta extends Model
 {
     public const UPDATED_AT = null;
 
-    protected $fillable = ['cliente_id', 'usuario_id', 'fecha', 'total', 'descuento'];
+    public const FORMAS_PAGO = ['Efectivo', 'QR', 'Transferencia'];
+
+    protected $fillable = ['cliente_id', 'usuario_id', 'fecha', 'total', 'descuento', 'forma_pago', 'anulada_at', 'anulada_por'];
 
     protected function casts(): array
     {
-        return ['fecha' => 'date', 'total' => 'float', 'descuento' => 'float'];
+        return ['fecha' => 'date', 'total' => 'float', 'descuento' => 'float', 'anulada_at' => 'datetime'];
     }
+
+    /** Ventas que cuentan en reportes y dashboard. */
+    public function scopeVigentes($q) { return $q->whereNull('anulada_at'); }
+
+    public function getAnuladaAttribute(): bool { return $this->anulada_at !== null; }
+
+    /** Pedido que se facturó con esta venta (null en ventas directas). */
+    public function pedido() { return $this->hasOne(Pedido::class); }
 
     public function cliente() { return $this->belongsTo(Cliente::class); }
 

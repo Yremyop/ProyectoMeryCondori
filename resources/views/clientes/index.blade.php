@@ -2,35 +2,35 @@
 @section('titulo', 'Clientes')
 @section('nav', 'clientes')
 @section('sub', 'Registro y administración de clientes de la empresa')
+@section('body-class', 'clientes-page')
+
+@section('buscador-encabezado')
+<form method="GET" action="{{ route('clientes.index') }}" class="clientes-appbar-search" role="search"
+      data-live-search-form data-live-target="clientes">
+  <label for="buscar-clientes">Buscar</label>
+  <input id="buscar-clientes" type="text" name="buscar" placeholder="Nombre, carnet/NIT, teléfono o email…" value="{{ $buscar }}">
+  <div class="clientes-appbar-actions">
+    <button class="btn btn-primary btn-small" type="submit">Buscar</button>
+    <a href="{{ route('clientes.index') }}" class="btn btn-outline btn-small" data-live-clear
+       @if ($buscar === '') hidden @endif>Limpiar</a>
+  </div>
+</form>
+@endsection
 
 @section('contenido')
-<div class="clientes-grid">
+<div class="clientes-grid{{ $editando ? '' : ' clientes-grid--single' }}">
 
-  <div class="card card-flush">
+  <div class="card card-flush" data-live-results="clientes" aria-live="polite">
     <div class="card-head">
       <h2>Listado de clientes</h2>
       <span class="chip">{{ $clientes->count() }} cliente(s)</span>
     </div>
 
-    <div class="card-body" style="border-bottom:1px solid var(--line-soft);">
-      <form method="GET" action="{{ route('clientes.index') }}" class="filters">
-        <div class="field">
-          <label>Buscar</label>
-          <input type="text" name="buscar" placeholder="Nombre, carnet/NIT, teléfono o email…" value="{{ $buscar }}">
-        </div>
-        <div class="filters-actions">
-          <button class="btn btn-primary" type="submit">Buscar</button>
-          @if ($buscar !== '')
-            <a href="{{ route('clientes.index') }}" class="btn btn-outline">Limpiar</a>
-          @endif
-        </div>
-      </form>
-      @if ($buscar !== '')
-      <div class="filters-result">
-        <strong>{{ $clientes->count() }}</strong> resultado(s) para “{{ $buscar }}”.
-      </div>
-      @endif
+    @if ($buscar !== '')
+    <div class="card-body clientes-search-result">
+      <strong>{{ $clientes->count() }}</strong> resultado(s) para “{{ $buscar }}”.
     </div>
+    @endif
 
     <div class="table-responsive">
       <table>
@@ -54,14 +54,16 @@
             <td class="num muted nowrap">{{ fechaCorta($c->created_at) }}</td>
             <td class="nowrap">
               <div class="row-actions">
+                @can('clientes.editar')
                 <a class="btn btn-outline btn-small" href="{{ route('clientes.edit', $c) }}">Editar</a>
-                @if (auth()->user()->esAdmin())
                 <form method="POST" action="{{ route('clientes.destroy', $c) }}" style="display:inline">
                   @csrf @method('DELETE')
                   <button type="submit" class="btn btn-wine btn-small"
                           data-confirm="¿Eliminar a {{ $c->nombre }}? Esta acción no se puede deshacer.">Eliminar</button>
                 </form>
-                @endif
+                @else
+                <span class="muted">—</span>
+                @endcan
               </div>
             </td>
           </tr>
@@ -75,40 +77,95 @@
     </div>
   </div>
 
+  @if ($editando)
   <div class="modal-form">
-    <h3>{{ $editando ? 'Editar cliente' : 'Nuevo cliente' }}</h3>
-    <form method="POST" action="{{ $editando ? route('clientes.update', $editando) : route('clientes.store') }}">
+    <h3>Editar cliente</h3>
+    <form method="POST" action="{{ route('clientes.update', $editando) }}">
       @csrf
-      @if ($editando) @method('PUT') @endif
+      @method('PUT')
 
       <div class="field">
         <label>Nombre completo</label>
-        <input type="text" name="nombre" value="{{ old('nombre', $editando->nombre ?? '') }}" required>
+        <input type="text" name="nombre" value="{{ old('nombre', $editando->nombre) }}" required>
       </div>
 
       <div class="field">
         <label>Carnet / NIT</label>
-        <input type="text" name="documento" value="{{ old('documento', $editando->documento ?? '') }}" required>
+        <input type="text" name="documento" value="{{ old('documento', $editando->documento) }}" required>
       </div>
 
       <div class="field">
         <label>Celular</label>
-        <input type="tel" name="telefono" value="{{ old('telefono', $editando->telefono ?? '') }}" inputmode="numeric" maxlength="8" pattern="[67][0-9]{7}" title="8 dígitos, empieza con 6 o 7" placeholder="70000000">
+        <input type="tel" name="telefono" value="{{ old('telefono', $editando->telefono) }}" inputmode="numeric" maxlength="8" pattern="[67][0-9]{7}" title="8 dígitos, empieza con 6 o 7" placeholder="70000000">
       </div>
 
       <div class="field">
         <label>Email</label>
-        <input type="email" name="email" value="{{ old('email', $editando->email ?? '') }}">
+        <input type="email" name="email" value="{{ old('email', $editando->email) }}">
       </div>
 
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary btn-block">{{ $editando ? 'Guardar cambios' : 'Registrar cliente' }}</button>
-        @if ($editando)
-          <a href="{{ route('clientes.index') }}" class="btn btn-outline btn-block">Cancelar edición</a>
-        @endif
+        <button type="submit" class="btn btn-primary btn-block">Guardar cambios</button>
+        <a href="{{ route('clientes.index') }}" class="btn btn-outline btn-block">Cancelar edición</a>
       </div>
     </form>
   </div>
+  @endif
 
 </div>
+
+@can('clientes.registrar')
+<dialog class="app-dialog cliente-modal" id="cliente-modal" aria-labelledby="cliente-modal-title"
+        @if ($errors->any() && !$editando) data-open-on-load @endif>
+  <div class="app-dialog-head">
+    <h3 id="cliente-modal-title">Nuevo cliente</h3>
+    <button type="button" class="app-dialog-close" data-cliente-modal-close
+            aria-label="Cerrar ventana" title="Cerrar">&times;</button>
+  </div>
+
+  <form method="POST" action="{{ route('clientes.store') }}">
+    @csrf
+
+    @if ($errors->any() && !$editando)
+    <div class="alert alert-error" role="alert">
+      {{ icono('alerta', 16) }}
+      <span>@foreach ($errors->all() as $error){{ $error }}@if (!$loop->last)<br>@endif @endforeach</span>
+    </div>
+    @endif
+
+    <div class="field">
+      <label for="cliente-nombre">NOMBRE COMPLETO</label>
+      <input id="cliente-nombre" type="text" name="nombre" value="{{ $editando ? '' : old('nombre') }}" required
+             @if (!$editando && $errors->has('nombre')) aria-invalid="true" aria-describedby="cliente-nombre-error" @endif>
+      @if (!$editando) @error('nombre')<div class="field-error" id="cliente-nombre-error">{{ $message }}</div>@enderror @endif
+    </div>
+
+    <div class="field">
+      <label for="cliente-documento">CARNET / NIT</label>
+      <input id="cliente-documento" type="text" name="documento" value="{{ $editando ? '' : old('documento') }}" required
+             @if (!$editando && $errors->has('documento')) aria-invalid="true" aria-describedby="cliente-documento-error" @endif>
+      @if (!$editando) @error('documento')<div class="field-error" id="cliente-documento-error">{{ $message }}</div>@enderror @endif
+    </div>
+
+    <div class="field">
+      <label for="cliente-telefono">CELULAR</label>
+      <input id="cliente-telefono" type="tel" name="telefono" value="{{ $editando ? '' : old('telefono') }}"
+             inputmode="numeric" maxlength="8" pattern="[67][0-9]{7}" placeholder="70000000"
+             @if (!$editando && $errors->has('telefono')) aria-invalid="true" aria-describedby="cliente-telefono-error" @endif>
+      @if (!$editando) @error('telefono')<div class="field-error" id="cliente-telefono-error">{{ $message }}</div>@enderror @endif
+    </div>
+
+    <div class="field">
+      <label for="cliente-email">EMAIL</label>
+      <input id="cliente-email" type="email" name="email" value="{{ $editando ? '' : old('email') }}"
+             @if (!$editando && $errors->has('email')) aria-invalid="true" aria-describedby="cliente-email-error" @endif>
+      @if (!$editando) @error('email')<div class="field-error" id="cliente-email-error">{{ $message }}</div>@enderror @endif
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary btn-block">Registrar cliente</button>
+    </div>
+  </form>
+</dialog>
+@endcan
 @endsection

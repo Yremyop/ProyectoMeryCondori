@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="380" viewBox="0 0 560 380" fill="none">
+  <g opacity=".88">
+    <g transform="translate(24 26)">
+      <circle cx="66" cy="66" r="52" fill="#D9A441" stroke="#F5E7C3" stroke-width="3" stroke-dasharray="3 5"/>
+      <circle cx="66" cy="66" r="43" stroke="#7D4D27" stroke-width="2"/>
+      <path d="M66 31 73 56 98 66 73 74 66 100 58 74 34 66 58 56 66 31Z" fill="#F8F0D8"/>
+      <circle cx="66" cy="66" r="7" fill="#24533F"/>
+      <text x="66" y="115" fill="#FFF6DF" font-family="Arial,sans-serif" font-size="8" font-weight="700" letter-spacing="1" text-anchor="middle">AVENTURA</text>
+    </g>
+    <g transform="translate(204 18)">
+      <path d="M62 7 110 24 104 79Q98 109 62 126 26 109 20 79L14 24 62 7Z" fill="#8A3938" stroke="#F2DCC0" stroke-width="3" stroke-dasharray="4 5"/>
+      <path d="M62 17 100 31 95 77Q90 101 62 115 34 101 29 77L24 31 62 17Z" stroke="#E8B75D" stroke-width="2"/>
+      <path d="m35 79 21-27 13 16 10-12 17 23H35Z" fill="#F5E7C3"/>
+      <path d="m48 67 8-15 13 16" stroke="#4E7056" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="62" y="98" fill="#FFF6DF" font-family="Arial,sans-serif" font-size="8" font-weight="700" letter-spacing=".8" text-anchor="middle">CONQUISTADORES</text>
+    </g>
+    <g transform="translate(404 34)">
+      <path d="M53 5 98 29 98 77 53 101 8 77 8 29 53 5Z" fill="#315B4B" stroke="#E7D7AE" stroke-width="3" stroke-dasharray="4 5"/>
+      <path d="M53 15 88 34 88 72 53 91 18 72 18 34 53 15Z" stroke="#D8A54B" stroke-width="2"/>
+      <path d="m31 66 22-29 22 29H31Z" fill="#F3E8D0"/>
+      <path d="M37 68 53 47l17 21" stroke="#8F5441" stroke-width="3" stroke-linecap="round"/>
+      <circle cx="53" cy="31" r="5" fill="#D8A54B"/>
+      <text x="53" y="82" fill="#FFF6DF" font-family="Arial,sans-serif" font-size="7" font-weight="700" letter-spacing=".7" text-anchor="middle">EXPLORADORES</text>
+    </g>
+    <g transform="translate(80 220)">
+      <path d="M12 43Q12 8 48 8h43q36 0 36 35T91 78H48Q12 78 12 43Z" fill="#C6713D" stroke="#F4E4C8" stroke-width="3" stroke-dasharray="4 5"/>
+      <path d="M21 43Q21 17 48 17h43q27 0 27 26T91 69H48Q21 69 21 43Z" stroke="#7E3D35" stroke-width="2"/>
+      <path d="m55 55 15-26 15 26H55Z" fill="#FFF0D0"/>
+      <path d="M70 29v26" stroke="#315B4B" stroke-width="2"/>
+      <path d="M71 30h13l-6 7H71" fill="#D9A441"/>
+      <text x="70" y="65" fill="#FFF6DF" font-family="Arial,sans-serif" font-size="7" font-weight="700" letter-spacing=".8" text-anchor="middle">CAMPAMENTO</text>
+    </g>
+    <g transform="translate(326 213)">
+      <circle cx="75" cy="67" r="53" fill="#486A59" stroke="#F1E3C5" stroke-width="3" stroke-dasharray="3 5"/>
+      <circle cx="75" cy="67" r="43" stroke="#D9A441" stroke-width="2"/>
+      <path d="m75 29 8 26 26 12-26 8-8 26-8-26-26-8 26-12 8-26Z" fill="#F4E8CE"/>
+      <path d="m75 40 5 22 22 5-22 5-5 22-5-22-22-5 22-5 5-22Z" fill="#D9A441"/>
+      <circle cx="75" cy="67" r="5" fill="#8A3938"/>
+      <text x="75" y="111" fill="#FFF6DF" font-family="Arial,sans-serif" font-size="8" font-weight="700" letter-spacing=".9" text-anchor="middle">RUTA Y VALOR</text>
+    </g>
+  </g>
+</svg>

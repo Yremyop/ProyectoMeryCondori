@@ -35,8 +35,17 @@ docker compose exec app php artisan storage:link
 Pruebas: `docker compose exec app php artisan test`. Para detenerlo: `docker compose down`
 (los datos quedan en el volumen `db-data`; `docker compose down -v` los borra).
 
-Usuarios de demostración (**cámbialos o bórralos antes de publicar**):
-Usuario `merycondorim971@gmail.com` / `admin123` (Administrador) · usuario `sandralh.condori.2005@gmail.com` / `vendedor123` (Vendedor).
+Usuarios de acceso (**cambia estas contraseñas antes de publicar**):
+`merycondorim971@gmail.com` / `admin123` (Administrador) ·
+`sandralh.condori.2005@gmail.com` / `vendedor123` (Vendedor).
+El seeder `UsuariosAccesoSeeder` actualiza estas dos cuentas sin duplicarlas, deja inactivas las cuentas del rol Almacenero (retirado; se conservan por su historial) y guarda las contraseñas usando el cast hasheado del modelo. También limpia la cuenta antigua `merycondorim97@gmail.com` (o `merycondorim97`); si tiene ventas o ingresos de inventario asociados, la archiva e inactiva para conservar el historial.
+
+En una base ya instalada, aplica las migraciones pendientes y actualiza las cuentas con:
+`docker compose exec app php artisan migrate` y
+`docker compose exec app php artisan db:seed --class=UsuariosAccesoSeeder`.
+Para eliminar las cuentas inactivas de prueba `vendedor`, `vendedor2` y `admin` sin tocar los accesos reales:
+`docker compose exec app php artisan db:seed --class=LimpiarUsuariosPruebaSeeder`.
+Ese seeder solo elimina esos nombres con su rol esperado y estado `Inactivo`; reasigna sus ventas a `sandralh.condori.2005@gmail.com` y se detiene si encuentra ingresos de inventario asociados. También se ejecuta al cargar `UsuariosAccesoSeeder`.
 
 Pruebas automáticas: `php artisan test` (login, bloqueo, permisos, ventas, pedidos, inventario, reportes).
 
@@ -50,7 +59,7 @@ Excel *ALMACEN 2024* y de los PDFs de productos. Los archivos están en `databas
 - `productos.sql`: lo mismo como `INSERT` para importar con phpMyAdmin en un hosting sin consola; en ese caso sube
   también `imagenes/` a `storage/app/public/productos/`.
 
-Para cargarlo en una base que ya tiene datos: `php artisan db:seed --class=CatalogoProductosSeeder` (no duplica).
+Para cargarlo en una base que ya tiene datos: `php artisan db:seed --class=CatalogoProductosSeeder` (añade los que faltan, actualiza los nombres corregidos de los emblemas EMCOTR001, EMCBLA001-002, EMCOTR002-003 y EMAOTR001-010, y quita el prefijo de especialidad a los nombres antiguos de Aventureros y Conquistadores; no modifica los demás productos).
 En un hosting gratuito sin disco persistente, vuelve a correr el seeder en cada despliegue para que las imágenes
 existan (las fotos subidas desde la app en ese caso se pierden al reiniciar).
 
@@ -136,16 +145,24 @@ Ajustes de seguridad en `.env`: `LIMITE_PETICIONES_MINUTO`, `LIMITE_LOGIN_MINUTO
 
 ## Roles
 
-- **Administrador:** todo el sistema; además Reportes, Usuarios (alta, activar/desactivar, cambiar rol), alta/edición/desactivación de productos, stock y precios (en Inventario), eliminar clientes y cambiar el estado de pedidos.
-- **Vendedor:** Dashboard, Clientes (alta y edición), Catálogo e Inventario en solo lectura, Ventas y Pedidos.
+Solo hay dos roles activos. La matriz completa está en `config/permisos.php` (un permiso por módulo y acción: `ver`, `registrar`, `editar`).
+
+- **Administrador:** Dashboard; Catálogo, Inventario (ingresos, ajuste de stock y precio) y Usuarios con alta y edición; Reportes. En Clientes, Pedidos y Ventas solo consulta.
+- **Vendedor:** Dashboard; Clientes, Pedidos (registrar, cambiar estado y cancelar) y Ventas (registrar, facturar pedidos y anular) con alta y edición; Catálogo e Inventario en solo lectura. Sin acceso a Reportes ni Usuarios.
+
+El descuento de stock al vender o facturar un pedido es automático en el backend y no depende de que el Vendedor tenga permiso sobre Inventario.
+
+Para habilitar otro rol más adelante (p. ej. Almacenero): agrégalo a `Usuario::ROLES`, añádelo a los permisos que correspondan en `config/permisos.php` y crea sus cuentas.
 
 ## Correcciones respecto al original
 
 - **Esquema completo.** El `.sql` no tenía columnas que el código usaba (`productos.codigo/color/imagen/activo`, `clientes.documento`, `pedidos.total_pedido`, tabla `pedido_items`, estado `Cancelado`). La migración las incluye.
 - **Filtros de Catálogo e Inventario.** El `execute($params)` estaba comentado: los filtros no se aplicaban. Ahora funcionan.
-- **Reportes.** `SUM(v.total)` sobre un JOIN con el detalle multiplicaba los importes de ventas con varias líneas; los totales por cliente y por periodo ahora son exactos. Se arreglaron también la lista de colores (variable sin definir) y el filtro "hasta" (excluía el último día en algunos motores).
+- **Reportes.** `SUM(v.total)` sobre un JOIN con el detalle multiplicaba los importes de ventas con varias líneas; ahora se calculan sobre una fila por venta. El reporte conserva filtros, resumen breve y detalle, y evita desgloses redundantes.
+- **Exportación de reportes.** La vista muestra el título y la marca del negocio; impresión y PDF incluyen el icono de hilo. PDF y CSV compatible con Excel reutilizan los mismos filtros y registros de la vista previa.
 - **Pedidos.** El catálogo del formulario no se cargaba (consulta comentada). Un pedido ya **Entregado o Cancelado ya no puede venderse otra vez** (antes se podía facturar y descontar stock dos veces).
-- **Ventas.** Ya no se pueden vender productos desactivados. La validación de stock suma las líneas repetidas del mismo producto (antes podía quedar stock negativo) y bloquea las filas en la transacción.
+- Los pedidos admiten productos definidos —aunque no tengan stock, con prioridad opcional— y productos personalizados. Si un pedido definido tiene stock disponible, queda Listo al registrarse; si no, queda Pendiente hasta actualizar inventario. Los personalizados parten de una base genérica del catálogo, que queda vinculada al pedido; el producto resultante es específico, con stock 0, precio fijo por tamaño (o manual solo para “Otro”) e imagen opcional. Se registra su ingreso y el administrador lo marca Listo.
+- **Ventas y pedidos.** La barra superior ofrece «Pedido productos» y «Pedidos personalizados» para abrir el formulario correspondiente. La sección Ventas muestra los pedidos abiertos y habilita vender solo los Listos; la venta directa muestra el NIT del cliente y permite facturar varios productos, y el carrito de pedidos muestra precio unitario y permite buscar clientes. Los pedidos personalizados no se editan; uno Listo se factura con sus cantidades originales. Ya no se pueden vender productos desactivados. La validación de stock suma líneas repetidas del mismo producto y bloquea las filas en la transacción.
 - **Eliminar cliente** es ahora una petición `DELETE` con CSRF (antes era un enlace GET) y, si tiene ventas o pedidos, muestra un mensaje en vez de un error fatal. **Desactivar producto** igual.
 - **Código de producto automático** y consecutivo por categoría + color (ej. `EAROJ001`); no cambia al editar. Las imágenes se guardan con nombre único (antes un nombre repetido mostraba la imagen equivocada).
 - Pedidos: el resumen se recorta a 200 caracteres (la columna es `varchar(200)`; antes fallaba con muchos productos). "Saldo por cobrar" del dashboard ya no cuenta pedidos cancelados.

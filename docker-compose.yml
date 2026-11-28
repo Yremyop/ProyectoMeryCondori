@@ -2,6 +2,9 @@ services:
   app:
     build: .
     command: sh -c "[ -d vendor ] || composer install; php artisan serve --host=0.0.0.0 --port=8000"
+    environment:
+      # Varios procesos: una petición lenta o abortada (buscador en vivo) no deja esperando a las demás.
+      PHP_CLI_SERVER_WORKERS: "4"
     ports:
       - "8000:8000"
     volumes:

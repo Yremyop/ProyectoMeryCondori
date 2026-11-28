@@ -15,10 +15,16 @@ use Illuminate\Support\Facades\Storage;
  *   Imágenes: database/seeders/catalogo/imagenes/*.webp  → se copian a storage/app/public/productos
  *
  * Solo:  php artisan db:seed --class=CatalogoProductosSeeder
- * Se puede correr varias veces: un producto que ya existe (mismo nombre y categoría) no se toca.
+ * Se puede correr varias veces: no duplica productos y solo sincroniza los nombres corregidos indicados abajo.
  */
 class CatalogoProductosSeeder extends Seeder
 {
+    private const CODIGOS_CON_NOMBRE_CORREGIDO = [
+        'EMCOTR001', 'EMCBLA001', 'EMCBLA002', 'EMCOTR002', 'EMCOTR003',
+        'EMAOTR001', 'EMAOTR002', 'EMAOTR003', 'EMAOTR004', 'EMAOTR005',
+        'EMAOTR006', 'EMAOTR007', 'EMAOTR008', 'EMAOTR009', 'EMAOTR010',
+    ];
+
     public function run(): void
     {
         $dir = database_path('seeders/catalogo');
@@ -30,6 +36,25 @@ class CatalogoProductosSeeder extends Seeder
             // Las fotos se reponen siempre: en hostings sin disco persistente se borran en cada despliegue.
             if ($p['imagen'] && !$disco->exists('productos/' . $p['imagen'])) {
                 $disco->put('productos/' . $p['imagen'], File::get($dir . '/imagenes/' . $p['imagen']));
+            }
+
+            $existente = Producto::where('codigo', $p['codigo'])
+                ->where('categoria', $p['categoria'])
+                ->where('color', $p['color'])
+                ->first();
+
+            if ($existente) {
+                $esEspecialidadSinPrefijo = ($p['categoria'] === 'Esp. Aventureros'
+                        && strpos($existente->nombre, 'Especialidad Aventureros — ') === 0)
+                    || ($p['categoria'] === 'Esp. Conquistadores'
+                        && strpos($existente->nombre, 'Especialidad Conquistadores — ') === 0);
+
+                if ((in_array($p['codigo'], self::CODIGOS_CON_NOMBRE_CORREGIDO, true)
+                        || $esEspecialidadSinPrefijo)
+                    && $existente->nombre !== $p['nombre']) {
+                    $existente->update(['nombre' => $p['nombre']]);
+                }
+                continue;
             }
 
             if (Producto::where('nombre', $p['nombre'])->where('categoria', $p['categoria'])->exists()) {

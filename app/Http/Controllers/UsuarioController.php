@@ -20,7 +20,7 @@ class UsuarioController extends Controller
             'nombre' => ['required', 'string', 'max:120'],
             'usuario' => ['required', 'alpha_dash:ascii', 'min:3', 'max:50', 'unique:usuarios,usuario'],
             'password' => ['required', 'string', 'min:8'],
-            'rol' => ['required', Rule::in(['Administrador', 'Vendedor'])],
+            'rol' => ['required', Rule::in(Usuario::ROLES)],
         ], [
             'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
             'usuario.unique' => 'Ya existe ese nombre de usuario.',
@@ -47,7 +47,10 @@ class UsuarioController extends Controller
         if ($usuario->id === $request->user()->id) {
             return back()->with('error', 'No puedes cambiar tu propio rol.');
         }
-        $usuario->update(['rol' => $usuario->esAdmin() ? 'Vendedor' : 'Administrador']);
+        $rol = $request->exists('rol')
+            ? $request->validate(['rol' => ['required', Rule::in(Usuario::ROLES)]])['rol']
+            : ($usuario->esAdmin() ? 'Vendedor' : 'Administrador');
+        $usuario->update(['rol' => $rol]);
 
         return back()->with('ok', 'Rol del usuario actualizado.');
     }

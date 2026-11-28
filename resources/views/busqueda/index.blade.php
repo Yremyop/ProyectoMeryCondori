@@ -1,9 +1,15 @@
 @extends('layouts.app')
 @section('titulo', 'Búsqueda')
-@section('nav', '')
-@section('sub', $q !== '' ? 'Resultados para “' . $q . '”' : 'Busca clientes, productos, ventas o pedidos')
+@section('nav', 'buscar')
+@section('sub')
+<span data-live-page-subtitle>{{ $q !== '' ? 'Resultados para “' . $q . '”' : 'Busca clientes, productos, ventas o pedidos' }}</span>
+@endsection
 
 @section('contenido')
+<div data-live-results="busqueda" aria-live="polite">
+@if ($q !== '')
+<div class="filters-result" aria-live="polite">Resultados para “{{ $q }}”.</div>
+@endif
 @if ($q === '')
 
   <div class="card">
@@ -141,4 +147,5 @@
   @endif
 
 @endif
+</div>
 @endsection

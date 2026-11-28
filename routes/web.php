@@ -21,44 +21,68 @@ Route::middleware('guest')->group(function () {
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 
 // --- Módulos (usuario autenticado) ---
+// Cada ruta exige un permiso de config/permisos.php (middleware "permiso:<módulo>.<acción>"); sin él responde 403.
 Route::middleware(['auth', 'activo', 'throttle:app'])->group(function () {
-    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
-    Route::get('/buscar', [BusquedaController::class, 'index'])->name('buscar');
+    Route::get('/', [DashboardController::class, 'index'])->middleware('permiso:dashboard.ver')->name('dashboard');
 
-    Route::resource('clientes', ClienteController::class)->except(['create', 'show', 'destroy']);
-    Route::resource('productos', ProductoController::class)->only(['index']);
+    Route::middleware('permiso:buscar.ver')->group(function () {
+        Route::get('/buscar/sugerencias', [BusquedaController::class, 'sugerencias'])->name('buscar.sugerencias');
+        Route::get('/buscar', [BusquedaController::class, 'index'])->name('buscar');
+    });
 
-    Route::get('/inventario', [InventarioController::class, 'index'])->name('inventario.index');
+    // --- Catálogo ---
+    Route::resource('productos', ProductoController::class)->only(['index', 'show'])->middleware('permiso:catalogo.ver');
+    Route::resource('productos', ProductoController::class)->only(['store'])->middleware('permiso:catalogo.registrar');
+    Route::resource('productos', ProductoController::class)->only(['edit', 'update', 'destroy'])->middleware('permiso:catalogo.editar');
 
-    Route::get('/ventas', [VentaController::class, 'index'])->name('ventas.index');
-    Route::post('/ventas', [VentaController::class, 'store'])->name('ventas.store');
-    Route::post('/ventas/carrito', [VentaController::class, 'agregar'])->name('ventas.carrito.agregar');
-    Route::patch('/ventas/carrito/{indice}', [VentaController::class, 'actualizarCarrito'])->whereNumber('indice')->name('ventas.carrito.actualizar');
-    Route::delete('/ventas/carrito/{indice}', [VentaController::class, 'quitar'])->whereNumber('indice')->name('ventas.carrito.quitar');
-    Route::post('/ventas/pedido/{pedido}', [VentaController::class, 'venderPedido'])->name('ventas.pedido');
-    Route::post('/ventas/pedido/{pedido}/item', [VentaController::class, 'agregarItemPedido'])->name('ventas.pedido.item');
-    Route::get('/ventas/historial.pdf', [VentaController::class, 'pdf'])->name('ventas.pdf');
-    Route::get('/ventas/{venta}/factura', [FacturaController::class, 'show'])->name('facturas.show');
-    Route::get('/ventas/{venta}/factura.pdf', [FacturaController::class, 'pdf'])->name('facturas.pdf');
+    // --- Clientes ---
+    Route::resource('clientes', ClienteController::class)->only(['index'])->middleware('permiso:clientes.ver');
+    Route::resource('clientes', ClienteController::class)->only(['store'])->middleware('permiso:clientes.registrar');
+    Route::resource('clientes', ClienteController::class)->only(['edit', 'update', 'destroy'])->middleware('permiso:clientes.editar');
 
-    Route::get('/pedidos', [PedidoController::class, 'index'])->name('pedidos.index');
-    Route::post('/pedidos', [PedidoController::class, 'store'])->name('pedidos.store');
-    Route::post('/pedidos/carrito', [PedidoController::class, 'agregar'])->name('pedidos.carrito.agregar');
-    Route::patch('/pedidos/carrito/{indice}', [PedidoController::class, 'actualizarCarrito'])->whereNumber('indice')->name('pedidos.carrito.actualizar');
-    Route::delete('/pedidos/carrito/{indice}', [PedidoController::class, 'quitar'])->whereNumber('indice')->name('pedidos.carrito.quitar');
+    // --- Inventario ---
+    Route::get('/inventario', [InventarioController::class, 'index'])->middleware('permiso:inventario.ver')->name('inventario.index');
+    Route::middleware('permiso:inventario.registrar')->group(function () {
+        Route::post('/inventario/ingresos', [InventarioController::class, 'ingresarVarios'])->name('inventario.ingresos.bulk.store');
+        Route::post('/inventario/{producto}/ingresos', [InventarioController::class, 'ingresar'])->name('inventario.ingresos.store');
+    });
+    Route::post('/inventario/{producto}/ajustar', [InventarioController::class, 'ajustar'])->middleware('permiso:inventario.editar')->name('inventario.ajustar');
 
-    // --- Solo Administrador ---
-    Route::middleware('admin')->group(function () {
-        Route::patch('/pedidos/{pedido}/estado', [PedidoController::class, 'cambiarEstado'])->name('pedidos.estado');
+    // --- Pedidos ---
+    Route::get('/pedidos', [PedidoController::class, 'index'])->middleware('permiso:pedidos.ver')->name('pedidos.index');
+    Route::middleware('permiso:pedidos.registrar')->group(function () {
+        Route::post('/pedidos', [PedidoController::class, 'store'])->name('pedidos.store');
+        Route::post('/pedidos/personalizado', [PedidoController::class, 'storePersonalizado'])->name('pedidos.personalizado.store');
+        Route::post('/pedidos/carrito', [PedidoController::class, 'agregar'])->name('pedidos.carrito.agregar');
+        Route::patch('/pedidos/carrito/{indice}', [PedidoController::class, 'actualizarCarrito'])->whereNumber('indice')->name('pedidos.carrito.actualizar');
+        Route::delete('/pedidos/carrito/{indice}', [PedidoController::class, 'quitar'])->whereNumber('indice')->name('pedidos.carrito.quitar');
+    });
+    Route::patch('/pedidos/{pedido}/estado', [PedidoController::class, 'cambiarEstado'])->middleware('permiso:pedidos.editar')->name('pedidos.estado');
 
-        Route::delete('/clientes/{cliente}', [ClienteController::class, 'destroy'])->name('clientes.destroy');
-        Route::resource('productos', ProductoController::class)->only(['edit', 'store', 'update', 'destroy']);
-        Route::post('/inventario/{producto}/ajustar', [InventarioController::class, 'ajustar'])->name('inventario.ajustar');
+    // --- Ventas ---
+    Route::middleware('permiso:ventas.ver')->group(function () {
+        Route::get('/ventas', [VentaController::class, 'index'])->name('ventas.index');
+        Route::get('/ventas/historial.pdf', [VentaController::class, 'pdf'])->name('ventas.pdf');
+        Route::get('/ventas/{venta}/factura', [FacturaController::class, 'show'])->name('facturas.show');
+        Route::get('/ventas/{venta}/factura.pdf', [FacturaController::class, 'pdf'])->name('facturas.pdf');
+    });
+    Route::middleware('permiso:ventas.registrar')->group(function () {
+        Route::post('/ventas', [VentaController::class, 'store'])->name('ventas.store');
+        Route::post('/ventas/carrito', [VentaController::class, 'agregar'])->name('ventas.carrito.agregar');
+        Route::patch('/ventas/carrito/{indice}', [VentaController::class, 'actualizarCarrito'])->whereNumber('indice')->name('ventas.carrito.actualizar');
+        Route::delete('/ventas/carrito/{indice}', [VentaController::class, 'quitar'])->whereNumber('indice')->name('ventas.carrito.quitar');
+        Route::post('/ventas/pedido/{pedido}', [VentaController::class, 'venderPedido'])->name('ventas.pedido');
+        Route::post('/ventas/pedido/{pedido}/item', [VentaController::class, 'agregarItemPedido'])->name('ventas.pedido.item');
+    });
+    Route::post('/ventas/{venta}/anular', [VentaController::class, 'anular'])->middleware('permiso:ventas.editar')->name('ventas.anular');
 
-        Route::get('/reportes', [ReporteController::class, 'index'])->name('reportes.index');
+    // --- Reportes ---
+    Route::get('/reportes', [ReporteController::class, 'index'])->middleware('permiso:reportes.ver')->name('reportes.index');
 
-        Route::get('/usuarios', [UsuarioController::class, 'index'])->name('usuarios.index');
-        Route::post('/usuarios', [UsuarioController::class, 'store'])->name('usuarios.store');
+    // --- Usuarios ---
+    Route::get('/usuarios', [UsuarioController::class, 'index'])->middleware('permiso:usuarios.ver')->name('usuarios.index');
+    Route::post('/usuarios', [UsuarioController::class, 'store'])->middleware('permiso:usuarios.registrar')->name('usuarios.store');
+    Route::middleware('permiso:usuarios.editar')->group(function () {
         Route::patch('/usuarios/{usuario}/estado', [UsuarioController::class, 'cambiarEstado'])->name('usuarios.estado');
         Route::patch('/usuarios/{usuario}/rol', [UsuarioController::class, 'cambiarRol'])->name('usuarios.rol');
     });

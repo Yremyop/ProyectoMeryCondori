@@ -7,8 +7,10 @@ use App\Models\Pedido;
 use App\Models\Producto;
 use App\Models\Venta;
 use App\Models\VentaDetalle;
+use App\Support\ReporteExportador;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Symfony\Component\HttpFoundation\Response;
 
 class ReporteController extends Controller
 {
@@ -24,43 +26,26 @@ class ReporteController extends Controller
         $productoId = (int) $request->query('producto', 0);
         $categoria = trim((string) $request->query('categoria', ''));
         $color = trim((string) $request->query('color', ''));
-        // Periodo vacío = no mostrar el resumen por periodo.
-        $periodo = in_array($request->query('periodo'), ['diario', 'semanal', 'mensual'], true)
-            ? $request->query('periodo') : '';
+        $tituloReporte = $this->tituloReporte($desde, $hasta);
+        $export = in_array($request->query('export'), ['pdf', 'excel'], true) ? $request->query('export') : '';
+        $parametros = $request->query();
+        unset($parametros['export'], $parametros['page'], $parametros['periodo']);
 
         $comunes = [
             'tipo' => $tipo,
+            'tituloReporte' => $tituloReporte,
             'clientes' => Cliente::orderBy('nombre')->get(),
             'productos' => Producto::orderBy('nombre')->get(),
+            'tiposPedido' => Pedido::TIPOS,
+            'estadosPedido' => Pedido::ESTADOS,
             'categorias' => Producto::CATEGORIAS,
             'colores' => Producto::whereRaw("TRIM(COALESCE(color, '')) <> ''")->distinct()->orderBy('color')->pluck('color'),
-            'desde' => $desde, 'hasta' => $hasta, 'periodo' => $periodo,
+            'desde' => $desde, 'hasta' => $hasta,
             'clienteId' => $clienteId, 'productoId' => $productoId,
             'categoriaFiltro' => $categoria, 'colorFiltro' => $color,
-            'esPdf' => $request->boolean('pdf'),
-            'pdfLink' => $request->fullUrlWithQuery(['pdf' => 1]),
+            'pdfLink' => route('reportes.index', array_merge($parametros, ['export' => 'pdf'])),
+            'excelLink' => route('reportes.index', array_merge($parametros, ['export' => 'excel'])),
         ];
-
-        if ($tipo === 'pedidos') {
-            $pedidos = Pedido::with(['cliente', 'items'])
-                ->when($desde, fn ($q) => $q->whereDate('created_at', '>=', $desde))
-                ->when($hasta, fn ($q) => $q->whereDate('created_at', '<=', $hasta))
-                ->when($clienteId > 0, fn ($q) => $q->where('cliente_id', $clienteId))
-                ->orderByDesc('id')->get();
-            $vigentes = $pedidos->where('estado', '!=', 'Cancelado');
-
-            return view('reportes.index', $comunes + [
-                'pedidos' => $pedidos,
-                'totalPedidos' => (float) $vigentes->sum('total_pedido'),
-                'adelantos' => (float) $vigentes->sum('adelanto'),
-                'saldoPendiente' => (float) $vigentes->whereNotIn('estado', Pedido::FINALES)->sum(fn ($p) => $p->saldo),
-                'porEstado' => collect(Pedido::ESTADOS)->map(fn ($nombre, $clave) => [
-                    'nombre' => $nombre,
-                    'pedidos' => $pedidos->where('estado', $clave)->count(),
-                    'total' => $pedidos->where('estado', $clave)->sum('total_pedido'),
-                ])->values(),
-            ]);
-        }
 
         $filtroProducto = function ($q) use ($productoId, $categoria, $color) {
             $q->when($productoId > 0, fn ($w) => $w->where('productos.id', $productoId))
@@ -69,7 +54,57 @@ class ReporteController extends Controller
         };
         $hayFiltroProducto = $productoId > 0 || $categoria !== '' || $color !== '';
 
-        $ventas = Venta::with('cliente')->has('detalles')
+        if ($tipo === 'pedidos') {
+            $pedidos = Pedido::with(['cliente', 'productoBase', 'items.producto'])
+                ->when($desde, fn ($q) => $q->whereDate('created_at', '>=', $desde))
+                ->when($hasta, fn ($q) => $q->whereDate('created_at', '<=', $hasta))
+                ->when($clienteId > 0, fn ($q) => $q->where('cliente_id', $clienteId))
+                ->when($hayFiltroProducto, fn ($q) => $q->whereHas('items.producto', $filtroProducto))
+                ->orderByDesc('id')->get();
+            $vigentes = $pedidos->where('estado', '!=', 'Cancelado');
+
+            // Resumen, tabla y exportaciones usan el mismo criterio: sin cancelados, y el saldo
+            // solo cuenta pedidos abiertos (un pedido entregado ya se cobró en su venta).
+            $datosVista = $comunes + [
+                'pedidos' => $pedidos,
+                'totalPedidos' => (float) $vigentes->sum('total_pedido'),
+                'adelantos' => (float) $vigentes->sum('adelanto'),
+                'saldoPendiente' => (float) $vigentes->sum(fn ($p) => $p->saldo_pendiente),
+            ];
+            $filas = $pedidos->map(fn ($p) => [
+                $p->id,
+                $p->created_at?->format('d/m/Y') ?? '',
+                $p->fecha_entrega?->format('d/m/Y') ?? '',
+                $p->cliente->nombre ?? '—',
+                Pedido::TIPOS[$p->tipo_pedido] ?? $p->tipo_pedido,
+                $p->priorizado ? 'Prioritario' : 'Normal',
+                implode(' · ', $p->items_lista) . ($p->tipo_pedido === 'personalizado'
+                    ? ' · Base genérica: ' . ($p->productoBase->nombre ?? 'Ninguna') . ' · ' . $p->tamano . ' · ' . $p->colores . ' · ' . $p->diseno
+                    : ''),
+                $this->numeroExcel($p->total_pedido),
+                $this->numeroExcel($p->adelanto),
+                $this->numeroExcel($p->saldo_pendiente),
+                Pedido::ESTADOS[$p->estado] ?? $p->estado,
+            ])->all();
+
+            return $this->exportar($export, $tipo, $tituloReporte, [
+                'Nº', 'Pedido', 'Entrega', 'Cliente', 'Tipo', 'Prioridad', 'Productos solicitados',
+                'Total (Bs)', 'Adelanto (Bs)', 'Saldo (Bs)', 'Estado',
+            ], $filas, [
+                ['Pedidos', $pedidos->count()],
+                ['Total pedidos no cancelados (Bs)', $this->numeroExcel($datosVista['totalPedidos'])],
+                ['Adelantos de pedidos no cancelados (Bs)', $this->numeroExcel($datosVista['adelantos'])],
+                ['Saldo pendiente (Bs)', $this->numeroExcel($datosVista['saldoPendiente'])],
+            ], [
+                'TOTAL (sin cancelados)', '', '', '', '', '', '',
+                $this->numeroExcel($datosVista['totalPedidos']),
+                $this->numeroExcel($datosVista['adelantos']),
+                $this->numeroExcel($datosVista['saldoPendiente']),
+                '',
+            ], [34, 56, 56, 80, 74, 50, 112, 58, 58, 58, 62]) ?? view('reportes.index', $datosVista);
+        }
+
+        $ventas = Venta::vigentes()->with('cliente')->has('detalles')
             ->when($desde, fn ($q) => $q->whereDate('fecha', '>=', $desde))
             ->when($hasta, fn ($q) => $q->whereDate('fecha', '<=', $hasta))
             ->when($clienteId > 0, fn ($q) => $q->where('cliente_id', $clienteId))
@@ -84,43 +119,101 @@ class ReporteController extends Controller
             ->when($hayFiltroProducto, fn ($q) => $q->whereHas('producto', $filtroProducto))
             ->get();
 
-        $porProducto = $lineas->groupBy('producto_id')->map(fn ($g) => [
-            'nombre' => $g->first()->producto->nombre ?? '—',
-            'cantidad' => $g->sum('cantidad'),
-            'ingresos' => $g->sum('subtotal'),
-            'ventas' => $g->pluck('venta_id')->unique()->count(),
-        ])->sortBy([['cantidad', 'desc'], ['ventas', 'desc']])->values();
-
-        $agrupador = fn ($campo) => $lineas->groupBy(fn ($l) => ($l->producto->$campo ?? '') ?: 'Sin dato')
-            ->map(fn ($g, $k) => ['nombre' => $k, 'cantidad' => $g->sum('cantidad'), 'ingresos' => $g->sum('subtotal')])
-            ->sortByDesc('ingresos')->values();
-
-        $porCliente = $ventas->groupBy('cliente_id')->map(fn ($g) => [
-            'nombre' => $g->first()->cliente->nombre ?? '—',
-            'ventas' => $g->count(),
-            'total' => $g->sum('total'),
-        ])->sortBy([['total', 'desc'], ['ventas', 'desc']])->take(10)->values();
-
-        $porPeriodo = $periodo === '' ? collect() : $ventas->groupBy(fn ($v) => match ($periodo) {
-            'diario' => $v->fecha->format('Y-m-d'),
-            'semanal' => $v->fecha->format('o-\WW'),
-            default => $v->fecha->format('Y-m'),
-        })->map(fn ($g, $k) => ['periodo' => $k, 'ventas' => $g->count(), 'total' => $g->sum('total')])
-            ->sortKeysDesc()->values();
-
-        return view('reportes.index', $comunes + [
-            'ingresos' => (float) $ventas->sum('total'),
+        $detalle = $lineas->sortByDesc('venta_id')->values();
+        $datosVista = $comunes + [
+            // Con filtro de producto solo cuentan las líneas filtradas (brutas); sin filtro, el neto de cada venta.
+            'ingresos' => $hayFiltroProducto ? (float) $lineas->sum('subtotal') : (float) $ventas->sum('total'),
+            'descuentos' => $hayFiltroProducto ? null : (float) $ventas->sum('descuento'),
             'numVentas' => $ventas->count(),
-            'topProducto' => $porProducto->first()['nombre'] ?? '—',
-            'porProducto' => $porProducto,
-            'maxCantidad' => (int) ($porProducto->max('cantidad') ?? 0),
-            'porCategoria' => $agrupador('categoria'),
-            'porColor' => $agrupador('color'),
-            'porCliente' => $porCliente,
-            'ventasPeriodo' => $porPeriodo,
-            'detalle' => $lineas->sortByDesc('venta_id')->values(),
-            'pendientes' => Pedido::where('estado', 'Pendiente')->count(),
+            'detalle' => $detalle,
+        ];
+        $filas = $detalle->map(fn ($d) => [
+            $d->venta->fecha?->format('d/m/Y') ?? '',
+            $d->venta_id,
+            $d->venta->cliente->nombre ?? '—',
+            $d->producto->nombre ?? '—',
+            $d->producto->categoria ?? '—',
+            $d->producto->color ?? '—',
+            $d->cantidad,
+            $this->numeroExcel($d->precio_unitario),
+            $this->numeroExcel($d->subtotal),
+        ])->all();
+
+        return $this->exportar($export, $tipo, $tituloReporte, [
+            'Fecha', 'Nº venta', 'Cliente', 'Producto', 'Categoría', 'Color',
+            'Cantidad', 'Precio unitario (Bs)', 'Subtotal (Bs)',
+        ], $filas, [
+            ['Ventas', $datosVista['numVentas']],
+            ...($datosVista['descuentos'] !== null
+                ? [['Descuentos otorgados (Bs)', $this->numeroExcel($datosVista['descuentos'])]] : []),
+            ['Ingresos totales (Bs)', $this->numeroExcel($datosVista['ingresos'])],
+        ], [
+            'TOTAL', '', '', '', '', '',
+            $detalle->sum('cantidad'), '',
+            $this->numeroExcel($detalle->sum('subtotal')),
+        ], [45, 40, 82, 135, 90, 50, 40, 65, 68]) ?? view('reportes.index', $datosVista);
+    }
+
+    private function tituloReporte(?string $desde, ?string $hasta): string
+    {
+        if (!$desde && !$hasta) {
+            return 'Reporte General';
+        }
+
+        $inicio = $desde ? Carbon::parse($desde) : null;
+        $fin = $hasta ? Carbon::parse($hasta) : null;
+        if ($inicio && $fin && $inicio->year === $fin->year
+            && $inicio->format('m-d') === '01-01' && $fin->format('m-d') === '12-31') {
+            return 'Reporte Anual ' . $inicio->year;
+        }
+        if ($inicio && $fin && $inicio->year === $fin->year && $inicio->month === $fin->month
+            && $inicio->day === 1 && $fin->day === $fin->daysInMonth) {
+            $meses = [
+                1 => 'enero', 2 => 'febrero', 3 => 'marzo', 4 => 'abril',
+                5 => 'mayo', 6 => 'junio', 7 => 'julio', 8 => 'agosto',
+                9 => 'septiembre', 10 => 'octubre', 11 => 'noviembre', 12 => 'diciembre',
+            ];
+            return 'Reporte mensual mes de ' . $meses[$inicio->month];
+        }
+        if ($inicio && $fin) {
+            return 'Reporte semanal ' . $inicio->format('d/m/Y') . ' al ' . $fin->format('d/m/Y');
+        }
+
+        return 'Reporte semanal ' . ($inicio ? 'desde ' . $inicio->format('d/m/Y') : 'hasta ' . $fin->format('d/m/Y'));
+    }
+
+    private function exportar(
+        string $formato,
+        string $tipo,
+        string $titulo,
+        array $encabezados,
+        array $filas,
+        array $resumen,
+        array $totales,
+        array $anchos
+    ): ?Response {
+        if ($formato === '') {
+            return null;
+        }
+
+        if ($formato === 'pdf') {
+            $contenido = ReporteExportador::pdf($titulo, $encabezados, $filas, $resumen, $totales, $anchos);
+            return response($contenido, 200, [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => 'attachment; filename="' . ReporteExportador::nombreArchivo($tipo, $titulo, 'pdf') . '"',
+            ]);
+        }
+
+        $contenido = ReporteExportador::excel($titulo, $encabezados, $filas, $resumen, $totales);
+        return response($contenido, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . ReporteExportador::nombreArchivo($tipo, $titulo, 'csv') . '"',
         ]);
+    }
+
+    private function numeroExcel(float|int $numero): string
+    {
+        return number_format((float) $numero, 2, ',', '');
     }
 
     private function fecha($valor): ?string

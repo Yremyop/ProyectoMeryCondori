@@ -11,6 +11,8 @@ use App\Models\VentaDetalle;
 use App\Support\Pdfs;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class VentaController extends Controller
 {
@@ -18,24 +20,29 @@ class VentaController extends Controller
 
     public function index(Request $request)
     {
-        $modo = $request->query('modo_venta') === 'pedido' ? 'pedido' : 'directa';
+        $modalVenta = in_array($request->query('modal_venta'), ['directa', 'pedido'], true) && Gate::allows('ventas.registrar')
+            ? $request->query('modal_venta') : null;
+        $modo = $modalVenta ?? ($request->query('modo_venta') === 'pedido' ? 'pedido' : 'directa');
         $carrito = $request->session()->get(self::CARRITO, []);
 
         $pedidoEdicion = null;
         if ($modo === 'pedido' && $request->filled('editar_pedido_id')) {
-            $pedidoEdicion = Pedido::with(['cliente', 'items'])->find((int) $request->query('editar_pedido_id'));
+            $pedidoEdicion = Pedido::with(['cliente', 'productoBase', 'items'])->where('estado', 'Listo')
+                ->find((int) $request->query('editar_pedido_id'));
         }
 
         return view('ventas.index', [
             'modo' => $modo,
+            'modalVenta' => $modalVenta,
             'carrito' => $carrito,
             'totalCarrito' => collect($carrito)->sum(fn ($l) => $l['cantidad'] * $l['precio']),
             'productos' => Producto::activos()->orderBy('nombre')->get(),
             'clientes' => Cliente::orderBy('nombre')->get(),
             'pedidos' => $modo === 'pedido'
-                ? Pedido::with(['cliente', 'items'])->where('estado', 'Listo')->latest('id')->get() : collect(),
+                ? Pedido::with(['cliente', 'productoBase', 'items'])->whereIn('estado', Pedido::MANUALES)->latest('id')->get() : collect(),
+            'estadosPedido' => Pedido::ESTADOS,
             'pedidoEdicion' => $pedidoEdicion,
-            'historial' => Venta::with(['cliente', 'usuario', 'detalles.producto'])->latest('id')->paginate(25)->withQueryString(),
+            'historial' => Venta::with(['cliente', 'usuario', 'pedido', 'detalles.producto'])->latest('id')->paginate(25)->withQueryString(),
         ]);
     }
 
@@ -116,12 +123,33 @@ class VentaController extends Controller
     /** Confirma la venta directa con el carrito de la sesión. */
     public function store(Request $request)
     {
+        $this->normalizarDatosCliente($request);
         $datos = $request->validate([
-            'cliente_id' => ['required', 'integer', 'exists:clientes,id'],
+            'cliente_id' => ['nullable', 'integer', 'exists:clientes,id'],
+            'cliente_nombre' => ['nullable', 'required_without:cliente_id', 'string', 'max:150'],
+            'cliente_documento' => ['nullable', 'required_without:cliente_id', 'string', 'max:50'],
+            'cliente_telefono' => ['nullable', 'regex:/^[67]\d{7}$/'],
+            'cliente_email' => ['nullable', 'email', 'max:150'],
             'descuento' => ['nullable', 'numeric', 'min:0'],
-        ], ['cliente_id.required' => 'Selecciona un cliente.', 'cliente_id.exists' => 'Selecciona un cliente válido.']);
+            'forma_pago' => ['nullable', Rule::in(Venta::FORMAS_PAGO)],
+            'productos' => ['sometimes', 'array', 'min:1'],
+            'productos.*' => ['required', 'array:producto_id,cantidad'],
+            'productos.*.producto_id' => ['required', 'integer', 'exists:productos,id'],
+            'productos.*.cantidad' => ['required', 'integer', 'min:1', 'max:100000'],
+        ], [
+            'cliente_id.exists' => 'El cliente seleccionado ya no existe.',
+            'cliente_nombre.required_without' => 'Ingresa el nombre completo del cliente.',
+            'cliente_documento.required_without' => 'Ingresa el CI/NIT del cliente.',
+            'cliente_telefono.regex' => 'El celular debe tener 8 dígitos y empezar con 6 o 7.',
+        ]);
 
-        $carrito = $request->session()->get(self::CARRITO, []);
+        $esVentaDesdeModal = array_key_exists('productos', $datos);
+        $carrito = $esVentaDesdeModal
+            ? array_map(fn ($linea) => [
+                'producto_id' => (int) $linea['producto_id'],
+                'cantidad' => (int) $linea['cantidad'],
+            ], $datos['productos'])
+            : $request->session()->get(self::CARRITO, []);
         if ($carrito === []) {
             return back()->with('error', 'Agrega al menos un producto a la venta.');
         }
@@ -133,10 +161,12 @@ class VentaController extends Controller
 
                 // Se cobra el precio vigente al confirmar, no el que tenía al agregarse al carrito.
                 $subtotal = round(collect($carrito)->sum(fn ($l) => $l['cantidad'] * $productos[$l['producto_id']]->precio), 2);
+                $cliente = Cliente::resolverDesdeFormulario($datos);
                 $venta = Venta::create([
-                    'cliente_id' => $datos['cliente_id'],
+                    'cliente_id' => $cliente->id,
                     'usuario_id' => $request->user()->id,
                     'fecha' => today(),
+                    'forma_pago' => $datos['forma_pago'] ?? 'Efectivo',
                 ] + $this->conDescuento($subtotal, $datos['descuento'] ?? null));
                 foreach ($carrito as $l) {
                     $this->registrarLinea($venta, $l['producto_id'], $l['cantidad'], $productos[$l['producto_id']]->precio);
@@ -147,18 +177,41 @@ class VentaController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        $request->session()->forget(self::CARRITO);
+        if (!$esVentaDesdeModal) {
+            $request->session()->forget(self::CARRITO);
+        }
 
         return redirect()->route('facturas.show', $venta)->with('ok', 'Venta registrada correctamente.');
     }
 
-    /** Convierte un pedido en venta: ajusta cantidades, descuenta stock y entrega el pedido. */
+    private function normalizarDatosCliente(Request $request): void
+    {
+        $nombre = $request->input('cliente_nombre');
+        $documento = $request->input('cliente_documento');
+        $telefono = $request->input('cliente_telefono');
+        $email = $request->input('cliente_email');
+
+        $request->merge([
+            'cliente_nombre' => is_string($nombre) ? trim($nombre) : $nombre,
+            'cliente_documento' => is_string($documento) ? Cliente::normalizarDocumento($documento) : $documento,
+            'cliente_telefono' => is_string($telefono)
+                ? (preg_replace('/[\s-]+/', '', $telefono) ?: null)
+                : $telefono,
+            'cliente_email' => is_string($email) ? trim($email) : $email,
+        ]);
+    }
+
+    /** Convierte un pedido Listo en venta sin alterar sus cantidades. */
     public function venderPedido(Request $request, Pedido $pedido)
     {
+        if ($request->hasAny(['cantidades', 'eliminar']) || $request->input('accion') === 'guardar') {
+            return back()->with('error', 'Las cantidades de un pedido Listo no se pueden editar.');
+        }
+
         $datos = $request->validate([
-            'cantidades' => ['array'], 'cantidades.*' => ['nullable', 'integer', 'min:0'],
-            'eliminar' => ['array'], 'eliminar.*' => ['integer'],
             'descuento' => ['nullable', 'numeric', 'min:0'],
+            'forma_pago' => ['nullable', Rule::in(Venta::FORMAS_PAGO)],
+            'saldo_cobrado' => ['sometimes', 'boolean'],
         ]);
 
         try {
@@ -171,16 +224,6 @@ class VentaController extends Controller
                     throw new VentaRechazada('Solo se pueden vender pedidos en estado Listo. Este pedido está ' . strtolower(Pedido::ESTADOS[$pedido->estado]) . '.');
                 }
 
-                $eliminar = array_map('intval', $datos['eliminar'] ?? []);
-                foreach ($pedido->items as $item) {
-                    $nueva = (int) ($datos['cantidades'][$item->id] ?? $item->cantidad);
-                    if (in_array($item->id, $eliminar, true) || $nueva <= 0) {
-                        $item->delete();
-                    } elseif ($nueva !== $item->cantidad) {
-                        $item->update(['cantidad' => $nueva, 'subtotal' => round($nueva * $item->precio_unitario, 2)]);
-                    }
-                }
-
                 // Solo se venden las líneas que siguen ligadas a un producto del catálogo.
                 $lineas = $pedido->items()->whereNotNull('producto_id')->get();
                 if ($lineas->isEmpty()) {
@@ -190,11 +233,23 @@ class VentaController extends Controller
                 $this->verificarStock($lineas->groupBy('producto_id')->map(fn ($l) => $l->sum('cantidad'))->all());
 
                 $total = round($lineas->sum(fn ($l) => $l->cantidad * $l->precio_unitario), 2);
+                $cobro = $this->conDescuento($total, $datos['descuento'] ?? null);
+                // El adelanto ya está pagado: el neto facturado no puede quedar por debajo.
+                if ($cobro['total'] < $pedido->adelanto) {
+                    throw new VentaRechazada('El descuento deja el total (' . dinero($cobro['total'])
+                        . ') por debajo del adelanto ya recibido (' . dinero($pedido->adelanto) . ').');
+                }
+                // La venta se ejecuta recién cuando se recibió el pago restante (total - descuento - adelanto).
+                $saldo = round($cobro['total'] - $pedido->adelanto, 2);
+                if ($saldo > 0 && !$request->boolean('saldo_cobrado')) {
+                    throw new VentaRechazada('Antes de facturar confirma que recibiste el pago restante: ' . dinero($saldo) . '.');
+                }
                 $venta = Venta::create([
                     'cliente_id' => $pedido->cliente_id,
                     'usuario_id' => $request->user()->id,
                     'fecha' => today(),
-                ] + $this->conDescuento($total, $datos['descuento'] ?? null));
+                    'forma_pago' => $datos['forma_pago'] ?? 'Efectivo',
+                ] + $cobro);
                 foreach ($lineas as $l) {
                     $this->registrarLinea($venta, $l->producto_id, $l->cantidad, (float) $l->precio_unitario);
                 }
@@ -212,6 +267,36 @@ class VentaController extends Controller
         return redirect()->route('facturas.show', $venta)->with('ok', 'Pedido convertido en venta y entregado.');
     }
 
+    /** Devuelve el stock, saca la venta de los reportes y reabre el pedido como Listo. */
+    public function anular(Request $request, Venta $venta)
+    {
+        try {
+            $promovidos = DB::transaction(function () use ($venta, $request) {
+                $venta = Venta::lockForUpdate()->findOrFail($venta->id);
+                if ($venta->anulada) {
+                    throw new VentaRechazada('La venta Nº ' . $venta->id . ' ya estaba anulada.');
+                }
+
+                $unidades = $venta->detalles()->get()->groupBy('producto_id')->map(fn ($l) => $l->sum('cantidad'));
+                foreach ($unidades->sortKeys() as $productoId => $cantidad) {
+                    Producto::lockForUpdate()->findOrFail($productoId)->increment('stock', $cantidad);
+                }
+
+                // El pedido vuelve a Listo (lo estaba antes de facturarse) para corregirlo y facturar de nuevo.
+                Pedido::where('venta_id', $venta->id)->update([
+                    'estado' => 'Listo', 'entregado_at' => null, 'venta_id' => null,
+                ]);
+                $venta->update(['anulada_at' => now(), 'anulada_por' => $request->user()->id]);
+
+                return Pedido::promoverListos($unidades->keys()->all());
+            });
+        } catch (VentaRechazada $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('ok', 'Venta Nº ' . $venta->id . ' anulada: el stock volvió al inventario.' . Pedido::avisoPromovidos($promovidos));
+    }
+
     /** Añade un producto al pedido antes de facturarlo (el stock se verifica al vender). */
     public function agregarItemPedido(Request $request, Pedido $pedido)
     {
@@ -221,24 +306,43 @@ class VentaController extends Controller
         ]);
 
         $producto = Producto::activos()->find($datos['producto_id']);
-        if (!$producto || $pedido->cerrado) {
-            return back()->with('error', $pedido->cerrado ? 'Este pedido ya está cerrado.' : 'Producto no válido.');
+        if (!$producto) {
+            return back()->with('error', 'Producto no válido.');
         }
 
         $subtotal = round($datos['cantidad'] * $producto->precio, 2);
-        DB::transaction(function () use ($pedido, $producto, $datos, $subtotal) {
-            $pedido->items()->create([
-                'producto_id' => $producto->id,
-                'producto_codigo' => (string) $producto->codigo,
-                'producto_nombre' => $producto->nombre,
-                'cantidad' => $datos['cantidad'],
-                'precio_unitario' => $producto->precio,
-                'subtotal' => $subtotal,
-            ]);
-            $pedido->increment('total_pedido', $subtotal);
-        });
+        try {
+            DB::transaction(function () use ($pedido, $producto, $datos, $subtotal) {
+                $pedidoBloqueado = Pedido::lockForUpdate()->findOrFail($pedido->id);
+                if ($pedidoBloqueado->cerrado) {
+                    throw new VentaRechazada('Este pedido ya está cerrado.');
+                }
+                if ($pedidoBloqueado->tipo_pedido === 'personalizado') {
+                    throw new VentaRechazada('Los pedidos personalizados no se pueden editar.');
+                }
+                if ($pedidoBloqueado->estado === 'Listo') {
+                    throw new VentaRechazada('No se pueden agregar productos a un pedido Listo.');
+                }
 
-        return redirect()->route('ventas.index', ['modo_venta' => 'pedido', 'editar_pedido_id' => $pedido->id])
+                $pedidoBloqueado->items()->create([
+                    'producto_id' => $producto->id,
+                    'producto_codigo' => (string) $producto->codigo,
+                    'producto_nombre' => $producto->nombre,
+                    'cantidad' => $datos['cantidad'],
+                    'precio_unitario' => $producto->precio,
+                    'subtotal' => $subtotal,
+                ]);
+                $pedidoBloqueado->increment('total_pedido', $subtotal);
+            });
+        } catch (VentaRechazada $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        $destino = $request->query('modal_venta') === 'pedido'
+            ? ['modal_venta' => 'pedido', 'editar_pedido_id' => $pedido->id]
+            : ['modo_venta' => 'pedido', 'editar_pedido_id' => $pedido->id];
+
+        return redirect()->route('ventas.index', $destino)
             ->with('ok', 'Producto añadido al pedido.');
     }
 

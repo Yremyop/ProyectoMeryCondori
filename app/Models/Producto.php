@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\TextoBusqueda;
 use Illuminate\Database\Eloquent\Model;
 
 class Producto extends Model
@@ -18,6 +19,13 @@ class Producto extends Model
         'violeta', 'ADRA', 'cafe', 'Guindo', 'Celeste', 'Otro',
     ];
 
+    /** Tipos de producto: clave => etiqueta. Se guardan en las banderas es_generico / es_personalizado. */
+    public const TIPOS = [
+        'catalogo' => 'Producto de catálogo',
+        'generico' => 'Producto genérico',
+        'personalizado' => 'Producto personalizado',
+    ];
+
     /** Sigla de cada categoría para el código automático ("Esp." y "Emblema" empiezan igual). */
     public const SIGLAS_CATEGORIA = [
         'Esp. Aventureros' => 'EA', 'Esp. Conquistadores' => 'EC', 'Emblema Aventureros' => 'EMA',
@@ -25,12 +33,12 @@ class Producto extends Model
     ];
 
     protected $fillable = [
-        'codigo', 'nombre', 'categoria', 'color', 'precio', 'stock', 'stock_minimo', 'imagen', 'activo', 'es_generico',
+        'codigo', 'nombre', 'categoria', 'color', 'precio', 'stock', 'stock_minimo', 'imagen', 'activo', 'es_generico', 'es_personalizado',
     ];
 
     protected function casts(): array
     {
-        return ['precio' => 'float', 'stock' => 'integer', 'stock_minimo' => 'integer', 'activo' => 'boolean', 'es_generico' => 'boolean'];
+        return ['precio' => 'float', 'stock' => 'integer', 'stock_minimo' => 'integer', 'activo' => 'boolean', 'es_generico' => 'boolean', 'es_personalizado' => 'boolean'];
     }
 
     /** Código consecutivo por categoría + color: Esp. Aventureros + Rojo → EAROJ001, EAROJ002… */
@@ -47,13 +55,77 @@ class Producto extends Model
 
     public function scopeActivos($q) { return $q->where('activo', true); }
 
+    public function scopeDisponiblesParaIngreso($q)
+    {
+        $productosPersonalizadosPendientes = PedidoItem::query()
+            ->select('producto_id')
+            ->whereNotNull('producto_id')
+            ->whereHas('pedido', fn ($pedido) => $pedido
+                ->where('tipo_pedido', 'personalizado')
+                ->whereNotIn('estado', Pedido::FINALES));
+
+        return $q->where(fn ($query) => $query
+            ->where('activo', true)
+            ->orWhereIn('id', $productosPersonalizadosPendientes));
+    }
+
+    /** producto_id => unidades en reserva (pedidos Listo) de todos los productos, en una sola consulta. */
+    public static function reservadoPorProducto(): \Illuminate\Support\Collection
+    {
+        return PedidoItem::whereNotNull('producto_id')
+            ->whereHas('pedido', fn ($q) => $q->where('estado', 'Listo'))
+            ->selectRaw('producto_id, SUM(cantidad) as total')->groupBy('producto_id')
+            ->pluck('total', 'producto_id')->map(fn ($n) => (int) $n);
+    }
+
+    /** Pedidos Listo que tienen reservado este producto: "Pedido Nº 5 · Ana (3 u.)". */
+    public function detalleReservas(): array
+    {
+        return PedidoItem::with('pedido.cliente')->where('producto_id', $this->id)
+            ->whereHas('pedido', fn ($q) => $q->where('estado', 'Listo'))->orderBy('pedido_id')->get()
+            ->map(fn ($i) => 'Pedido Nº ' . $i->pedido_id . ' · ' . ($i->pedido->cliente->nombre ?? '—') . ' (' . $i->cantidad . ' u.)')
+            ->all();
+    }
+
+    /** Unidades prometidas a pedidos Listo (sin contar uno, si se indica) que aún no salieron del stock. */
+    public function comprometido(?int $exceptoPedidoId = null): int
+    {
+        return (int) PedidoItem::where('producto_id', $this->id)
+            ->whereHas('pedido', fn ($q) => $q->where('estado', 'Listo')->when($exceptoPedidoId, fn ($w) => $w->whereKeyNot($exceptoPedidoId)))
+            ->sum('cantidad');
+    }
+
     public function scopeStockBajo($q) { return $q->whereColumn('stock', '<', 'stock_minimo'); }
+
+    public static function buscarPersonalizadoIdentico(string $nombre, string $color, float $precio): ?self
+    {
+        $nombreNormalizado = self::normalizarNombreDuplicado($nombre);
+        $productos = static::query()
+            ->where('categoria', 'Parches Personalizados')
+            ->where('color', $color)
+            ->where('precio', number_format(round($precio, 2), 2, '.', ''))
+            ->where('es_generico', false)
+            ->orderByDesc('activo')
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        return $productos->first(fn (self $producto) =>
+            self::normalizarNombreDuplicado($producto->nombre) === $nombreNormalizado);
+    }
 
     public function scopeFiltrar($q, ?string $buscar, ?string $categoria, ?string $color, string $orden = 'asc')
     {
         if ($buscar !== null && $buscar !== '') {
-            $like = '%' . $buscar . '%';
-            $q->where(fn ($w) => $w->where('nombre', 'like', $like)->orWhere('codigo', 'like', $like));
+            // Cada palabra debe aparecer en el nombre, código, categoría o color: "esp aventureros rojo" sí encuentra.
+            foreach (preg_split('/\s+/u', TextoBusqueda::normalizar($buscar), -1, PREG_SPLIT_NO_EMPTY) as $palabra) {
+                $like = '%' . $palabra . '%';
+                $q->where(function ($w) use ($like) {
+                    foreach (['nombre', 'codigo', 'categoria', 'color'] as $columna) {
+                        $w->orWhereRaw(TextoBusqueda::expresionSql($columna) . ' LIKE ?', [$like]);
+                    }
+                });
+            }
         }
         if ($categoria) {
             $q->where('categoria', $categoria);
@@ -61,23 +133,39 @@ class Producto extends Model
         if ($color) {
             $q->where('color', $color);
         }
-        return $q->orderBy('nombre', $orden === 'desc' ? 'desc' : 'asc');
+        return $q->orderBy('nombre', $orden === 'desc' ? 'desc' : 'asc')->orderBy('id');
     }
 
     public function scopeGenericos($q) { return $q->where('es_generico', true); }
+
+    public function scopePersonalizados($q) { return $q->where('es_personalizado', true); }
+
+    public function scopeDeCatalogo($q) { return $q->where('es_generico', false)->where('es_personalizado', false); }
+
+    /** Banderas de la tabla para una clave de TIPOS. */
+    public static function banderasDeTipo(string $tipo): array
+    {
+        return ['es_generico' => $tipo === 'generico', 'es_personalizado' => $tipo === 'personalizado'];
+    }
+
+    public function getTipoClaveAttribute(): string
+    {
+        return $this->es_generico ? 'generico' : ($this->es_personalizado ? 'personalizado' : 'catalogo');
+    }
 
     public function esGenerico(): bool { return (bool) $this->es_generico; }
 
     public function getTipoProductoAttribute(): string
     {
-        return $this->es_generico ? 'Genérico' : 'Regular';
+        return self::TIPOS[$this->tipo_clave];
     }
 
     /** Ya figura en ventas o pedidos: su nombre, categoría y color quedan fijos para no alterar el historial. */
     public function tieneMovimientos(): bool
     {
         return VentaDetalle::where('producto_id', $this->id)->exists()
-            || PedidoItem::where('producto_id', $this->id)->exists();
+            || PedidoItem::where('producto_id', $this->id)->exists()
+            || Pedido::where('producto_base_id', $this->id)->exists();
     }
 
     public function getStockBajoAttribute(): bool
@@ -92,5 +180,12 @@ class Producto extends Model
             return asset('img/sin-imagen.svg');
         }
         return asset('storage/productos/' . $this->imagen);
+    }
+
+    private static function normalizarNombreDuplicado(string $nombre): string
+    {
+        $nombre = preg_replace('/\s+/u', ' ', trim($nombre));
+
+        return TextoBusqueda::normalizar($nombre ?? '');
     }
 }

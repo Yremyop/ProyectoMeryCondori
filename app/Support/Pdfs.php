@@ -22,9 +22,13 @@ class Pdfs
         $pdf->texto(50, 725, 'Fecha: ' . $venta->fecha->format('Y-m-d'));
         $pdf->texto(380, 740, 'Bordados T&O');
         $pdf->texto(380, 725, 'Atendido por: ' . ($venta->usuario->nombre ?? 'Sistema'));
+        $pdf->texto(380, 710, 'Forma de pago: ' . $venta->forma_pago);
         $pdf->texto(50, 690, 'Cliente: ' . ($venta->cliente->nombre ?? 'Cliente'));
+        $yDatoCliente = 675;
+        $pdf->texto(50, $yDatoCliente, 'NIT: ' . ($venta->cliente->documento ?: '—'));
+        $yDatoCliente -= 15;
         if ($venta->cliente?->telefono) {
-            $pdf->texto(50, 675, 'Tel: ' . $venta->cliente->telefono);
+            $pdf->texto(50, $yDatoCliente, 'Tel: ' . $venta->cliente->telefono);
         }
 
         $encabezado = function () use ($pdf, &$y) {
@@ -61,6 +65,14 @@ class Pdfs
         }
         $pdf->texto(430, $y - 24, 'Total: ' . self::bs($venta->total), 12);
         $pdf->texto(50, $y - 24, 'Gracias por su compra.');
+        $venta->loadMissing('pedido');
+        if ($venta->pedido) {
+            $pdf->texto(430, $y - 42, 'Adelanto (pedido #' . $venta->pedido->id . '): -' . self::bs($venta->pedido->adelanto));
+            $pdf->texto(430, $y - 58, 'Saldo cobrado: ' . self::bs(max(0, $venta->total - $venta->pedido->adelanto)), 12);
+        }
+        if ($venta->anulada) {
+            $pdf->texto(50, $y - 44, 'VENTA ANULADA el ' . $venta->anulada_at->format('d/m/Y H:i'), 12);
+        }
 
         return $pdf->salida();
     }
@@ -86,7 +98,7 @@ class Pdfs
             $items = $v->detalles->map(fn ($d) => $d->cantidad . 'x ' . ($d->producto->nombre ?? ''))->implode(', ');
             $linea = $v->id . ' | ' . ($v->cliente->nombre ?? '') . ' | ' . $v->fecha->format('Y-m-d') . ' | ' . $items;
             $pdf->texto(50, $y, mb_substr($linea, 0, 100), 8);
-            $pdf->texto(470, $y, self::bs($v->total), 8);
+            $pdf->texto(470, $y, $v->anulada ? 'ANULADA' : self::bs($v->total), 8);
             $y -= 15;
         }
 

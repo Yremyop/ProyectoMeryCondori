@@ -7,26 +7,26 @@
 <title>@yield('titulo', 'Bordados Teo') · Bordados T&amp;O</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=7">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=23">
 </head>
-<body>
+<body class="@yield('body-class')">
 @php
     $user = auth()->user();
-    $esAdmin = $user->esAdmin();
     $activo = trim($__env->yieldContent('nav'));
-    $navPrincipal = [
+    // Cada entrada del menú aparece solo si el rol tiene el permiso "<módulo>.ver" (config/permisos.php).
+    $navPrincipal = collect([
         ['dashboard',  'Dashboard',  route('dashboard'),        'dashboard',  false],
         ['clientes',   'Clientes',   route('clientes.index'),   'clientes',   false],
         ['catalogo',   'Catálogo',   route('productos.index'),  'catalogo',   false],
         ['inventario', 'Inventario', route('inventario.index'), 'inventario', $alertas['stock_bajo'] > 0],
         ['ventas',     'Ventas',     route('ventas.index'),     'ventas',     false],
         ['pedidos',    'Pedidos',    route('pedidos.index'),    'pedidos',    $alertas['por_vencer'] > 0],
-    ];
-    $navAdmin = [
+    ])->filter(fn ($item) => Gate::allows($item[3] . '.ver'))->all();
+    $navAdmin = collect([
         ['reportes',  'Reportes',  route('reportes.index'),  'reportes'],
         ['usuarios',  'Usuarios',  route('usuarios.index'),  'usuarios'],
-    ];
+    ])->filter(fn ($item) => Gate::allows($item[3] . '.ver'))->all();
 @endphp
 <div class="shell">
 
@@ -35,6 +35,13 @@
       {{ icono('hilo', 22) }}
       <span class="rail-label">Bordados T&amp;O</span>
     </a>
+
+    <div class="rail-user">
+      <div class="rail-user-avatar">{{ iniciales($user->nombre) }}</div>
+      <strong class="rail-user-name">{{ $user->nombre }}</strong>
+      <span class="rail-user-email">{{ $user->usuario }}</span>
+      <span class="rail-user-role">{{ $user->rol }}</span>
+    </div>
 
     <nav class="rail-nav">
       @foreach ($navPrincipal as [$ic, $texto, $href, $clave, $conAviso])
@@ -45,7 +52,7 @@
       </a>
       @endforeach
 
-      @if ($esAdmin)
+      @if ($navAdmin)
       <div class="rail-sep"></div>
       @foreach ($navAdmin as [$ic, $texto, $href, $clave])
       <a class="rail-item{{ $activo === $clave ? ' is-active' : '' }}" href="{{ $href }}" title="{{ $texto }}">
@@ -69,27 +76,64 @@
 
   <div class="main">
     <header class="appbar no-print">
-      <button class="appbar-burger" type="button" aria-label="Abrir menú" aria-expanded="false">{{ icono('menu', 18) }}</button>
+      <button class="appbar-burger" type="button" aria-label="Contraer o expandir menú" aria-expanded="true" aria-controls="rail">{{ icono('menu', 18) }}</button>
 
       <div class="appbar-title"><h1>@yield('titulo', 'Bordados Teo')</h1></div>
 
-      {{-- Clientes y Reportes ya tienen su propio buscador/filtro. --}}
-      @unless (in_array($activo, ['clientes', 'reportes'], true))
-      <form class="appbar-search" method="GET" action="{{ route('buscar') }}" role="search">
+      @if ($activo === 'clientes')
+      @yield('buscador-encabezado')
+      @elseif ($activo !== 'reportes')
+      <form class="appbar-search" method="GET" action="{{ route('buscar') }}" role="search"
+            data-live-search-form data-live-target="busqueda" data-global-search
+            data-suggestions-url="{{ route('buscar.sugerencias') }}">
         {{ icono('buscar', 15) }}
         <input type="search" name="q" placeholder="Buscar cliente, producto o pedido…"
-               value="{{ request('q') }}" aria-label="Buscar en el sistema">
+               value="{{ request('q') }}" aria-label="Buscar en el sistema"
+               data-global-search-input aria-controls="appbar-search-suggestions"
+               aria-autocomplete="list" aria-expanded="false">
         <kbd>Ctrl K</kbd>
+        <div class="appbar-search-suggestions" id="appbar-search-suggestions"
+             data-global-search-results role="listbox" aria-live="polite" hidden></div>
       </form>
-      @endunless
+      @endif
 
       <div class="appbar-actions">
-        @if ($alertas['total'] > 0)
-          <a class="chip chip-alert" href="{{ route('dashboard') }}#atencion" title="Pendientes que requieren atención">
-            <span class="dot"></span>{{ $alertas['total'] }} {{ $alertas['total'] === 1 ? 'alerta' : 'alertas' }}
+        @if ($activo === 'clientes')
+          @can('clientes.registrar')
+          <button type="button" class="btn btn-primary btn-small" data-cliente-modal-open
+                  aria-haspopup="dialog" aria-controls="cliente-modal">Nuevo Cliente</button>
+          @endcan
+        @elseif (in_array($activo, ['catalogo', 'buscar'], true))
+          @if (Gate::allows('catalogo.registrar') && $activo === 'catalogo' && empty($editando))
+          <button type="button" class="btn btn-primary btn-small" data-product-modal-open
+                  aria-haspopup="dialog" aria-controls="producto-modal">Nuevo producto</button>
+          @elseif (Gate::allows('catalogo.registrar') && $activo === 'buscar')
+          <a class="btn btn-primary btn-small" href="{{ route('productos.index', ['nuevo' => 1]) }}">Nuevo producto</a>
+          @endif
+        @elseif ($activo === 'inventario')
+          @can('inventario.registrar')
+          <button type="button" class="btn btn-primary btn-small" data-inventario-ingreso-open
+                  aria-haspopup="dialog" aria-controls="inventario-ingreso-modal">Ingresar productos</button>
+          @endcan
+        @elseif ($activo === 'ventas')
+          @can('ventas.registrar')
+          <a class="btn btn-primary btn-small" href="{{ route('ventas.index', ['modal_venta' => 'directa']) }}">
+            {{ icono('ventas', 15) }}<span>Venta directa</span>
           </a>
+          <a class="btn btn-outline btn-small" href="{{ route('ventas.index', ['modal_venta' => 'pedido']) }}">
+            {{ icono('caja', 15) }}<span>Ventas por pedido</span>
+          </a>
+          @endcan
+        @elseif ($activo === 'pedidos')
+          @can('pedidos.registrar')
+          <a class="btn btn-primary btn-small" href="{{ route('pedidos.index', ['registrar' => 'definido']) }}">
+            {{ icono('caja', 15) }}<span>Pedido productos</span>
+          </a>
+          <a class="btn btn-outline btn-small" href="{{ route('pedidos.index', ['registrar' => 'personalizado']) }}">
+            {{ icono('ventas', 15) }}<span>Pedidos personalizados</span>
+          </a>
+          @endcan
         @endif
-        <a class="btn btn-primary btn-small" href="{{ route('ventas.index') }}">{{ icono('mas', 15) }}<span>Nueva venta</span></a>
         <div class="avatar" title="{{ $user->nombre }} · {{ $user->rol }}">{{ iniciales($user->nombre) }}</div>
       </div>
     </header>
@@ -102,12 +146,14 @@
       </div>
       @endif
 
-      @include('partials.mensajes')
+      @if (!in_array(request()->query('modal_venta'), ['directa', 'pedido'], true))
+      @include('partials.mensajes', ['erroresEnFormulario' => $activo === 'clientes' && empty($editando)])
+      @endif
 
       @yield('contenido')
     </main>
   </div>
 </div>
-<script src="{{ asset('js/app.js') }}?v=8" defer></script>
+<script src="{{ asset('js/app.js') }}?v=26" defer></script>
 </body>
 </html>

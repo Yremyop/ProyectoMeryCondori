@@ -1,7 +1,7 @@
 [
  {
   "codigo": "ECADR001",
-  "nombre": "Especialidad Conquistadores — Alfabetizacion",
+  "nombre": "Alfabetizacion",
   "categoria": "Esp. Conquistadores",
   "color": "ADRA",
   "precio": 2.0,
@@ -10,7 +10,7 @@
  },
  {
   "codigo": "ECADR002",
-  "nombre": "Especialidad Conquistadores — Alivio del Hambre",
+  "nombre": "Alivio del Hambre",
   "categoria": "Esp. Conquistadores",
   "color": "ADRA",
   "precio": 2.0,
@@ -19,7 +19,7 @@
  },
  {
   "codigo": "ECADR003",
-  "nombre": "Especialidad Conquistadores — Desarrollo Comunitario",
+  "nombre": "Desarrollo Comunitario",
   "categoria": "Esp. Conquistadores",
   "color": "ADRA",
   "precio": 2.0,
@@ -28,7 +28,7 @@
  },
  {
   "codigo": "ECADR004",
-  "nombre": "Especialidad Conquistadores — Evaluacion de la Comunidad",
+  "nombre": "Evaluacion de la Comunidad",
   "categoria": "Esp. Conquistadores",
   "color": "ADRA",
   "precio": 2.0,
@@ -37,7 +37,7 @@
  },
  {
   "codigo": "ECADR005",
-  "nombre": "Especialidad Conquistadores — Reasentamiento de Refugiados",
+  "nombre": "Reasentamiento de Refugiados",
   "categoria": "Esp. Conquistadores",
   "color": "ADRA",
   "precio": 2.0,
@@ -46,7 +46,7 @@
  },
  {
   "codigo": "ECADR006",
-  "nombre": "Especialidad Conquistadores — Resolucion de Conflictos",
+  "nombre": "Resolucion de Conflictos",
   "categoria": "Esp. Conquistadores",
   "color": "ADRA",
   "precio": 2.0,
@@ -55,7 +55,7 @@
  },
  {
   "codigo": "ECADR007",
-  "nombre": "Especialidad Conquistadores — Respuesta a Emergencias y Desastres",
+  "nombre": "Respuesta a Emergencias y Desastres",
   "categoria": "Esp. Conquistadores",
   "color": "ADRA",
   "precio": 2.0,
@@ -64,7 +64,7 @@
  },
  {
   "codigo": "ECADR008",
-  "nombre": "Especialidad Conquistadores — Respuesta a Emergencias y Desastres Avanzado",
+  "nombre": "Respuesta a Emergencias y Desastres Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "ADRA",
   "precio": 2.0,
@@ -73,7 +73,7 @@
  },
  {
   "codigo": "ECADR009",
-  "nombre": "Especialidad Conquistadores — Servicio Comunitario",
+  "nombre": "Servicio Comunitario",
   "categoria": "Esp. Conquistadores",
   "color": "ADRA",
   "precio": 2.0,
@@ -82,7 +82,7 @@
  },
  {
   "codigo": "ECAMA001",
-  "nombre": "Especialidad Conquistadores — Alimentos Congelados",
+  "nombre": "Alimentos Congelados",
   "categoria": "Esp. Conquistadores",
   "color": "Amarillo",
   "precio": 2.0,
@@ -91,7 +91,7 @@
  },
  {
   "codigo": "ECAMA002",
-  "nombre": "Especialidad Conquistadores — Arte Culinario",
+  "nombre": "Arte Culinario",
   "categoria": "Esp. Conquistadores",
   "color": "Amarillo",
   "precio": 2.0,
@@ -100,7 +100,7 @@
  },
  {
   "codigo": "ECAMA003",
-  "nombre": "Especialidad Conquistadores — Arte Culinario Avanzado",
+  "nombre": "Arte Culinario Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Amarillo",
   "precio": 2.0,
@@ -109,7 +109,7 @@
  },
  {
   "codigo": "ECAMA004",
-  "nombre": "Especialidad Conquistadores — Atencion y Aseo del Hogar",
+  "nombre": "Atencion y Aseo del Hogar",
   "categoria": "Esp. Conquistadores",
   "color": "Amarillo",
   "precio": 2.0,
@@ -118,7 +118,7 @@
  },
  {
   "codigo": "ECAMA005",
-  "nombre": "Especialidad Conquistadores — Comidas Tipicas",
+  "nombre": "Comidas Tipicas",
   "categoria": "Esp. Conquistadores",
   "color": "Amarillo",
   "precio": 2.0,
@@ -127,7 +127,7 @@
  },
  {
   "codigo": "ECAMA006",
-  "nombre": "Especialidad Conquistadores — Costura Basica",
+  "nombre": "Costura Basica",
   "categoria": "Esp. Conquistadores",
   "color": "Amarillo",
   "precio": 2.0,
@@ -136,7 +136,7 @@
  },
  {
   "codigo": "ECAMA007",
-  "nombre": "Especialidad Conquistadores — Cuidado de Bebes",
+  "nombre": "Cuidado de Bebes",
   "categoria": "Esp. Conquistadores",
   "color": "Amarillo",
   "precio": 2.0,
@@ -145,7 +145,7 @@
  },
  {
   "codigo": "ECAMA008",
-  "nombre": "Especialidad Conquistadores — Deshidratacion de Alimentos",
+  "nombre": "Deshidratacion de Alimentos",
   "categoria": "Esp. Conquistadores",
   "color": "Amarillo",
   "precio": 2.0,
@@ -154,7 +154,7 @@
  },
  {
   "codigo": "ECAMA009",
-  "nombre": "Especialidad Conquistadores — Maestria en Ecologia",
+  "nombre": "Maestria en Ecologia",
   "categoria": "Esp. Conquistadores",
   "color": "Amarillo",
   "precio": 2.0,
@@ -163,7 +163,7 @@
  },
  {
   "codigo": "ECAMA010",
-  "nombre": "Especialidad Conquistadores — Maestria en Habilidades Domesticas",
+  "nombre": "Maestria en Habilidades Domesticas",
   "categoria": "Esp. Conquistadores",
   "color": "Amarillo",
   "precio": 2.0,
@@ -172,7 +172,7 @@
  },
  {
   "codigo": "ECAMA011",
-  "nombre": "Especialidad Conquistadores — Maestria en Naturaleza Silvestre",
+  "nombre": "Maestria en Naturaleza Silvestre",
   "categoria": "Esp. Conquistadores",
   "color": "Amarillo",
   "precio": 2.0,
@@ -181,7 +181,7 @@
  },
  {
   "codigo": "ECAMA012",
-  "nombre": "Especialidad Conquistadores — Panificacion",
+  "nombre": "Panificacion",
   "categoria": "Esp. Conquistadores",
   "color": "Amarillo",
   "precio": 2.0,
@@ -190,7 +190,7 @@
  },
  {
   "codigo": "ECAMA013",
-  "nombre": "Especialidad Conquistadores — Presupuesto Familiar",
+  "nombre": "Presupuesto Familiar",
   "categoria": "Esp. Conquistadores",
   "color": "Amarillo",
   "precio": 2.0,
@@ -199,7 +199,7 @@
  },
  {
   "codigo": "ECAMA014",
-  "nombre": "Especialidad Conquistadores — Tecnicas de Conservacion",
+  "nombre": "Tecnicas de Conservacion",
   "categoria": "Esp. Conquistadores",
   "color": "Amarillo",
   "precio": 2.0,
@@ -208,7 +208,7 @@
  },
  {
   "codigo": "ECAMA015",
-  "nombre": "Especialidad Conquistadores — Tecnicas de Lavanderia",
+  "nombre": "Tecnicas de Lavanderia",
   "categoria": "Esp. Conquistadores",
   "color": "Amarillo",
   "precio": 2.0,
@@ -217,7 +217,7 @@
  },
  {
   "codigo": "ECAZU001",
-  "nombre": "Especialidad Conquistadores — Adoracion Cristiana",
+  "nombre": "Adoracion Cristiana",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -226,7 +226,7 @@
  },
  {
   "codigo": "ECAZU002",
-  "nombre": "Especialidad Conquistadores — Arqueologia Biblica",
+  "nombre": "Arqueologia Biblica",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -235,7 +235,7 @@
  },
  {
   "codigo": "ECAZU003",
-  "nombre": "Especialidad Conquistadores — Arte Cristiano de Predicar",
+  "nombre": "Arte Cristiano de Predicar",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -244,7 +244,7 @@
  },
  {
   "codigo": "ECAZU004",
-  "nombre": "Especialidad Conquistadores — Arte Cristiano de Predicar Avanzado",
+  "nombre": "Arte Cristiano de Predicar Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -253,7 +253,7 @@
  },
  {
   "codigo": "ECAZU005",
-  "nombre": "Especialidad Conquistadores — Arte de Narrar Historias Cristianas",
+  "nombre": "Arte de Narrar Historias Cristianas",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -262,7 +262,7 @@
  },
  {
   "codigo": "ECAZU006",
-  "nombre": "Especialidad Conquistadores — Arte en Titeres",
+  "nombre": "Arte en Titeres",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -271,7 +271,7 @@
  },
  {
   "codigo": "ECAZU007",
-  "nombre": "Especialidad Conquistadores — Arte en Titeres Avanzado",
+  "nombre": "Arte en Titeres Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -280,7 +280,7 @@
  },
  {
   "codigo": "ECAZU008",
-  "nombre": "Especialidad Conquistadores — Audio y Sonido",
+  "nombre": "Audio y Sonido",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -289,7 +289,7 @@
  },
  {
   "codigo": "ECAZU009",
-  "nombre": "Especialidad Conquistadores — Audio y Sonido Avanzado",
+  "nombre": "Audio y Sonido Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -298,7 +298,7 @@
  },
  {
   "codigo": "ECAZU010",
-  "nombre": "Especialidad Conquistadores — Aventurero para Cristo",
+  "nombre": "Aventurero para Cristo",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -307,7 +307,7 @@
  },
  {
   "codigo": "ECAZU011",
-  "nombre": "Especialidad Conquistadores — Aventurero para Cristo Avanzado",
+  "nombre": "Aventurero para Cristo Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -316,7 +316,7 @@
  },
  {
   "codigo": "ECAZU012",
-  "nombre": "Especialidad Conquistadores — Buena Conducta Escolar",
+  "nombre": "Buena Conducta Escolar",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -325,7 +325,7 @@
  },
  {
   "codigo": "ECAZU013",
-  "nombre": "Especialidad Conquistadores — Ceremonias",
+  "nombre": "Ceremonias",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -334,7 +334,7 @@
  },
  {
   "codigo": "ECAZU014",
-  "nombre": "Especialidad Conquistadores — Civismo Cristiano",
+  "nombre": "Civismo Cristiano",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -343,7 +343,7 @@
  },
  {
   "codigo": "ECAZU015",
-  "nombre": "Especialidad Conquistadores — Colportaje",
+  "nombre": "Colportaje",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -352,7 +352,7 @@
  },
  {
   "codigo": "ECAZU016",
-  "nombre": "Especialidad Conquistadores — Creacionismo",
+  "nombre": "Creacionismo",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -361,7 +361,7 @@
  },
  {
   "codigo": "ECAZU017",
-  "nombre": "Especialidad Conquistadores — Desfile de Carros Alegoricos",
+  "nombre": "Desfile de Carros Alegoricos",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -370,7 +370,7 @@
  },
  {
   "codigo": "ECAZU018",
-  "nombre": "Especialidad Conquistadores — Dramatizacion Cristiana",
+  "nombre": "Dramatizacion Cristiana",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -379,7 +379,7 @@
  },
  {
   "codigo": "ECAZU019",
-  "nombre": "Especialidad Conquistadores — Escatologia",
+  "nombre": "Escatologia",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -388,7 +388,7 @@
  },
  {
   "codigo": "ECAZU020",
-  "nombre": "Especialidad Conquistadores — Espiritu de Profecia",
+  "nombre": "Espiritu de Profecia",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -397,7 +397,7 @@
  },
  {
   "codigo": "ECAZU021",
-  "nombre": "Especialidad Conquistadores — Estudio de Lenguas - Idiomas",
+  "nombre": "Estudio de Lenguas - Idiomas",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -406,7 +406,7 @@
  },
  {
   "codigo": "ECAZU022",
-  "nombre": "Especialidad Conquistadores — Etnologia Cristiana",
+  "nombre": "Etnologia Cristiana",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -415,7 +415,7 @@
  },
  {
   "codigo": "ECAZU023",
-  "nombre": "Especialidad Conquistadores — Evangelismo Personal",
+  "nombre": "Evangelismo Personal",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -424,7 +424,7 @@
  },
  {
   "codigo": "ECAZU024",
-  "nombre": "Especialidad Conquistadores — Evangelismo WEB",
+  "nombre": "Evangelismo WEB",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -433,7 +433,7 @@
  },
  {
   "codigo": "ECAZU025",
-  "nombre": "Especialidad Conquistadores — Historiador Eclesiastico",
+  "nombre": "Historiador Eclesiastico",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -442,7 +442,7 @@
  },
  {
   "codigo": "ECAZU026",
-  "nombre": "Especialidad Conquistadores — Intercesor",
+  "nombre": "Intercesor",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -451,7 +451,7 @@
  },
  {
   "codigo": "ECAZU027",
-  "nombre": "Especialidad Conquistadores — Investigador Biblico 1",
+  "nombre": "Investigador Biblico 1",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -460,7 +460,7 @@
  },
  {
   "codigo": "ECAZU028",
-  "nombre": "Especialidad Conquistadores — Lenguaje de Señas",
+  "nombre": "Lenguaje de Señas",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -469,7 +469,7 @@
  },
  {
   "codigo": "ECAZU029",
-  "nombre": "Especialidad Conquistadores — Liderazgo de Menores",
+  "nombre": "Liderazgo de Menores",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -478,7 +478,7 @@
  },
  {
   "codigo": "ECAZU030",
-  "nombre": "Especialidad Conquistadores — Maestria en ADRA",
+  "nombre": "Maestria en ADRA",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -487,7 +487,7 @@
  },
  {
   "codigo": "ECAZU031",
-  "nombre": "Especialidad Conquistadores — Maestria en Testificacion",
+  "nombre": "Maestria en Testificacion",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -496,7 +496,7 @@
  },
  {
   "codigo": "ECAZU032",
-  "nombre": "Especialidad Conquistadores — Marcado de Biblias",
+  "nombre": "Marcado de Biblias",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -505,7 +505,7 @@
  },
  {
   "codigo": "ECAZU033",
-  "nombre": "Especialidad Conquistadores — Marcado de Biblias Avanzado",
+  "nombre": "Marcado de Biblias Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -514,7 +514,7 @@
  },
  {
   "codigo": "ECAZU034",
-  "nombre": "Especialidad Conquistadores — Mayordomia",
+  "nombre": "Mayordomia",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -523,7 +523,7 @@
  },
  {
   "codigo": "ECAZU035",
-  "nombre": "Especialidad Conquistadores — Modales Cristianos",
+  "nombre": "Modales Cristianos",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -532,7 +532,7 @@
  },
  {
   "codigo": "ECAZU036",
-  "nombre": "Especialidad Conquistadores — Pacificador",
+  "nombre": "Pacificador",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -541,7 +541,7 @@
  },
  {
   "codigo": "ECAZU037",
-  "nombre": "Especialidad Conquistadores — Pacificador Avanzado",
+  "nombre": "Pacificador Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -550,7 +550,7 @@
  },
  {
   "codigo": "ECAZU038",
-  "nombre": "Especialidad Conquistadores — Patriotismo",
+  "nombre": "Patriotismo",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -559,7 +559,7 @@
  },
  {
   "codigo": "ECAZU039",
-  "nombre": "Especialidad Conquistadores — Pioneros Adventistas",
+  "nombre": "Pioneros Adventistas",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -568,7 +568,7 @@
  },
  {
   "codigo": "ECAZU040",
-  "nombre": "Especialidad Conquistadores — Predicador Evangelista",
+  "nombre": "Predicador Evangelista",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -577,7 +577,7 @@
  },
  {
   "codigo": "ECAZU041",
-  "nombre": "Especialidad Conquistadores — Predicador Evangelista Avanzado",
+  "nombre": "Predicador Evangelista Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -586,7 +586,7 @@
  },
  {
   "codigo": "ECAZU042",
-  "nombre": "Especialidad Conquistadores — Santuario",
+  "nombre": "Santuario",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -595,7 +595,7 @@
  },
  {
   "codigo": "ECAZU043",
-  "nombre": "Especialidad Conquistadores — Temperancia",
+  "nombre": "Temperancia",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -604,7 +604,7 @@
  },
  {
   "codigo": "ECAZU044",
-  "nombre": "Especialidad Conquistadores — Testificacion de Menores",
+  "nombre": "Testificacion de Menores",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -613,7 +613,7 @@
  },
  {
   "codigo": "ECAZU045",
-  "nombre": "Especialidad Conquistadores — Vida Familiar",
+  "nombre": "Vida Familiar",
   "categoria": "Esp. Conquistadores",
   "color": "Azul",
   "precio": 2.0,
@@ -622,7 +622,7 @@
  },
  {
   "codigo": "ECBLA001",
-  "nombre": "Especialidad Conquistadores — Acuarios",
+  "nombre": "Acuarios",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -631,7 +631,7 @@
  },
  {
   "codigo": "ECBLA002",
-  "nombre": "Especialidad Conquistadores — Algas",
+  "nombre": "Algas",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -640,7 +640,7 @@
  },
  {
   "codigo": "ECBLA003",
-  "nombre": "Especialidad Conquistadores — Anfibios",
+  "nombre": "Anfibios",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -649,7 +649,7 @@
  },
  {
   "codigo": "ECBLA004",
-  "nombre": "Especialidad Conquistadores — Anfibios Avanzado",
+  "nombre": "Anfibios Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -658,7 +658,7 @@
  },
  {
   "codigo": "ECBLA005",
-  "nombre": "Especialidad Conquistadores — Animales en Peligro de Extinción",
+  "nombre": "Animales en Peligro de Extinción",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -667,7 +667,7 @@
  },
  {
   "codigo": "ECBLA006",
-  "nombre": "Especialidad Conquistadores — Animales Nocivos",
+  "nombre": "Animales Nocivos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -676,7 +676,7 @@
  },
  {
   "codigo": "ECBLA007",
-  "nombre": "Especialidad Conquistadores — Animales Nocturnos",
+  "nombre": "Animales Nocturnos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -685,7 +685,7 @@
  },
  {
   "codigo": "ECBLA008",
-  "nombre": "Especialidad Conquistadores — Animales Venenosos",
+  "nombre": "Animales Venenosos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -694,7 +694,7 @@
  },
  {
   "codigo": "ECBLA009",
-  "nombre": "Especialidad Conquistadores — Arañas",
+  "nombre": "Arañas",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -703,7 +703,7 @@
  },
  {
   "codigo": "ECBLA010",
-  "nombre": "Especialidad Conquistadores — Arboles",
+  "nombre": "Arboles",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -712,7 +712,7 @@
  },
  {
   "codigo": "ECBLA011",
-  "nombre": "Especialidad Conquistadores — Arboles Avanzado",
+  "nombre": "Arboles Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -721,7 +721,7 @@
  },
  {
   "codigo": "ECBLA012",
-  "nombre": "Especialidad Conquistadores — Arbustos",
+  "nombre": "Arbustos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -730,7 +730,7 @@
  },
  {
   "codigo": "ECBLA013",
-  "nombre": "Especialidad Conquistadores — Arbustos Avanzado",
+  "nombre": "Arbustos Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -739,7 +739,7 @@
  },
  {
   "codigo": "ECBLA014",
-  "nombre": "Especialidad Conquistadores — Arenas",
+  "nombre": "Arenas",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -748,7 +748,7 @@
  },
  {
   "codigo": "ECBLA015",
-  "nombre": "Especialidad Conquistadores — Astronomia",
+  "nombre": "Astronomia",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -757,7 +757,7 @@
  },
  {
   "codigo": "ECBLA016",
-  "nombre": "Especialidad Conquistadores — Astronomia Avanzado",
+  "nombre": "Astronomia Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -766,7 +766,7 @@
  },
  {
   "codigo": "ECBLA017",
-  "nombre": "Especialidad Conquistadores — Aves",
+  "nombre": "Aves",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -775,7 +775,7 @@
  },
  {
   "codigo": "ECBLA018",
-  "nombre": "Especialidad Conquistadores — Aves Avanzado",
+  "nombre": "Aves Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -784,7 +784,7 @@
  },
  {
   "codigo": "ECBLA019",
-  "nombre": "Especialidad Conquistadores — Aves Domesticas",
+  "nombre": "Aves Domesticas",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -793,7 +793,7 @@
  },
  {
   "codigo": "ECBLA020",
-  "nombre": "Especialidad Conquistadores — Aves Mascotas",
+  "nombre": "Aves Mascotas",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -802,7 +802,7 @@
  },
  {
   "codigo": "ECBLA021",
-  "nombre": "Especialidad Conquistadores — Bacterias",
+  "nombre": "Bacterias",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -811,7 +811,7 @@
  },
  {
   "codigo": "ECBLA022",
-  "nombre": "Especialidad Conquistadores — Briofitas",
+  "nombre": "Briofitas",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -820,7 +820,7 @@
  },
  {
   "codigo": "ECBLA023",
-  "nombre": "Especialidad Conquistadores — Cactus",
+  "nombre": "Cactus",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -829,7 +829,7 @@
  },
  {
   "codigo": "ECBLA024",
-  "nombre": "Especialidad Conquistadores — Cactus Avanzado",
+  "nombre": "Cactus Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -838,7 +838,7 @@
  },
  {
   "codigo": "ECBLA025",
-  "nombre": "Especialidad Conquistadores — Camellos",
+  "nombre": "Camellos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -847,7 +847,7 @@
  },
  {
   "codigo": "ECBLA026",
-  "nombre": "Especialidad Conquistadores — Cataratas",
+  "nombre": "Cataratas",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -856,7 +856,7 @@
  },
  {
   "codigo": "ECBLA027",
-  "nombre": "Especialidad Conquistadores — Cetaceos",
+  "nombre": "Cetaceos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -865,7 +865,7 @@
  },
  {
   "codigo": "ECBLA028",
-  "nombre": "Especialidad Conquistadores — Citologia",
+  "nombre": "Citologia",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -874,7 +874,7 @@
  },
  {
   "codigo": "ECBLA029",
-  "nombre": "Especialidad Conquistadores — Climatologia",
+  "nombre": "Climatologia",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -883,7 +883,7 @@
  },
  {
   "codigo": "ECBLA030",
-  "nombre": "Especialidad Conquistadores — Climatologia Avanzado",
+  "nombre": "Climatologia Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -892,7 +892,7 @@
  },
  {
   "codigo": "ECBLA031",
-  "nombre": "Especialidad Conquistadores — Conservacion Ambiental",
+  "nombre": "Conservacion Ambiental",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -901,7 +901,7 @@
  },
  {
   "codigo": "ECBLA032",
-  "nombre": "Especialidad Conquistadores — Crustaceos",
+  "nombre": "Crustaceos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -910,7 +910,7 @@
  },
  {
   "codigo": "ECBLA033",
-  "nombre": "Especialidad Conquistadores — Dinosaurios",
+  "nombre": "Dinosaurios",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -919,7 +919,7 @@
  },
  {
   "codigo": "ECBLA034",
-  "nombre": "Especialidad Conquistadores — Ecologia",
+  "nombre": "Ecologia",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -928,7 +928,7 @@
  },
  {
   "codigo": "ECBLA035",
-  "nombre": "Especialidad Conquistadores — Ecologia Avanzado",
+  "nombre": "Ecologia Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -937,7 +937,7 @@
  },
  {
   "codigo": "ECBLA036",
-  "nombre": "Especialidad Conquistadores — Energia Renovable",
+  "nombre": "Energia Renovable",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -946,7 +946,7 @@
  },
  {
   "codigo": "ECBLA037",
-  "nombre": "Especialidad Conquistadores — Equinodermos",
+  "nombre": "Equinodermos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -955,7 +955,7 @@
  },
  {
   "codigo": "ECBLA038",
-  "nombre": "Especialidad Conquistadores — Eucaliptos",
+  "nombre": "Eucaliptos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -964,7 +964,7 @@
  },
  {
   "codigo": "ECBLA039",
-  "nombre": "Especialidad Conquistadores — Fauna Marina",
+  "nombre": "Fauna Marina",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -973,7 +973,7 @@
  },
  {
   "codigo": "ECBLA040",
-  "nombre": "Especialidad Conquistadores — Felinos",
+  "nombre": "Felinos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -982,7 +982,7 @@
  },
  {
   "codigo": "ECBLA041",
-  "nombre": "Especialidad Conquistadores — Felinos Avanzado",
+  "nombre": "Felinos Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -991,7 +991,7 @@
  },
  {
   "codigo": "ECBLA042",
-  "nombre": "Especialidad Conquistadores — Fisiologia Vegetal",
+  "nombre": "Fisiologia Vegetal",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1000,7 +1000,7 @@
  },
  {
   "codigo": "ECBLA043",
-  "nombre": "Especialidad Conquistadores — Flores",
+  "nombre": "Flores",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1009,7 +1009,7 @@
  },
  {
   "codigo": "ECBLA044",
-  "nombre": "Especialidad Conquistadores — Fosiles",
+  "nombre": "Fosiles",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1018,7 +1018,7 @@
  },
  {
   "codigo": "ECBLA045",
-  "nombre": "Especialidad Conquistadores — Geologia",
+  "nombre": "Geologia",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1027,7 +1027,7 @@
  },
  {
   "codigo": "ECBLA046",
-  "nombre": "Especialidad Conquistadores — Gramineas",
+  "nombre": "Gramineas",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1036,7 +1036,7 @@
  },
  {
   "codigo": "ECBLA047",
-  "nombre": "Especialidad Conquistadores — Gusanos",
+  "nombre": "Gusanos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1045,7 +1045,7 @@
  },
  {
   "codigo": "ECBLA048",
-  "nombre": "Especialidad Conquistadores — Helechos",
+  "nombre": "Helechos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1054,7 +1054,7 @@
  },
  {
   "codigo": "ECBLA049",
-  "nombre": "Especialidad Conquistadores — Hongos",
+  "nombre": "Hongos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1063,7 +1063,7 @@
  },
  {
   "codigo": "ECBLA050",
-  "nombre": "Especialidad Conquistadores — Hormigas",
+  "nombre": "Hormigas",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1072,7 +1072,7 @@
  },
  {
   "codigo": "ECBLA051",
-  "nombre": "Especialidad Conquistadores — Insectos",
+  "nombre": "Insectos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1081,7 +1081,7 @@
  },
  {
   "codigo": "ECBLA052",
-  "nombre": "Especialidad Conquistadores — Libelulas - Odonata",
+  "nombre": "Libelulas - Odonata",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1090,7 +1090,7 @@
  },
  {
   "codigo": "ECBLA053",
-  "nombre": "Especialidad Conquistadores — Liquenes",
+  "nombre": "Liquenes",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1099,7 +1099,7 @@
  },
  {
   "codigo": "ECBLA054",
-  "nombre": "Especialidad Conquistadores — Loros. Papagayos y Periquitos",
+  "nombre": "Loros. Papagayos y Periquitos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1108,7 +1108,7 @@
  },
  {
   "codigo": "ECBLA055",
-  "nombre": "Especialidad Conquistadores — Maestria en Botanica",
+  "nombre": "Maestria en Botanica",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1117,7 +1117,7 @@
  },
  {
   "codigo": "ECBLA056",
-  "nombre": "Especialidad Conquistadores — Maestria en Zoologia",
+  "nombre": "Maestria en Zoologia",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1126,7 +1126,7 @@
  },
  {
   "codigo": "ECBLA057",
-  "nombre": "Especialidad Conquistadores — Mamiferos",
+  "nombre": "Mamiferos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1135,7 +1135,7 @@
  },
  {
   "codigo": "ECBLA058",
-  "nombre": "Especialidad Conquistadores — Mamiferos Avanzado",
+  "nombre": "Mamiferos Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1144,7 +1144,7 @@
  },
  {
   "codigo": "ECBLA059",
-  "nombre": "Especialidad Conquistadores — Mamiferos Marinos",
+  "nombre": "Mamiferos Marinos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1153,7 +1153,7 @@
  },
  {
   "codigo": "ECBLA060",
-  "nombre": "Especialidad Conquistadores — Mamiferos Pequeños como Mascotas",
+  "nombre": "Mamiferos Pequeños como Mascotas",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1162,7 +1162,7 @@
  },
  {
   "codigo": "ECBLA061",
-  "nombre": "Especialidad Conquistadores — Mariposas y Polillas",
+  "nombre": "Mariposas y Polillas",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1171,7 +1171,7 @@
  },
  {
   "codigo": "ECBLA062",
-  "nombre": "Especialidad Conquistadores — Marsupiales",
+  "nombre": "Marsupiales",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1180,7 +1180,7 @@
  },
  {
   "codigo": "ECBLA063",
-  "nombre": "Especialidad Conquistadores — Moluscos",
+  "nombre": "Moluscos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1189,7 +1189,7 @@
  },
  {
   "codigo": "ECBLA064",
-  "nombre": "Especialidad Conquistadores — Murcielagos",
+  "nombre": "Murcielagos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1198,7 +1198,7 @@
  },
  {
   "codigo": "ECBLA065",
-  "nombre": "Especialidad Conquistadores — Murcielagos Avanzado",
+  "nombre": "Murcielagos Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1207,7 +1207,7 @@
  },
  {
   "codigo": "ECBLA066",
-  "nombre": "Especialidad Conquistadores — Orquideas",
+  "nombre": "Orquideas",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1216,7 +1216,7 @@
  },
  {
   "codigo": "ECBLA067",
-  "nombre": "Especialidad Conquistadores — Palmeras",
+  "nombre": "Palmeras",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1225,7 +1225,7 @@
  },
  {
   "codigo": "ECBLA068",
-  "nombre": "Especialidad Conquistadores — Peces",
+  "nombre": "Peces",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1234,7 +1234,7 @@
  },
  {
   "codigo": "ECBLA069",
-  "nombre": "Especialidad Conquistadores — Perros",
+  "nombre": "Perros",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1243,7 +1243,7 @@
  },
  {
   "codigo": "ECBLA070",
-  "nombre": "Especialidad Conquistadores — Plantas Carnivoras",
+  "nombre": "Plantas Carnivoras",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1252,7 +1252,7 @@
  },
  {
   "codigo": "ECBLA071",
-  "nombre": "Especialidad Conquistadores — Plantas Silvestres Comestibles",
+  "nombre": "Plantas Silvestres Comestibles",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1261,7 +1261,7 @@
  },
  {
   "codigo": "ECBLA072",
-  "nombre": "Especialidad Conquistadores — Poriferos y Cnidarios",
+  "nombre": "Poriferos y Cnidarios",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1270,7 +1270,7 @@
  },
  {
   "codigo": "ECBLA073",
-  "nombre": "Especialidad Conquistadores — Preservacion de Recursos Hidricos",
+  "nombre": "Preservacion de Recursos Hidricos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1279,7 +1279,7 @@
  },
  {
   "codigo": "ECBLA074",
-  "nombre": "Especialidad Conquistadores — Protozoarios",
+  "nombre": "Protozoarios",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1288,7 +1288,7 @@
  },
  {
   "codigo": "ECBLA075",
-  "nombre": "Especialidad Conquistadores — Rastreo de Animales",
+  "nombre": "Rastreo de Animales",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1297,7 +1297,7 @@
  },
  {
   "codigo": "ECBLA076",
-  "nombre": "Especialidad Conquistadores — Rastreo de Animales Avanzado",
+  "nombre": "Rastreo de Animales Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1306,7 +1306,7 @@
  },
  {
   "codigo": "ECBLA077",
-  "nombre": "Especialidad Conquistadores — Reciclaje",
+  "nombre": "Reciclaje",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1315,7 +1315,7 @@
  },
  {
   "codigo": "ECBLA078",
-  "nombre": "Especialidad Conquistadores — Reptiles",
+  "nombre": "Reptiles",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1324,7 +1324,7 @@
  },
  {
   "codigo": "ECBLA079",
-  "nombre": "Especialidad Conquistadores — Reptiles Avanzado",
+  "nombre": "Reptiles Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1333,7 +1333,7 @@
  },
  {
   "codigo": "ECBLA080",
-  "nombre": "Especialidad Conquistadores — Rocas y Minerales",
+  "nombre": "Rocas y Minerales",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1342,7 +1342,7 @@
  },
  {
   "codigo": "ECBLA081",
-  "nombre": "Especialidad Conquistadores — Semillas",
+  "nombre": "Semillas",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1351,7 +1351,7 @@
  },
  {
   "codigo": "ECBLA082",
-  "nombre": "Especialidad Conquistadores — Semillas Avanzado",
+  "nombre": "Semillas Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1360,7 +1360,7 @@
  },
  {
   "codigo": "ECBLA083",
-  "nombre": "Especialidad Conquistadores — Suelos",
+  "nombre": "Suelos",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1369,7 +1369,7 @@
  },
  {
   "codigo": "ECBLA084",
-  "nombre": "Especialidad Conquistadores — Tiburones",
+  "nombre": "Tiburones",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1378,7 +1378,7 @@
  },
  {
   "codigo": "ECBLA085",
-  "nombre": "Especialidad Conquistadores — Virus",
+  "nombre": "Virus",
   "categoria": "Esp. Conquistadores",
   "color": "Blanco",
   "precio": 2.0,
@@ -1387,7 +1387,7 @@
  },
  {
   "codigo": "ECCAF001",
-  "nombre": "Especialidad Conquistadores — Agricultura",
+  "nombre": "Agricultura",
   "categoria": "Esp. Conquistadores",
   "color": "cafe",
   "precio": 2.0,
@@ -1396,7 +1396,7 @@
  },
  {
   "codigo": "ECCAF002",
-  "nombre": "Especialidad Conquistadores — Apicultura",
+  "nombre": "Apicultura",
   "categoria": "Esp. Conquistadores",
   "color": "cafe",
   "precio": 2.0,
@@ -1405,7 +1405,7 @@
  },
  {
   "codigo": "ECCAF003",
-  "nombre": "Especialidad Conquistadores — Avicultura",
+  "nombre": "Avicultura",
   "categoria": "Esp. Conquistadores",
   "color": "cafe",
   "precio": 2.0,
@@ -1414,7 +1414,7 @@
  },
  {
   "codigo": "ECCAF004",
-  "nombre": "Especialidad Conquistadores — Cria de Ovejas",
+  "nombre": "Cria de Ovejas",
   "categoria": "Esp. Conquistadores",
   "color": "cafe",
   "precio": 2.0,
@@ -1423,7 +1423,7 @@
  },
  {
   "codigo": "ECCAF005",
-  "nombre": "Especialidad Conquistadores — Floricultura",
+  "nombre": "Floricultura",
   "categoria": "Esp. Conquistadores",
   "color": "cafe",
   "precio": 2.0,
@@ -1432,7 +1432,7 @@
  },
  {
   "codigo": "ECCAF006",
-  "nombre": "Especialidad Conquistadores — Fruticultura",
+  "nombre": "Fruticultura",
   "categoria": "Esp. Conquistadores",
   "color": "cafe",
   "precio": 2.0,
@@ -1441,7 +1441,7 @@
  },
  {
   "codigo": "ECCAF007",
-  "nombre": "Especialidad Conquistadores — Ganaderia",
+  "nombre": "Ganaderia",
   "categoria": "Esp. Conquistadores",
   "color": "cafe",
   "precio": 2.0,
@@ -1450,7 +1450,7 @@
  },
  {
   "codigo": "ECCAF008",
-  "nombre": "Especialidad Conquistadores — Ganaderia Lechera",
+  "nombre": "Ganaderia Lechera",
   "categoria": "Esp. Conquistadores",
   "color": "cafe",
   "precio": 2.0,
@@ -1459,7 +1459,7 @@
  },
  {
   "codigo": "ECCAF009",
-  "nombre": "Especialidad Conquistadores — Jardineria y Horticultura",
+  "nombre": "Jardineria y Horticultura",
   "categoria": "Esp. Conquistadores",
   "color": "cafe",
   "precio": 2.0,
@@ -1468,7 +1468,7 @@
  },
  {
   "codigo": "ECCAF010",
-  "nombre": "Especialidad Conquistadores — Pesca",
+  "nombre": "Pesca",
   "categoria": "Esp. Conquistadores",
   "color": "cafe",
   "precio": 2.0,
@@ -1477,7 +1477,7 @@
  },
  {
   "codigo": "ECCEL001",
-  "nombre": "Especialidad Conquistadores — Aeromodelismo",
+  "nombre": "Aeromodelismo",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1486,7 +1486,7 @@
  },
  {
   "codigo": "ECCEL002",
-  "nombre": "Especialidad Conquistadores — Album de Recortes",
+  "nombre": "Album de Recortes",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1495,7 +1495,7 @@
  },
  {
   "codigo": "ECCEL003",
-  "nombre": "Especialidad Conquistadores — Album de Recortes Avanzado",
+  "nombre": "Album de Recortes Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1504,7 +1504,7 @@
  },
  {
   "codigo": "ECCEL004",
-  "nombre": "Especialidad Conquistadores — Alfareria",
+  "nombre": "Alfareria",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1513,7 +1513,7 @@
  },
  {
   "codigo": "ECCEL005",
-  "nombre": "Especialidad Conquistadores — Arte con Hilo",
+  "nombre": "Arte con Hilo",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1522,7 +1522,7 @@
  },
  {
   "codigo": "ECCEL006",
-  "nombre": "Especialidad Conquistadores — Arte de Hacer Esteras",
+  "nombre": "Arte de Hacer Esteras",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1531,7 +1531,7 @@
  },
  {
   "codigo": "ECCEL007",
-  "nombre": "Especialidad Conquistadores — Arte de Trenzar",
+  "nombre": "Arte de Trenzar",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1540,7 +1540,7 @@
  },
  {
   "codigo": "ECCEL008",
-  "nombre": "Especialidad Conquistadores — Arte de Trenzar Avanzado",
+  "nombre": "Arte de Trenzar Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1549,7 +1549,7 @@
  },
  {
   "codigo": "ECCEL009",
-  "nombre": "Especialidad Conquistadores — Arte en Telar",
+  "nombre": "Arte en Telar",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1558,7 +1558,7 @@
  },
  {
   "codigo": "ECCEL010",
-  "nombre": "Especialidad Conquistadores — Automodelismo",
+  "nombre": "Automodelismo",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1567,7 +1567,7 @@
  },
  {
   "codigo": "ECCEL011",
-  "nombre": "Especialidad Conquistadores — Batik - Camisetas DYE",
+  "nombre": "Batik - Camisetas DYE",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1576,7 +1576,7 @@
  },
  {
   "codigo": "ECCEL012",
-  "nombre": "Especialidad Conquistadores — Biscuit - Ceramica en Frio",
+  "nombre": "Biscuit - Ceramica en Frio",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1585,7 +1585,7 @@
  },
  {
   "codigo": "ECCEL013",
-  "nombre": "Especialidad Conquistadores — Bordado en Punto Cruz",
+  "nombre": "Bordado en Punto Cruz",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1594,7 +1594,7 @@
  },
  {
   "codigo": "ECCEL014",
-  "nombre": "Especialidad Conquistadores — Bordados",
+  "nombre": "Bordados",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1603,7 +1603,7 @@
  },
  {
   "codigo": "ECCEL015",
-  "nombre": "Especialidad Conquistadores — Carrera de Autitos de Madera",
+  "nombre": "Carrera de Autitos de Madera",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1612,7 +1612,7 @@
  },
  {
   "codigo": "ECCEL016",
-  "nombre": "Especialidad Conquistadores — Ceramica",
+  "nombre": "Ceramica",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1621,7 +1621,7 @@
  },
  {
   "codigo": "ECCEL017",
-  "nombre": "Especialidad Conquistadores — Cesteria",
+  "nombre": "Cesteria",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1630,7 +1630,7 @@
  },
  {
   "codigo": "ECCEL018",
-  "nombre": "Especialidad Conquistadores — Construcciones Nativas",
+  "nombre": "Construcciones Nativas",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1639,7 +1639,7 @@
  },
  {
   "codigo": "ECCEL019",
-  "nombre": "Especialidad Conquistadores — Croche",
+  "nombre": "Croche",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1648,7 +1648,7 @@
  },
  {
   "codigo": "ECCEL020",
-  "nombre": "Especialidad Conquistadores — Croche Avanzado",
+  "nombre": "Croche Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1657,7 +1657,7 @@
  },
  {
   "codigo": "ECCEL021",
-  "nombre": "Especialidad Conquistadores — Cultura Nativa",
+  "nombre": "Cultura Nativa",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1666,7 +1666,7 @@
  },
  {
   "codigo": "ECCEL022",
-  "nombre": "Especialidad Conquistadores — Cultura Nativa Avanzado",
+  "nombre": "Cultura Nativa Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1675,7 +1675,7 @@
  },
  {
   "codigo": "ECCEL023",
-  "nombre": "Especialidad Conquistadores — Decoracion",
+  "nombre": "Decoracion",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1684,7 +1684,7 @@
  },
  {
   "codigo": "ECCEL024",
-  "nombre": "Especialidad Conquistadores — Decoracion con Flores",
+  "nombre": "Decoracion con Flores",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1693,7 +1693,7 @@
  },
  {
   "codigo": "ECCEL025",
-  "nombre": "Especialidad Conquistadores — Decoracion de Tortas",
+  "nombre": "Decoracion de Tortas",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1702,7 +1702,7 @@
  },
  {
   "codigo": "ECCEL026",
-  "nombre": "Especialidad Conquistadores — Dibujo Vectorial",
+  "nombre": "Dibujo Vectorial",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1711,7 +1711,7 @@
  },
  {
   "codigo": "ECCEL027",
-  "nombre": "Especialidad Conquistadores — Dibujo y Pintura",
+  "nombre": "Dibujo y Pintura",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1720,7 +1720,7 @@
  },
  {
   "codigo": "ECCEL028",
-  "nombre": "Especialidad Conquistadores — Envoltorio",
+  "nombre": "Envoltorio",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1729,7 +1729,7 @@
  },
  {
   "codigo": "ECCEL029",
-  "nombre": "Especialidad Conquistadores — Escultura",
+  "nombre": "Escultura",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1738,7 +1738,7 @@
  },
  {
   "codigo": "ECCEL030",
-  "nombre": "Especialidad Conquistadores — EVA - Goma EVA",
+  "nombre": "EVA - Goma EVA",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1747,7 +1747,7 @@
  },
  {
   "codigo": "ECCEL031",
-  "nombre": "Especialidad Conquistadores — Fabricacion de Velas",
+  "nombre": "Fabricacion de Velas",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1756,7 +1756,7 @@
  },
  {
   "codigo": "ECCEL032",
-  "nombre": "Especialidad Conquistadores — Faros",
+  "nombre": "Faros",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1765,7 +1765,7 @@
  },
  {
   "codigo": "ECCEL033",
-  "nombre": "Especialidad Conquistadores — Filigrana",
+  "nombre": "Filigrana",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1774,7 +1774,7 @@
  },
  {
   "codigo": "ECCEL034",
-  "nombre": "Especialidad Conquistadores — Fotografia Digital",
+  "nombre": "Fotografia Digital",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1783,7 +1783,7 @@
  },
  {
   "codigo": "ECCEL035",
-  "nombre": "Especialidad Conquistadores — Fuxico",
+  "nombre": "Fuxico",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1792,7 +1792,7 @@
  },
  {
   "codigo": "ECCEL036",
-  "nombre": "Especialidad Conquistadores — Genealogia",
+  "nombre": "Genealogia",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1801,7 +1801,7 @@
  },
  {
   "codigo": "ECCEL037",
-  "nombre": "Especialidad Conquistadores — Globos Aerostaticos",
+  "nombre": "Globos Aerostaticos",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1810,7 +1810,7 @@
  },
  {
   "codigo": "ECCEL038",
-  "nombre": "Especialidad Conquistadores — Grabado en Vidrio",
+  "nombre": "Grabado en Vidrio",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1819,7 +1819,7 @@
  },
  {
   "codigo": "ECCEL039",
-  "nombre": "Especialidad Conquistadores — Guitarra",
+  "nombre": "Guitarra",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1828,7 +1828,7 @@
  },
  {
   "codigo": "ECCEL040",
-  "nombre": "Especialidad Conquistadores — Guitarra Avanzado",
+  "nombre": "Guitarra Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1837,7 +1837,7 @@
  },
  {
   "codigo": "ECCEL041",
-  "nombre": "Especialidad Conquistadores — Heredabilidad",
+  "nombre": "Heredabilidad",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1846,7 +1846,7 @@
  },
  {
   "codigo": "ECCEL042",
-  "nombre": "Especialidad Conquistadores — Herencia Cultural",
+  "nombre": "Herencia Cultural",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1855,7 +1855,7 @@
  },
  {
   "codigo": "ECCEL043",
-  "nombre": "Especialidad Conquistadores — Historietas Animadas",
+  "nombre": "Historietas Animadas",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1864,7 +1864,7 @@
  },
  {
   "codigo": "ECCEL044",
-  "nombre": "Especialidad Conquistadores — Letreros y Carteles",
+  "nombre": "Letreros y Carteles",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1873,7 +1873,7 @@
  },
  {
   "codigo": "ECCEL045",
-  "nombre": "Especialidad Conquistadores — Macrame",
+  "nombre": "Macrame",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1882,7 +1882,7 @@
  },
  {
   "codigo": "ECCEL046",
-  "nombre": "Especialidad Conquistadores — Maestria en Artes y Habilidades Manuales",
+  "nombre": "Maestria en Artes y Habilidades Manuales",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1891,7 +1891,7 @@
  },
  {
   "codigo": "ECCEL047",
-  "nombre": "Especialidad Conquistadores — Modelaje en Yeso",
+  "nombre": "Modelaje en Yeso",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1900,7 +1900,7 @@
  },
  {
   "codigo": "ECCEL048",
-  "nombre": "Especialidad Conquistadores — Modelaje y Fabricacion de Jabon",
+  "nombre": "Modelaje y Fabricacion de Jabon",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1909,7 +1909,7 @@
  },
  {
   "codigo": "ECCEL049",
-  "nombre": "Especialidad Conquistadores — Modelaje y Fabricacion de Jabon Avanzado",
+  "nombre": "Modelaje y Fabricacion de Jabon Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1918,7 +1918,7 @@
  },
  {
   "codigo": "ECCEL050",
-  "nombre": "Especialidad Conquistadores — Modelismo Naval",
+  "nombre": "Modelismo Naval",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1927,7 +1927,7 @@
  },
  {
   "codigo": "ECCEL051",
-  "nombre": "Especialidad Conquistadores — Musica Avanzado",
+  "nombre": "Musica Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1936,7 +1936,7 @@
  },
  {
   "codigo": "ECCEL052",
-  "nombre": "Especialidad Conquistadores — Musica - Basico",
+  "nombre": "Musica - Basico",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1945,7 +1945,7 @@
  },
  {
   "codigo": "ECCEL053",
-  "nombre": "Especialidad Conquistadores — Musica - Intermedio",
+  "nombre": "Musica - Intermedio",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1954,7 +1954,7 @@
  },
  {
   "codigo": "ECCEL054",
-  "nombre": "Especialidad Conquistadores — Origami",
+  "nombre": "Origami",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1963,7 +1963,7 @@
  },
  {
   "codigo": "ECCEL055",
-  "nombre": "Especialidad Conquistadores — Origami Avanzado",
+  "nombre": "Origami Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1972,7 +1972,7 @@
  },
  {
   "codigo": "ECCEL056",
-  "nombre": "Especialidad Conquistadores — Papel Mache",
+  "nombre": "Papel Mache",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1981,7 +1981,7 @@
  },
  {
   "codigo": "ECCEL057",
-  "nombre": "Especialidad Conquistadores — Papercraft",
+  "nombre": "Papercraft",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1990,7 +1990,7 @@
  },
  {
   "codigo": "ECCEL058",
-  "nombre": "Especialidad Conquistadores — Patchwork - Acolchado",
+  "nombre": "Patchwork - Acolchado",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -1999,7 +1999,7 @@
  },
  {
   "codigo": "ECCEL059",
-  "nombre": "Especialidad Conquistadores — Pintura en Tela",
+  "nombre": "Pintura en Tela",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -2008,7 +2008,7 @@
  },
  {
   "codigo": "ECCEL060",
-  "nombre": "Especialidad Conquistadores — Pintura en Vidrio",
+  "nombre": "Pintura en Vidrio",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -2017,7 +2017,7 @@
  },
  {
   "codigo": "ECCEL061",
-  "nombre": "Especialidad Conquistadores — Pirograbado",
+  "nombre": "Pirograbado",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -2026,7 +2026,7 @@
  },
  {
   "codigo": "ECCEL062",
-  "nombre": "Especialidad Conquistadores — Plastico Canvas",
+  "nombre": "Plastico Canvas",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -2035,7 +2035,7 @@
  },
  {
   "codigo": "ECCEL063",
-  "nombre": "Especialidad Conquistadores — Plastimodelismo",
+  "nombre": "Plastimodelismo",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -2044,7 +2044,7 @@
  },
  {
   "codigo": "ECCEL064",
-  "nombre": "Especialidad Conquistadores — Serigrafia",
+  "nombre": "Serigrafia",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -2053,7 +2053,7 @@
  },
  {
   "codigo": "ECCEL065",
-  "nombre": "Especialidad Conquistadores — Tallado en Madera",
+  "nombre": "Tallado en Madera",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -2062,7 +2062,7 @@
  },
  {
   "codigo": "ECCEL066",
-  "nombre": "Especialidad Conquistadores — Tejido",
+  "nombre": "Tejido",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -2071,7 +2071,7 @@
  },
  {
   "codigo": "ECCEL067",
-  "nombre": "Especialidad Conquistadores — Tejido Avanzado",
+  "nombre": "Tejido Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -2080,7 +2080,7 @@
  },
  {
   "codigo": "ECCEL068",
-  "nombre": "Especialidad Conquistadores — Trabajos en Cuero",
+  "nombre": "Trabajos en Cuero",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -2089,7 +2089,7 @@
  },
  {
   "codigo": "ECCEL069",
-  "nombre": "Especialidad Conquistadores — Trabajos en Madera",
+  "nombre": "Trabajos en Madera",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -2098,7 +2098,7 @@
  },
  {
   "codigo": "ECCEL070",
-  "nombre": "Especialidad Conquistadores — Trabajos en Metal",
+  "nombre": "Trabajos en Metal",
   "categoria": "Esp. Conquistadores",
   "color": "Celeste",
   "precio": 2.0,
@@ -2107,7 +2107,7 @@
  },
  {
   "codigo": "ECVIO001",
-  "nombre": "Especialidad Conquistadores — Alerta Roja",
+  "nombre": "Alerta Roja",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2116,7 +2116,7 @@
  },
  {
   "codigo": "ECVIO002",
-  "nombre": "Especialidad Conquistadores — Bioquimica",
+  "nombre": "Bioquimica",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2125,7 +2125,7 @@
  },
  {
   "codigo": "ECVIO003",
-  "nombre": "Especialidad Conquistadores — Bioquimica Avanzado",
+  "nombre": "Bioquimica Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2134,7 +2134,7 @@
  },
  {
   "codigo": "ECVIO004",
-  "nombre": "Especialidad Conquistadores — Bioseguridad",
+  "nombre": "Bioseguridad",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2143,7 +2143,7 @@
  },
  {
   "codigo": "ECVIO005",
-  "nombre": "Especialidad Conquistadores — Corazon y Circulacion",
+  "nombre": "Corazon y Circulacion",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2152,7 +2152,7 @@
  },
  {
   "codigo": "ECVIO006",
-  "nombre": "Especialidad Conquistadores — Digestion",
+  "nombre": "Digestion",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2161,7 +2161,7 @@
  },
  {
   "codigo": "ECVIO007",
-  "nombre": "Especialidad Conquistadores — Enfermeria - Basico",
+  "nombre": "Enfermeria - Basico",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2170,7 +2170,7 @@
  },
  {
   "codigo": "ECVIO008",
-  "nombre": "Especialidad Conquistadores — Fisica",
+  "nombre": "Fisica",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2179,7 +2179,7 @@
  },
  {
   "codigo": "ECVIO009",
-  "nombre": "Especialidad Conquistadores — Habilidad Matematica I",
+  "nombre": "Habilidad Matematica I",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2188,7 +2188,7 @@
  },
  {
   "codigo": "ECVIO010",
-  "nombre": "Especialidad Conquistadores — Habilidad Matematica II",
+  "nombre": "Habilidad Matematica II",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2197,7 +2197,7 @@
  },
  {
   "codigo": "ECVIO011",
-  "nombre": "Especialidad Conquistadores — Habilidad Matematica III",
+  "nombre": "Habilidad Matematica III",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2206,7 +2206,7 @@
  },
  {
   "codigo": "ECVIO012",
-  "nombre": "Especialidad Conquistadores — Habilidad Matematica IV",
+  "nombre": "Habilidad Matematica IV",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2215,7 +2215,7 @@
  },
  {
   "codigo": "ECVIO013",
-  "nombre": "Especialidad Conquistadores — Higiene Oral",
+  "nombre": "Higiene Oral",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2224,7 +2224,7 @@
  },
  {
   "codigo": "ECVIO014",
-  "nombre": "Especialidad Conquistadores — Higiene Oral Avanzado",
+  "nombre": "Higiene Oral Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2233,7 +2233,7 @@
  },
  {
   "codigo": "ECVIO015",
-  "nombre": "Especialidad Conquistadores — Huesos, Musculos y Articulaciones",
+  "nombre": "Huesos, Musculos y Articulaciones",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2242,7 +2242,7 @@
  },
  {
   "codigo": "ECVIO016",
-  "nombre": "Especialidad Conquistadores — Maestria en Salud",
+  "nombre": "Maestria en Salud",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2251,7 +2251,7 @@
  },
  {
   "codigo": "ECVIO017",
-  "nombre": "Especialidad Conquistadores — Metodologia de Estudio",
+  "nombre": "Metodologia de Estudio",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2260,7 +2260,7 @@
  },
  {
   "codigo": "ECVIO018",
-  "nombre": "Especialidad Conquistadores — Microscopio",
+  "nombre": "Microscopio",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2269,7 +2269,7 @@
  },
  {
   "codigo": "ECVIO019",
-  "nombre": "Especialidad Conquistadores — Nutricion",
+  "nombre": "Nutricion",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2278,7 +2278,7 @@
  },
  {
   "codigo": "ECVIO020",
-  "nombre": "Especialidad Conquistadores — Nutricion Avanzado",
+  "nombre": "Nutricion Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2287,7 +2287,7 @@
  },
  {
   "codigo": "ECVIO021",
-  "nombre": "Especialidad Conquistadores — Patrimonio Historico",
+  "nombre": "Patrimonio Historico",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2296,7 +2296,7 @@
  },
  {
   "codigo": "ECVIO022",
-  "nombre": "Especialidad Conquistadores — Prevencion de Enfermedades Tropicales",
+  "nombre": "Prevencion de Enfermedades Tropicales",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2305,7 +2305,7 @@
  },
  {
   "codigo": "ECVIO023",
-  "nombre": "Especialidad Conquistadores — Primeros Auxilios Avanzado",
+  "nombre": "Primeros Auxilios Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2314,7 +2314,7 @@
  },
  {
   "codigo": "ECVIO024",
-  "nombre": "Especialidad Conquistadores — Primeros Auxilios - Basico",
+  "nombre": "Primeros Auxilios - Basico",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2323,7 +2323,7 @@
  },
  {
   "codigo": "ECVIO025",
-  "nombre": "Especialidad Conquistadores — Primeros Auxilios - Intermedio",
+  "nombre": "Primeros Auxilios - Intermedio",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2332,7 +2332,7 @@
  },
  {
   "codigo": "ECVIO026",
-  "nombre": "Especialidad Conquistadores — Quimica",
+  "nombre": "Quimica",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2341,7 +2341,7 @@
  },
  {
   "codigo": "ECVIO027",
-  "nombre": "Especialidad Conquistadores — Rescate - Basico",
+  "nombre": "Rescate - Basico",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2350,7 +2350,7 @@
  },
  {
   "codigo": "ECVIO028",
-  "nombre": "Especialidad Conquistadores — Salud Mental",
+  "nombre": "Salud Mental",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2359,7 +2359,7 @@
  },
  {
   "codigo": "ECVIO029",
-  "nombre": "Especialidad Conquistadores — Salud y Curacion",
+  "nombre": "Salud y Curacion",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2368,7 +2368,7 @@
  },
  {
   "codigo": "ECVIO030",
-  "nombre": "Especialidad Conquistadores — Sangre y Defensas del Cuerpo",
+  "nombre": "Sangre y Defensas del Cuerpo",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2377,7 +2377,7 @@
  },
  {
   "codigo": "ECVIO031",
-  "nombre": "Especialidad Conquistadores — Sexualidad Humana",
+  "nombre": "Sexualidad Humana",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2386,7 +2386,7 @@
  },
  {
   "codigo": "ECVIO032",
-  "nombre": "Especialidad Conquistadores — Sistema Nervioso",
+  "nombre": "Sistema Nervioso",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2395,7 +2395,7 @@
  },
  {
   "codigo": "ECVIO033",
-  "nombre": "Especialidad Conquistadores — Sistema Respiratorio",
+  "nombre": "Sistema Respiratorio",
   "categoria": "Esp. Conquistadores",
   "color": "violeta",
   "precio": 2.0,
@@ -2404,7 +2404,7 @@
  },
  {
   "codigo": "ECROJ001",
-  "nombre": "Especialidad Conquistadores — Administracion",
+  "nombre": "Administracion",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2413,7 +2413,7 @@
  },
  {
   "codigo": "ECROJ002",
-  "nombre": "Especialidad Conquistadores — Albañileria",
+  "nombre": "Albañileria",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2422,7 +2422,7 @@
  },
  {
   "codigo": "ECROJ003",
-  "nombre": "Especialidad Conquistadores — Carpinteria",
+  "nombre": "Carpinteria",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2431,7 +2431,7 @@
  },
  {
   "codigo": "ECROJ004",
-  "nombre": "Especialidad Conquistadores — Codigo de Semaforo",
+  "nombre": "Codigo de Semaforo",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2440,7 +2440,7 @@
  },
  {
   "codigo": "ECROJ005",
-  "nombre": "Especialidad Conquistadores — Codigo Morse",
+  "nombre": "Codigo Morse",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2449,7 +2449,7 @@
  },
  {
   "codigo": "ECROJ006",
-  "nombre": "Especialidad Conquistadores — Computacion I - Basico",
+  "nombre": "Computacion I - Basico",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2458,7 +2458,7 @@
  },
  {
   "codigo": "ECROJ007",
-  "nombre": "Especialidad Conquistadores — Computacion II - Intermedio",
+  "nombre": "Computacion II - Intermedio",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2467,7 +2467,7 @@
  },
  {
   "codigo": "ECROJ008",
-  "nombre": "Especialidad Conquistadores — Computacion III - Regular",
+  "nombre": "Computacion III - Regular",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2476,7 +2476,7 @@
  },
  {
   "codigo": "ECROJ009",
-  "nombre": "Especialidad Conquistadores — Computacion IV Avanzado",
+  "nombre": "Computacion IV Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2485,7 +2485,7 @@
  },
  {
   "codigo": "ECROJ010",
-  "nombre": "Especialidad Conquistadores — Computacion V - Especializado",
+  "nombre": "Computacion V - Especializado",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2494,7 +2494,7 @@
  },
  {
   "codigo": "ECROJ011",
-  "nombre": "Especialidad Conquistadores — Contabilidad",
+  "nombre": "Contabilidad",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2503,7 +2503,7 @@
  },
  {
   "codigo": "ECROJ012",
-  "nombre": "Especialidad Conquistadores — Corte y Confeccion",
+  "nombre": "Corte y Confeccion",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2512,7 +2512,7 @@
  },
  {
   "codigo": "ECROJ013",
-  "nombre": "Especialidad Conquistadores — Dactilografia",
+  "nombre": "Dactilografia",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2521,7 +2521,7 @@
  },
  {
   "codigo": "ECROJ014",
-  "nombre": "Especialidad Conquistadores — Desarrollo de Software",
+  "nombre": "Desarrollo de Software",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2530,7 +2530,7 @@
  },
  {
   "codigo": "ECROJ015",
-  "nombre": "Especialidad Conquistadores — Diseño WEB Avanzado",
+  "nombre": "Diseño WEB Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2539,7 +2539,7 @@
  },
  {
   "codigo": "ECROJ016",
-  "nombre": "Especialidad Conquistadores — Diseño WEB - Basico",
+  "nombre": "Diseño WEB - Basico",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2548,7 +2548,7 @@
  },
  {
   "codigo": "ECROJ017",
-  "nombre": "Especialidad Conquistadores — Electricidad",
+  "nombre": "Electricidad",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2557,7 +2557,7 @@
  },
  {
   "codigo": "ECROJ018",
-  "nombre": "Especialidad Conquistadores — Electronica",
+  "nombre": "Electronica",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2566,7 +2566,7 @@
  },
  {
   "codigo": "ECROJ019",
-  "nombre": "Especialidad Conquistadores — Ensamblaje y Mantenimiento de Computadoras",
+  "nombre": "Ensamblaje y Mantenimiento de Computadoras",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2575,7 +2575,7 @@
  },
  {
   "codigo": "ECROJ020",
-  "nombre": "Especialidad Conquistadores — Enseñanza",
+  "nombre": "Enseñanza",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2584,7 +2584,7 @@
  },
  {
   "codigo": "ECROJ021",
-  "nombre": "Especialidad Conquistadores — Evangelismo",
+  "nombre": "Evangelismo",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2593,7 +2593,7 @@
  },
  {
   "codigo": "ECROJ022",
-  "nombre": "Especialidad Conquistadores — Fotografia",
+  "nombre": "Fotografia",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2602,7 +2602,7 @@
  },
  {
   "codigo": "ECROJ023",
-  "nombre": "Especialidad Conquistadores — Imprenta",
+  "nombre": "Imprenta",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2611,7 +2611,7 @@
  },
  {
   "codigo": "ECROJ024",
-  "nombre": "Especialidad Conquistadores — Informatica",
+  "nombre": "Informatica",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2620,7 +2620,7 @@
  },
  {
   "codigo": "ECROJ025",
-  "nombre": "Especialidad Conquistadores — Internet",
+  "nombre": "Internet",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2629,7 +2629,7 @@
  },
  {
   "codigo": "ECROJ026",
-  "nombre": "Especialidad Conquistadores — Internet Avanzado",
+  "nombre": "Internet Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2638,7 +2638,7 @@
  },
  {
   "codigo": "ECROJ027",
-  "nombre": "Especialidad Conquistadores — Maestria en Ciencia y Tecnologia",
+  "nombre": "Maestria en Ciencia y Tecnologia",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2647,7 +2647,7 @@
  },
  {
   "codigo": "ECROJ028",
-  "nombre": "Especialidad Conquistadores — Manejo y Mantenimiento de Impresoras",
+  "nombre": "Manejo y Mantenimiento de Impresoras",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2656,7 +2656,7 @@
  },
  {
   "codigo": "ECROJ029",
-  "nombre": "Especialidad Conquistadores — Mantenimiento de Bicicletas",
+  "nombre": "Mantenimiento de Bicicletas",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2665,7 +2665,7 @@
  },
  {
   "codigo": "ECROJ030",
-  "nombre": "Especialidad Conquistadores — Marketing",
+  "nombre": "Marketing",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2674,7 +2674,7 @@
  },
  {
   "codigo": "ECROJ031",
-  "nombre": "Especialidad Conquistadores — Mecanica Automotriz",
+  "nombre": "Mecanica Automotriz",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2683,7 +2683,7 @@
  },
  {
   "codigo": "ECROJ032",
-  "nombre": "Especialidad Conquistadores — Mecanica Automotriz Avanzado",
+  "nombre": "Mecanica Automotriz Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2692,7 +2692,7 @@
  },
  {
   "codigo": "ECROJ033",
-  "nombre": "Especialidad Conquistadores — Mecanica de Motores Pequeños",
+  "nombre": "Mecanica de Motores Pequeños",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2701,7 +2701,7 @@
  },
  {
   "codigo": "ECROJ034",
-  "nombre": "Especialidad Conquistadores — Nociones de Economia",
+  "nombre": "Nociones de Economia",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2710,7 +2710,7 @@
  },
  {
   "codigo": "ECROJ035",
-  "nombre": "Especialidad Conquistadores — Peluqueria",
+  "nombre": "Peluqueria",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2719,7 +2719,7 @@
  },
  {
   "codigo": "ECROJ036",
-  "nombre": "Especialidad Conquistadores — Periodismo",
+  "nombre": "Periodismo",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2728,7 +2728,7 @@
  },
  {
   "codigo": "ECROJ037",
-  "nombre": "Especialidad Conquistadores — Pintura de Paredes Interiores",
+  "nombre": "Pintura de Paredes Interiores",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2737,7 +2737,7 @@
  },
  {
   "codigo": "ECROJ038",
-  "nombre": "Especialidad Conquistadores — Produccion de Video",
+  "nombre": "Produccion de Video",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2746,7 +2746,7 @@
  },
  {
   "codigo": "ECROJ039",
-  "nombre": "Especialidad Conquistadores — Secretariado",
+  "nombre": "Secretariado",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2755,7 +2755,7 @@
  },
  {
   "codigo": "ECROJ040",
-  "nombre": "Especialidad Conquistadores — Soldadura",
+  "nombre": "Soldadura",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2764,7 +2764,7 @@
  },
  {
   "codigo": "ECROJ041",
-  "nombre": "Especialidad Conquistadores — Torno Mecanico",
+  "nombre": "Torno Mecanico",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2773,7 +2773,7 @@
  },
  {
   "codigo": "ECROJ042",
-  "nombre": "Especialidad Conquistadores — Ventas",
+  "nombre": "Ventas",
   "categoria": "Esp. Conquistadores",
   "color": "Rojo",
   "precio": 2.0,
@@ -2782,7 +2782,7 @@
  },
  {
   "codigo": "ECVER002",
-  "nombre": "Especialidad Conquistadores — Acrobacia y Equilibrio",
+  "nombre": "Acrobacia y Equilibrio",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2791,7 +2791,7 @@
  },
  {
   "codigo": "ECVER003",
-  "nombre": "Especialidad Conquistadores — Acrobacia y Equilibrio Avanzado",
+  "nombre": "Acrobacia y Equilibrio Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2800,7 +2800,7 @@
  },
  {
   "codigo": "ECVER004",
-  "nombre": "Especialidad Conquistadores — Arco y Flecha",
+  "nombre": "Arco y Flecha",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2809,7 +2809,7 @@
  },
  {
   "codigo": "ECVER005",
-  "nombre": "Especialidad Conquistadores — Arco y Flecha Avanzado",
+  "nombre": "Arco y Flecha Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2818,7 +2818,7 @@
  },
  {
   "codigo": "ECVER006",
-  "nombre": "Especialidad Conquistadores — Arte de Acampar",
+  "nombre": "Arte de Acampar",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2827,7 +2827,7 @@
  },
  {
   "codigo": "ECVER007",
-  "nombre": "Especialidad Conquistadores — Atletismo",
+  "nombre": "Atletismo",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2836,7 +2836,7 @@
  },
  {
   "codigo": "ECVER008",
-  "nombre": "Especialidad Conquistadores — Basquetbol",
+  "nombre": "Basquetbol",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2845,7 +2845,7 @@
  },
  {
   "codigo": "ECVER009",
-  "nombre": "Especialidad Conquistadores — Buceo",
+  "nombre": "Buceo",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2854,7 +2854,7 @@
  },
  {
   "codigo": "ECVER010",
-  "nombre": "Especialidad Conquistadores — Caminata",
+  "nombre": "Caminata",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2863,7 +2863,7 @@
  },
  {
   "codigo": "ECVER011",
-  "nombre": "Especialidad Conquistadores — Caminata Avanzado",
+  "nombre": "Caminata Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2872,7 +2872,7 @@
  },
  {
   "codigo": "ECVER012",
-  "nombre": "Especialidad Conquistadores — Caminata con Mochila",
+  "nombre": "Caminata con Mochila",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2881,7 +2881,7 @@
  },
  {
   "codigo": "ECVER013",
-  "nombre": "Especialidad Conquistadores — Caminata con Mochila Avanzado",
+  "nombre": "Caminata con Mochila Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2890,7 +2890,7 @@
  },
  {
   "codigo": "ECVER014",
-  "nombre": "Especialidad Conquistadores — Caminata en la Nieve",
+  "nombre": "Caminata en la Nieve",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2899,7 +2899,7 @@
  },
  {
   "codigo": "ECVER015",
-  "nombre": "Especialidad Conquistadores — Campamento en Bajas Temperaturas",
+  "nombre": "Campamento en Bajas Temperaturas",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2908,7 +2908,7 @@
  },
  {
   "codigo": "ECVER016",
-  "nombre": "Especialidad Conquistadores — Campamento I",
+  "nombre": "Campamento I",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2917,7 +2917,7 @@
  },
  {
   "codigo": "ECVER017",
-  "nombre": "Especialidad Conquistadores — Campamento II",
+  "nombre": "Campamento II",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2926,7 +2926,7 @@
  },
  {
   "codigo": "ECVER018",
-  "nombre": "Especialidad Conquistadores — Campamento III",
+  "nombre": "Campamento III",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2935,7 +2935,7 @@
  },
  {
   "codigo": "ECVER019",
-  "nombre": "Especialidad Conquistadores — Campamento IV",
+  "nombre": "Campamento IV",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2944,7 +2944,7 @@
  },
  {
   "codigo": "ECVER020",
-  "nombre": "Especialidad Conquistadores — Campamento Seguro",
+  "nombre": "Campamento Seguro",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2953,7 +2953,7 @@
  },
  {
   "codigo": "ECVER021",
-  "nombre": "Especialidad Conquistadores — Campamento Seguro Avanzado",
+  "nombre": "Campamento Seguro Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2962,7 +2962,7 @@
  },
  {
   "codigo": "ECVER022",
-  "nombre": "Especialidad Conquistadores — Canotaje",
+  "nombre": "Canotaje",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2971,7 +2971,7 @@
  },
  {
   "codigo": "ECVER023",
-  "nombre": "Especialidad Conquistadores — Carritos de Rueditas",
+  "nombre": "Carritos de Rueditas",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2980,7 +2980,7 @@
  },
  {
   "codigo": "ECVER024",
-  "nombre": "Especialidad Conquistadores — Ciclismo",
+  "nombre": "Ciclismo",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2989,7 +2989,7 @@
  },
  {
   "codigo": "ECVER025",
-  "nombre": "Especialidad Conquistadores — Ciclismo Avanzado",
+  "nombre": "Ciclismo Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -2998,7 +2998,7 @@
  },
  {
   "codigo": "ECVER026",
-  "nombre": "Especialidad Conquistadores — Coleccionista",
+  "nombre": "Coleccionista",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3007,7 +3007,7 @@
  },
  {
   "codigo": "ECVER027",
-  "nombre": "Especialidad Conquistadores — Cometas",
+  "nombre": "Cometas",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3016,7 +3016,7 @@
  },
  {
   "codigo": "ECVER028",
-  "nombre": "Especialidad Conquistadores — Construcciones Rusticas",
+  "nombre": "Construcciones Rusticas",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3025,7 +3025,7 @@
  },
  {
   "codigo": "ECVER029",
-  "nombre": "Especialidad Conquistadores — Educacion Fisica",
+  "nombre": "Educacion Fisica",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3034,7 +3034,7 @@
  },
  {
   "codigo": "ECVER030",
-  "nombre": "Especialidad Conquistadores — Equitacion",
+  "nombre": "Equitacion",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3043,7 +3043,7 @@
  },
  {
   "codigo": "ECVER031",
-  "nombre": "Especialidad Conquistadores — Escalada",
+  "nombre": "Escalada",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3052,7 +3052,7 @@
  },
  {
   "codigo": "ECVER032",
-  "nombre": "Especialidad Conquistadores — Evolucion en Orden Cerrado",
+  "nombre": "Evolucion en Orden Cerrado",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3061,7 +3061,7 @@
  },
  {
   "codigo": "ECVER033",
-  "nombre": "Especialidad Conquistadores — Filatelia",
+  "nombre": "Filatelia",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3070,7 +3070,7 @@
  },
  {
   "codigo": "ECVER034",
-  "nombre": "Especialidad Conquistadores — Fogatas y Cocina al Aire Libre",
+  "nombre": "Fogatas y Cocina al Aire Libre",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3079,7 +3079,7 @@
  },
  {
   "codigo": "ECVER035",
-  "nombre": "Especialidad Conquistadores — Futbol",
+  "nombre": "Futbol",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3088,7 +3088,7 @@
  },
  {
   "codigo": "ECVER036",
-  "nombre": "Especialidad Conquistadores — Futbol de Botones",
+  "nombre": "Futbol de Botones",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3097,7 +3097,7 @@
  },
  {
   "codigo": "ECVER037",
-  "nombre": "Especialidad Conquistadores — Futbol Sala - Futsal",
+  "nombre": "Futbol Sala - Futsal",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3106,7 +3106,7 @@
  },
  {
   "codigo": "ECVER038",
-  "nombre": "Especialidad Conquistadores — Geocaching",
+  "nombre": "Geocaching",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3115,7 +3115,7 @@
  },
  {
   "codigo": "ECVER039",
-  "nombre": "Especialidad Conquistadores — Geocaching Avanzado",
+  "nombre": "Geocaching Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3124,7 +3124,7 @@
  },
  {
   "codigo": "ECVER040",
-  "nombre": "Especialidad Conquistadores — Liderazgo al Aire Libre",
+  "nombre": "Liderazgo al Aire Libre",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3133,7 +3133,7 @@
  },
  {
   "codigo": "ECVER041",
-  "nombre": "Especialidad Conquistadores — Liderazgo en la Naturaleza",
+  "nombre": "Liderazgo en la Naturaleza",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3142,7 +3142,7 @@
  },
  {
   "codigo": "ECVER042",
-  "nombre": "Especialidad Conquistadores — Liderazgo en la Naturaleza Avanzado",
+  "nombre": "Liderazgo en la Naturaleza Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3151,7 +3151,7 @@
  },
  {
   "codigo": "ECVER043",
-  "nombre": "Especialidad Conquistadores — Maestria en Actividades Recreativas",
+  "nombre": "Maestria en Actividades Recreativas",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3160,7 +3160,7 @@
  },
  {
   "codigo": "ECVER044",
-  "nombre": "Especialidad Conquistadores — Natacion Avanzado",
+  "nombre": "Natacion Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3169,7 +3169,7 @@
  },
  {
   "codigo": "ECVER045",
-  "nombre": "Especialidad Conquistadores — Natacion - Intermedio I",
+  "nombre": "Natacion - Intermedio I",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3178,7 +3178,7 @@
  },
  {
   "codigo": "ECVER046",
-  "nombre": "Especialidad Conquistadores — Natacion - Intermedio II",
+  "nombre": "Natacion - Intermedio II",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3187,7 +3187,7 @@
  },
  {
   "codigo": "ECVER047",
-  "nombre": "Especialidad Conquistadores — Natacion - Principiante I",
+  "nombre": "Natacion - Principiante I",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3196,7 +3196,7 @@
  },
  {
   "codigo": "ECVER048",
-  "nombre": "Especialidad Conquistadores — Natacion - Principiante II",
+  "nombre": "Natacion - Principiante II",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3205,7 +3205,7 @@
  },
  {
   "codigo": "ECVER049",
-  "nombre": "Especialidad Conquistadores — Nudos y Amarras",
+  "nombre": "Nudos y Amarras",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3214,7 +3214,7 @@
  },
  {
   "codigo": "ECVER050",
-  "nombre": "Especialidad Conquistadores — Nudos y Amarras Avanzado",
+  "nombre": "Nudos y Amarras Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3223,7 +3223,7 @@
  },
  {
   "codigo": "ECVER051",
-  "nombre": "Especialidad Conquistadores — Numismatica",
+  "nombre": "Numismatica",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3232,7 +3232,7 @@
  },
  {
   "codigo": "ECVER052",
-  "nombre": "Especialidad Conquistadores — Numismatica Avanzado",
+  "nombre": "Numismatica Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3241,7 +3241,7 @@
  },
  {
   "codigo": "ECVER053",
-  "nombre": "Especialidad Conquistadores — Orden Cerrado",
+  "nombre": "Orden Cerrado",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3250,7 +3250,7 @@
  },
  {
   "codigo": "ECVER054",
-  "nombre": "Especialidad Conquistadores — Orden Cerrado Avanzado",
+  "nombre": "Orden Cerrado Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3259,7 +3259,7 @@
  },
  {
   "codigo": "ECVER055",
-  "nombre": "Especialidad Conquistadores — Orientacion",
+  "nombre": "Orientacion",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3268,7 +3268,7 @@
  },
  {
   "codigo": "ECVER056",
-  "nombre": "Especialidad Conquistadores — Orientacion con GPS",
+  "nombre": "Orientacion con GPS",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3277,7 +3277,7 @@
  },
  {
   "codigo": "ECVER057",
-  "nombre": "Especialidad Conquistadores — Patines",
+  "nombre": "Patines",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3286,7 +3286,7 @@
  },
  {
   "codigo": "ECVER058",
-  "nombre": "Especialidad Conquistadores — Pioneros o Pionerismo",
+  "nombre": "Pioneros o Pionerismo",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3295,7 +3295,7 @@
  },
  {
   "codigo": "ECVER059",
-  "nombre": "Especialidad Conquistadores — Rafting",
+  "nombre": "Rafting",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3304,7 +3304,7 @@
  },
  {
   "codigo": "ECVER060",
-  "nombre": "Especialidad Conquistadores — Rapel",
+  "nombre": "Rapel",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3313,7 +3313,7 @@
  },
  {
   "codigo": "ECVER061",
-  "nombre": "Especialidad Conquistadores — Rapel Avanzado",
+  "nombre": "Rapel Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3322,7 +3322,7 @@
  },
  {
   "codigo": "ECVER062",
-  "nombre": "Especialidad Conquistadores — Rescate Acuatico",
+  "nombre": "Rescate Acuatico",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3331,7 +3331,7 @@
  },
  {
   "codigo": "ECVER063",
-  "nombre": "Especialidad Conquistadores — Rescate Acuatico Avanzado",
+  "nombre": "Rescate Acuatico Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3340,7 +3340,7 @@
  },
  {
   "codigo": "ECVER064",
-  "nombre": "Especialidad Conquistadores — Seguridad Basica en el Agua",
+  "nombre": "Seguridad Basica en el Agua",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3349,7 +3349,7 @@
  },
  {
   "codigo": "ECVER065",
-  "nombre": "Especialidad Conquistadores — Tenis de Mesa",
+  "nombre": "Tenis de Mesa",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3358,7 +3358,7 @@
  },
  {
   "codigo": "ECVER066",
-  "nombre": "Especialidad Conquistadores — Trepar Arboles",
+  "nombre": "Trepar Arboles",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3367,7 +3367,7 @@
  },
  {
   "codigo": "ECVER067",
-  "nombre": "Especialidad Conquistadores — Trompo",
+  "nombre": "Trompo",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3376,7 +3376,7 @@
  },
  {
   "codigo": "ECVER068",
-  "nombre": "Especialidad Conquistadores — Viajes y Turismo",
+  "nombre": "Viajes y Turismo",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3385,7 +3385,7 @@
  },
  {
   "codigo": "ECVER069",
-  "nombre": "Especialidad Conquistadores — Viajes y Turismo Avanzado",
+  "nombre": "Viajes y Turismo Avanzado",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3394,7 +3394,7 @@
  },
  {
   "codigo": "ECVER070",
-  "nombre": "Especialidad Conquistadores — Vida Silvestre",
+  "nombre": "Vida Silvestre",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3403,7 +3403,7 @@
  },
  {
   "codigo": "ECVER071",
-  "nombre": "Especialidad Conquistadores — Voleibol",
+  "nombre": "Voleibol",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3412,7 +3412,7 @@
  },
  {
   "codigo": "ECVER072",
-  "nombre": "Especialidad Conquistadores — Windsurf",
+  "nombre": "Windsurf",
   "categoria": "Esp. Conquistadores",
   "color": "Verde",
   "precio": 2.0,
@@ -3421,7 +3421,7 @@
  },
  {
   "codigo": "EAAMA001",
-  "nombre": "Especialidad Aventureros — Arte Culinario",
+  "nombre": "Arte Culinario",
   "categoria": "Esp. Aventureros",
   "color": "Amarillo",
   "precio": 1.7,
@@ -3430,7 +3430,7 @@
  },
  {
   "codigo": "EAAMA002",
-  "nombre": "Especialidad Aventureros — Colaboracion en el Hogar",
+  "nombre": "Colaboracion en el Hogar",
   "categoria": "Esp. Aventureros",
   "color": "Amarillo",
   "precio": 1.7,
@@ -3439,7 +3439,7 @@
  },
  {
   "codigo": "EAAMA003",
-  "nombre": "Especialidad Aventureros — Cortesia",
+  "nombre": "Cortesia",
   "categoria": "Esp. Aventureros",
   "color": "Amarillo",
   "precio": 1.7,
@@ -3448,7 +3448,7 @@
  },
  {
   "codigo": "EAAMA004",
-  "nombre": "Especialidad Aventureros — Costura y Diversion",
+  "nombre": "Costura y Diversion",
   "categoria": "Esp. Aventureros",
   "color": "Amarillo",
   "precio": 1.7,
@@ -3457,7 +3457,7 @@
  },
  {
   "codigo": "EAAMA005",
-  "nombre": "Especialidad Aventureros — Enfermedades Contagiosas",
+  "nombre": "Enfermedades Contagiosas",
   "categoria": "Esp. Aventureros",
   "color": "Amarillo",
   "precio": 1.7,
@@ -3466,7 +3466,7 @@
  },
  {
   "codigo": "EAAMA006",
-  "nombre": "Especialidad Aventureros — Higiene",
+  "nombre": "Higiene",
   "categoria": "Esp. Aventureros",
   "color": "Amarillo",
   "precio": 1.7,
@@ -3475,7 +3475,7 @@
  },
  {
   "codigo": "EAAMA007",
-  "nombre": "Especialidad Aventureros — Jardineria",
+  "nombre": "Jardineria",
   "categoria": "Esp. Aventureros",
   "color": "Amarillo",
   "precio": 1.7,
@@ -3484,7 +3484,7 @@
  },
  {
   "codigo": "EAAMA008",
-  "nombre": "Especialidad Aventureros — Manualidades Hogareñas",
+  "nombre": "Manualidades Hogareñas",
   "categoria": "Esp. Aventureros",
   "color": "Amarillo",
   "precio": 1.7,
@@ -3493,7 +3493,7 @@
  },
  {
   "codigo": "EABLA001",
-  "nombre": "Especialidad Aventureros — Amigo de Jesús",
+  "nombre": "Amigo de Jesús",
   "categoria": "Esp. Aventureros",
   "color": "Blanco",
   "precio": 1.7,
@@ -3502,7 +3502,7 @@
  },
  {
   "codigo": "EABLA002",
-  "nombre": "Especialidad Aventureros — Biblia I",
+  "nombre": "Biblia I",
   "categoria": "Esp. Aventureros",
   "color": "Blanco",
   "precio": 1.7,
@@ -3511,7 +3511,7 @@
  },
  {
   "codigo": "EABLA003",
-  "nombre": "Especialidad Aventureros — Biblia II",
+  "nombre": "Biblia II",
   "categoria": "Esp. Aventureros",
   "color": "Blanco",
   "precio": 1.7,
@@ -3520,7 +3520,7 @@
  },
  {
   "codigo": "EABLA004",
-  "nombre": "Especialidad Aventureros — Mayordomo Sabio",
+  "nombre": "Mayordomo Sabio",
   "categoria": "Esp. Aventureros",
   "color": "Blanco",
   "precio": 1.7,
@@ -3529,7 +3529,7 @@
  },
  {
   "codigo": "EABLA005",
-  "nombre": "Especialidad Aventureros — Pioneros de la Iglesia I",
+  "nombre": "Pioneros de la Iglesia I",
   "categoria": "Esp. Aventureros",
   "color": "Blanco",
   "precio": 1.7,
@@ -3538,7 +3538,7 @@
  },
  {
   "codigo": "EABLA006",
-  "nombre": "Especialidad Aventureros — Pioneros de la Iglesia II",
+  "nombre": "Pioneros de la Iglesia II",
   "categoria": "Esp. Aventureros",
   "color": "Blanco",
   "precio": 1.7,
@@ -3547,7 +3547,7 @@
  },
  {
   "codigo": "EABLA007",
-  "nombre": "Especialidad Aventureros — Promesas Biblicas",
+  "nombre": "Promesas Biblicas",
   "categoria": "Esp. Aventureros",
   "color": "Blanco",
   "precio": 1.7,
@@ -3556,7 +3556,7 @@
  },
  {
   "codigo": "EABLA008",
-  "nombre": "Especialidad Aventureros — Regreso de Jesús",
+  "nombre": "Regreso de Jesús",
   "categoria": "Esp. Aventureros",
   "color": "Blanco",
   "precio": 1.7,
@@ -3565,7 +3565,7 @@
  },
  {
   "codigo": "EABLA009",
-  "nombre": "Especialidad Aventureros — Temperancia",
+  "nombre": "Temperancia",
   "categoria": "Esp. Aventureros",
   "color": "Blanco",
   "precio": 1.7,
@@ -3574,7 +3574,7 @@
  },
  {
   "codigo": "EACEL001",
-  "nombre": "Especialidad Aventureros — Artes - Trovador",
+  "nombre": "Artes - Trovador",
   "categoria": "Esp. Aventureros",
   "color": "Celeste",
   "precio": 1.7,
@@ -3583,7 +3583,7 @@
  },
  {
   "codigo": "EACEL002",
-  "nombre": "Especialidad Aventureros — Artista",
+  "nombre": "Artista",
   "categoria": "Esp. Aventureros",
   "color": "Celeste",
   "precio": 1.7,
@@ -3592,7 +3592,7 @@
  },
  {
   "codigo": "EACEL003",
-  "nombre": "Especialidad Aventureros — Cesteria",
+  "nombre": "Cesteria",
   "categoria": "Esp. Aventureros",
   "color": "Celeste",
   "precio": 1.7,
@@ -3601,7 +3601,7 @@
  },
  {
   "codigo": "EACEL004",
-  "nombre": "Especialidad Aventureros — Cometas",
+  "nombre": "Cometas",
   "categoria": "Esp. Aventureros",
   "color": "Celeste",
   "precio": 1.7,
@@ -3610,7 +3610,7 @@
  },
  {
   "codigo": "EACEL005",
-  "nombre": "Especialidad Aventureros — Critico de los Medios de Comunicacion",
+  "nombre": "Critico de los Medios de Comunicacion",
   "categoria": "Esp. Aventureros",
   "color": "Celeste",
   "precio": 1.7,
@@ -3619,7 +3619,7 @@
  },
  {
   "codigo": "EACEL006",
-  "nombre": "Especialidad Aventureros — Manualidades",
+  "nombre": "Manualidades",
   "categoria": "Esp. Aventureros",
   "color": "Celeste",
   "precio": 1.7,
@@ -3628,7 +3628,7 @@
  },
  {
   "codigo": "EACEL007",
-  "nombre": "Especialidad Aventureros — Musica",
+  "nombre": "Musica",
   "categoria": "Esp. Aventureros",
   "color": "Celeste",
   "precio": 1.7,
@@ -3637,7 +3637,7 @@
  },
  {
   "codigo": "EAROJ001",
-  "nombre": "Especialidad Aventureros — Acampante",
+  "nombre": "Acampante",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3646,7 +3646,7 @@
  },
  {
   "codigo": "EAROJ002",
-  "nombre": "Especialidad Aventureros — Amigo Gentil",
+  "nombre": "Amigo Gentil",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3655,7 +3655,7 @@
  },
  {
   "codigo": "EAROJ003",
-  "nombre": "Especialidad Aventureros — Aptitud Fisica",
+  "nombre": "Aptitud Fisica",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3664,7 +3664,7 @@
  },
  {
   "codigo": "EAROJ004",
-  "nombre": "Especialidad Aventureros — Astronomia",
+  "nombre": "Astronomia",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3673,7 +3673,7 @@
  },
  {
   "codigo": "EAROJ005",
-  "nombre": "Especialidad Aventureros — Caminata",
+  "nombre": "Caminata",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3682,7 +3682,7 @@
  },
  {
   "codigo": "EAROJ006",
-  "nombre": "Especialidad Aventureros — Carpinteria",
+  "nombre": "Carpinteria",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3691,7 +3691,7 @@
  },
  {
   "codigo": "EAROJ007",
-  "nombre": "Especialidad Aventureros — Ciclista",
+  "nombre": "Ciclista",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3700,7 +3700,7 @@
  },
  {
   "codigo": "EAROJ008",
-  "nombre": "Especialidad Aventureros — Coleccionista",
+  "nombre": "Coleccionista",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3709,7 +3709,7 @@
  },
  {
   "codigo": "EAROJ009",
-  "nombre": "Especialidad Aventureros — Computacion",
+  "nombre": "Computacion",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3718,7 +3718,7 @@
  },
  {
   "codigo": "EAROJ010",
-  "nombre": "Especialidad Aventureros — Cuidado de la Salud",
+  "nombre": "Cuidado de la Salud",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3727,7 +3727,7 @@
  },
  {
   "codigo": "EAROJ011",
-  "nombre": "Especialidad Aventureros — Excelencia en la Lectura",
+  "nombre": "Excelencia en la Lectura",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3736,7 +3736,7 @@
  },
  {
   "codigo": "EAROJ012",
-  "nombre": "Especialidad Aventureros — Gimnasta",
+  "nombre": "Gimnasta",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3745,7 +3745,7 @@
  },
  {
   "codigo": "EAROJ013",
-  "nombre": "Especialidad Aventureros — Guia",
+  "nombre": "Guia",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3754,7 +3754,7 @@
  },
  {
   "codigo": "EAROJ014",
-  "nombre": "Especialidad Aventureros — Lenguaje de Senas",
+  "nombre": "Lenguaje de Senas",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3763,7 +3763,7 @@
  },
  {
   "codigo": "EAROJ015",
-  "nombre": "Especialidad Aventureros — Natacion I",
+  "nombre": "Natacion I",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3772,7 +3772,7 @@
  },
  {
   "codigo": "EAROJ016",
-  "nombre": "Especialidad Aventureros — Natacion II",
+  "nombre": "Natacion II",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3781,7 +3781,7 @@
  },
  {
   "codigo": "EAROJ017",
-  "nombre": "Especialidad Aventureros — Observacion",
+  "nombre": "Observacion",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3790,7 +3790,7 @@
  },
  {
   "codigo": "EAROJ018",
-  "nombre": "Especialidad Aventureros — Olimpiadas",
+  "nombre": "Olimpiadas",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3799,7 +3799,7 @@
  },
  {
   "codigo": "EAROJ019",
-  "nombre": "Especialidad Aventureros — Patinaje",
+  "nombre": "Patinaje",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3808,7 +3808,7 @@
  },
  {
   "codigo": "EAROJ020",
-  "nombre": "Especialidad Aventureros — Periodista",
+  "nombre": "Periodista",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3817,7 +3817,7 @@
  },
  {
   "codigo": "EAROJ021",
-  "nombre": "Especialidad Aventureros — Primeros Auxilios",
+  "nombre": "Primeros Auxilios",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3826,7 +3826,7 @@
  },
  {
   "codigo": "EAROJ022",
-  "nombre": "Especialidad Aventureros — Seguridad",
+  "nombre": "Seguridad",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3835,7 +3835,7 @@
  },
  {
   "codigo": "EAROJ023",
-  "nombre": "Especialidad Aventureros — Seguridad en las Carreteras",
+  "nombre": "Seguridad en las Carreteras",
   "categoria": "Esp. Aventureros",
   "color": "Rojo",
   "precio": 1.7,
@@ -3844,7 +3844,7 @@
  },
  {
   "codigo": "EAVER001",
-  "nombre": "Especialidad Aventureros — Amigo de la Naturaleza",
+  "nombre": "Amigo de la Naturaleza",
   "categoria": "Esp. Aventureros",
   "color": "Verde",
   "precio": 1.7,
@@ -3853,7 +3853,7 @@
  },
  {
   "codigo": "EAVER002",
-  "nombre": "Especialidad Aventureros — Amigo de las Aves",
+  "nombre": "Amigo de las Aves",
   "categoria": "Esp. Aventureros",
   "color": "Verde",
   "precio": 1.7,
@@ -3862,7 +3862,7 @@
  },
  {
   "codigo": "EAVER003",
-  "nombre": "Especialidad Aventureros — Amigo de los Animales",
+  "nombre": "Amigo de los Animales",
   "categoria": "Esp. Aventureros",
   "color": "Verde",
   "precio": 1.7,
@@ -3871,7 +3871,7 @@
  },
  {
   "codigo": "EAVER004",
-  "nombre": "Especialidad Aventureros — Arboles",
+  "nombre": "Arboles",
   "categoria": "Esp. Aventureros",
   "color": "Verde",
   "precio": 1.7,
@@ -3880,7 +3880,7 @@
  },
  {
   "codigo": "EAVER005",
-  "nombre": "Especialidad Aventureros — Ecologia",
+  "nombre": "Ecologia",
   "categoria": "Esp. Aventureros",
   "color": "Verde",
   "precio": 1.7,
@@ -3889,7 +3889,7 @@
  },
  {
   "codigo": "EAVER006",
-  "nombre": "Especialidad Aventureros — Flores",
+  "nombre": "Flores",
   "categoria": "Esp. Aventureros",
   "color": "Verde",
   "precio": 1.7,
@@ -3898,7 +3898,7 @@
  },
  {
   "codigo": "EAVER007",
-  "nombre": "Especialidad Aventureros — Geologia",
+  "nombre": "Geologia",
   "categoria": "Esp. Aventureros",
   "color": "Verde",
   "precio": 1.7,
@@ -3907,7 +3907,7 @@
  },
  {
   "codigo": "EMAOTR001",
-  "nombre": "A1 Emblema Aventurero Grande",
+  "nombre": "Emblema Aventurero Grande - A1",
   "categoria": "Emblema Aventureros",
   "color": "Otro",
   "precio": 5.5,
@@ -3916,7 +3916,7 @@
  },
  {
   "codigo": "EMAOTR002",
-  "nombre": "A1 Emblema Aventurero Pequeño",
+  "nombre": "Emblema Aventurero Pequeño - A1",
   "categoria": "Emblema Aventureros",
   "color": "Otro",
   "precio": 5.3,
@@ -3925,7 +3925,7 @@
  },
  {
   "codigo": "EMAOTR003",
-  "nombre": "A2 Mundo Aventurero Grande",
+  "nombre": "Mundo Aventurero Grande - A2",
   "categoria": "Emblema Aventureros",
   "color": "Otro",
   "precio": 5.5,
@@ -3934,7 +3934,7 @@
  },
  {
   "codigo": "EMAOTR004",
-  "nombre": "A2 Mundo Aventurero Pequeño",
+  "nombre": "Mundo Aventurero Pequeño - A2",
   "categoria": "Emblema Aventureros",
   "color": "Otro",
   "precio": 5.3,
@@ -3943,7 +3943,7 @@
  },
  {
   "codigo": "EMAOTR005",
-  "nombre": "A2 Mundo Banda Aventureros",
+  "nombre": "Mundo Banda Aventureros - A2",
   "categoria": "Emblema Aventureros",
   "color": "Otro",
   "precio": 6.5,
@@ -3952,7 +3952,7 @@
  },
  {
   "codigo": "EMAOTR006",
-  "nombre": "A2 Mundo Banda Guia Mayor Aventurero",
+  "nombre": "Mundo Banda Guia Mayor Aventurero - A2",
   "categoria": "Emblema Aventureros",
   "color": "Otro",
   "precio": 9.0,
@@ -3988,7 +3988,7 @@
  },
  {
   "codigo": "EMAOTR010",
-  "nombre": "L A1 Mundo Guia Mayor Aventurero",
+  "nombre": "Mundo Guia Mayor Aventurero - L A1",
   "categoria": "Emblema Aventureros",
   "color": "Otro",
   "precio": 5.5,
@@ -4186,7 +4186,7 @@
  },
  {
   "codigo": "EMCOTR001",
-  "nombre": "C1 Emblema - Triangulo Conquistadores",
+  "nombre": "Emblema - Triangulo Conquistadores - C1",
   "categoria": "Emblema Conquistadores",
   "color": "Otro",
   "precio": 3.5,
@@ -4195,7 +4195,7 @@
  },
  {
   "codigo": "EMCBLA001",
-  "nombre": "C2 Mundo Aspirante a Guia - Fondo Blanco",
+  "nombre": "Mundo Aspirante a Guia - Fondo Blanco - C2",
   "categoria": "Emblema Conquistadores",
   "color": "Blanco",
   "precio": 3.5,
@@ -4204,7 +4204,7 @@
  },
  {
   "codigo": "EMCBLA002",
-  "nombre": "C2 Mundo Banda Aspirante a Guia - Fondo Blanco",
+  "nombre": "Mundo Banda Aspirante a Guia - Fondo Blanco - C2",
   "categoria": "Emblema Conquistadores",
   "color": "Blanco",
   "precio": 6.5,
@@ -4213,7 +4213,7 @@
  },
  {
   "codigo": "EMCOTR002",
-  "nombre": "C2 Mundo Banda Conquistador - Fondo Kaki",
+  "nombre": "Mundo Banda Conquistador - Fondo Kaki - C2",
   "categoria": "Emblema Conquistadores",
   "color": "Otro",
   "precio": 6.5,
@@ -4222,7 +4222,7 @@
  },
  {
   "codigo": "EMCOTR003",
-  "nombre": "C2 Mundo Conquistador - Fondo Kaki",
+  "nombre": "Mundo Conquistador - Fondo Kaki - C2",
   "categoria": "Emblema Conquistadores",
   "color": "Otro",
   "precio": 3.5,
@@ -4321,7 +4321,7 @@
  },
  {
   "codigo": "EMCOTR014",
-  "nombre": "GM C1 Octogono Guia Mayor",
+  "nombre": "Octogono Guia Mayor - GM C1",
   "categoria": "Emblema Conquistadores",
   "color": "Otro",
   "precio": 9.0,
@@ -4339,7 +4339,7 @@
  },
  {
   "codigo": "EMCOTR016",
-  "nombre": "LC3 Mundo Camisa Guia Mayor Master Avanzado",
+  "nombre": "Mundo Camisa Guia Mayor Master Avanzado - LC3",
   "categoria": "Emblema Conquistadores",
   "color": "Otro",
   "precio": 5.3,

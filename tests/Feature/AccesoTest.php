@@ -3,7 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\LogSeguridad;
+use App\Models\InventarioIngreso;
+use App\Models\Producto;
+use App\Models\Usuario;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -34,6 +38,10 @@ class AccesoTest extends TestCase
         $this->admin();
         $this->post('/login', ['usuario' => 'admin', 'password' => 'mala'])
             ->assertSessionHasErrors(['usuario' => 'Usuario o contraseña incorrectos.']);
+        $this->get('/login')->assertOk()
+            ->assertSee('<dialog class="app-dialog feedback-dialog"', false)
+            ->assertSee('data-feedback-modal', false)
+            ->assertSee('Usuario o contraseña incorrectos.');
         $this->assertGuest();
         $this->assertDatabaseHas('log_seguridad', ['tipo_evento' => 'login_fallido']);
     }
@@ -92,7 +100,7 @@ class AccesoTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_vendedor_no_accede_a_modulos_de_administrador(): void
+    public function test_vendedor_no_accede_a_reportes_ni_usuarios_y_solo_lee_catalogo_e_inventario(): void
     {
         $this->actingAs($this->vendedor());
         foreach (['/reportes', '/usuarios'] as $ruta) {
@@ -100,21 +108,364 @@ class AccesoTest extends TestCase
         }
         $this->assertDatabaseHas('log_seguridad', ['tipo_evento' => 'acceso_no_autorizado']);
 
-        // Catálogo e inventario en solo lectura; eliminar clientes es del Administrador.
+        // Catálogo e inventario en solo lectura; los clientes los gestiona el Vendedor.
         $p = $this->producto();
         $c = $this->cliente();
+        $this->get('/')->assertOk()->assertDontSee('Reportes')->assertDontSee('Usuarios');
         $this->get('/productos')->assertOk()->assertDontSee('Nuevo producto');
         $this->get('/inventario')->assertOk()->assertDontSee('Modificar stock y precio');
-        $this->get('/clientes')->assertOk()->assertDontSee('Eliminar');
+        $this->get('/clientes')->assertOk()->assertSee('Nuevo Cliente')->assertSee('Eliminar');
         $this->post('/productos', ['nombre' => 'X'])->assertForbidden();
         $this->get("/productos/{$p->id}/edit")->assertForbidden();
         $this->put("/productos/{$p->id}", ['nombre' => 'X'])->assertForbidden();
         $this->delete("/productos/{$p->id}")->assertForbidden();
         $this->post("/inventario/{$p->id}/ajustar", ['stock' => 5, 'precio' => 1])->assertForbidden();
-        $this->delete("/clientes/{$c->id}")->assertForbidden();
         $this->assertTrue($p->fresh()->activo);
         $this->assertSame(20, $p->fresh()->stock);
         $this->assertNotNull($c->fresh());
+    }
+
+    public function test_admin_abre_alta_de_producto_en_ventana_modal(): void
+    {
+        $this->actingAs($this->admin());
+        $this->producto(['stock' => 0, 'stock_minimo' => 1]);
+
+        $this->get('/productos')->assertOk()
+            ->assertSee('Nuevo producto')
+            ->assertSee('<dialog class="app-dialog" id="producto-modal"', false)
+            ->assertSee('data-product-modal-open', false)
+            ->assertDontSee('Nueva venta')
+            ->assertDontSee('chip-alert', false);
+    }
+
+    public function test_busqueda_ofrece_nuevo_producto_y_oculta_acciones_generales(): void
+    {
+        $this->actingAs($this->admin());
+        $this->producto(['stock' => 0, 'stock_minimo' => 1]);
+
+        $this->get('/buscar?q=Parche')->assertOk()
+            ->assertSee('Nuevo producto')
+            ->assertSee(route('productos.index', ['nuevo' => 1]), false)
+            ->assertDontSee('Nueva venta')
+            ->assertDontSee('chip-alert', false);
+
+        $this->get('/productos?nuevo=1')->assertOk()
+            ->assertSee('data-open-on-load', false);
+    }
+
+    public function test_acciones_superiores_se_separan_por_modulo(): void
+    {
+        $this->actingAs($this->vendedor());
+
+        $this->get('/')->assertOk()
+            ->assertDontSee('Pedido productos')
+            ->assertDontSee('Pedidos personalizados')
+            ->assertDontSee('Venta directa')
+            ->assertDontSee('Ventas por pedido');
+
+        $this->get('/ventas?modal_venta=directa')->assertOk()
+            ->assertSee('<dialog class="app-dialog" id="venta-directa-modal"', false)
+            ->assertSee('data-open-on-load', false)
+            ->assertSee('data-cliente-search', false)
+            ->assertSee('name="productos[0][producto_id]"', false)
+            ->assertSee('Guardar y emitir factura')
+            ->assertSee('Venta directa')
+            ->assertSee('Ventas por pedido')
+            ->assertDontSee('Pedido productos')
+            ->assertDontSee('Pedidos personalizados');
+
+        $this->get('/ventas?modal_venta=pedido')->assertOk()
+            ->assertSee('<dialog class="app-dialog venta-pedido-dialog" id="venta-pedido-modal"', false)
+            ->assertSee('data-open-on-load', false)
+            ->assertSee('Ventas por pedido')
+            ->assertDontSee('Pedido productos')
+            ->assertDontSee('Pedidos personalizados');
+
+        $this->get('/pedidos')->assertOk()
+            ->assertSee('Pedido productos')
+            ->assertSee('Pedidos personalizados')
+            ->assertSee(route('pedidos.index', ['registrar' => 'definido']), false)
+            ->assertSee(route('pedidos.index', ['registrar' => 'personalizado']), false)
+            ->assertDontSee('Venta directa')
+            ->assertDontSee('Ventas por pedido');
+    }
+
+    public function test_pagina_de_ventas_muestra_solo_el_historial(): void
+    {
+        $this->actingAs($this->vendedor());
+
+        $this->get('/ventas')->assertOk()
+            ->assertSee('Historial de ventas')
+            ->assertSee('Venta directa')
+            ->assertSee('Ventas por pedido')
+            ->assertSee(route('ventas.index', ['modal_venta' => 'directa']), false)
+            ->assertSee(route('ventas.index', ['modal_venta' => 'pedido']), false)
+            ->assertDontSee('Pedido productos')
+            ->assertDontSee('Pedidos personalizados')
+            ->assertDontSee('Agregar productos')
+            ->assertDontSee('Carrito de venta')
+            ->assertDontSee('Añadir al carrito')
+            ->assertDontSee('Pedidos listos para vender');
+    }
+
+    public function test_inventario_no_muestra_columna_para_modificar_stock(): void
+    {
+        $this->actingAs($this->admin());
+        $this->producto();
+
+        $this->get('/inventario')->assertOk()
+            ->assertDontSee('Modificar stock y precio')
+            ->assertDontSee('name="stock"', false)
+            ->assertDontSee('name="precio"', false);
+    }
+
+    /** Matriz de config/permisos.php: cada ruta responde 403 al rol sin permiso y nunca da error 500 al que sí lo tiene. */
+    public function test_matriz_de_permisos_por_rol(): void
+    {
+        $admin = $this->admin();
+        $vendedor = $this->vendedor();
+        $p = $this->producto();
+        $c = $this->cliente();
+        $venta = \App\Models\Venta::create(['cliente_id' => $c->id, 'usuario_id' => $admin->id, 'fecha' => today(), 'total' => 10]);
+        $pedido = \App\Models\Pedido::create([
+            'cliente_id' => $c->id, 'diseno' => 'x', 'fecha_entrega' => today()->addDay(),
+            'adelanto' => 5, 'total_pedido' => 10, 'estado' => 'Pendiente',
+        ]);
+        $otro = Usuario::create(['nombre' => 'Otro', 'usuario' => 'otro', 'password' => 'otro12345', 'rol' => 'Vendedor', 'estado' => 'Activo']);
+
+        $A = 'Administrador';
+        $V = 'Vendedor';
+        $casos = [
+            ['get', '/', [$A, $V]], ['get', '/buscar?q=a', [$A, $V]], ['get', '/buscar/sugerencias?q=a', [$A, $V]],
+            ['get', '/productos', [$A, $V]], ['get', "/productos/{$p->id}", [$A, $V]],
+            ['post', '/productos', [$A]], ['get', "/productos/{$p->id}/edit", [$A]], ['put', "/productos/{$p->id}", [$A]],
+            ['get', '/clientes', [$A, $V]], ['post', '/clientes', [$V]],
+            ['get', "/clientes/{$c->id}/edit", [$V]], ['put', "/clientes/{$c->id}", [$V]],
+            ['get', '/inventario', [$A, $V]], ['post', '/inventario/ingresos', [$A]],
+            ['post', "/inventario/{$p->id}/ingresos", [$A]], ['post', "/inventario/{$p->id}/ajustar", [$A]],
+            ['get', '/pedidos', [$A, $V]], ['post', '/pedidos', [$V]], ['post', '/pedidos/personalizado', [$V]],
+            ['post', '/pedidos/carrito', [$V]], ['patch', "/pedidos/{$pedido->id}/estado", [$V]],
+            ['get', '/ventas', [$A, $V]], ['get', '/ventas/historial.pdf', [$A, $V]],
+            ['get', "/ventas/{$venta->id}/factura", [$A, $V]], ['get', "/ventas/{$venta->id}/factura.pdf", [$A, $V]],
+            ['post', '/ventas', [$V]], ['post', '/ventas/carrito', [$V]], ['post', "/ventas/pedido/{$pedido->id}", [$V]],
+            ['get', '/reportes', [$A]],
+            ['get', '/usuarios', [$A]], ['post', '/usuarios', [$A]],
+            ['patch', "/usuarios/{$otro->id}/estado", [$A]], ['patch', "/usuarios/{$otro->id}/rol", [$A]],
+            // Acciones destructivas al final: no afectan a las rutas anteriores.
+            ['post', "/ventas/{$venta->id}/anular", [$V]],
+            ['delete', "/productos/{$p->id}", [$A]], ['delete', "/clientes/{$c->id}", [$V]],
+        ];
+
+        foreach ($casos as [$metodo, $url, $permitidos]) {
+            foreach ([$admin, $vendedor] as $usuario) {
+                $respuesta = $this->actingAs($usuario)->call($metodo, $url);
+                if (in_array($usuario->rol, $permitidos, true)) {
+                    $this->assertNotSame(403, $respuesta->getStatusCode(), "{$usuario->rol} debería poder {$metodo} {$url}");
+                    $this->assertLessThan(500, $respuesta->getStatusCode(), "{$metodo} {$url} dio error de servidor para {$usuario->rol}");
+                } else {
+                    $this->assertSame(403, $respuesta->getStatusCode(), "{$usuario->rol} no debería poder {$metodo} {$url}");
+                }
+            }
+        }
+    }
+
+    public function test_menu_y_botones_se_ajustan_al_rol(): void
+    {
+        $this->producto();
+        $this->cliente();
+
+        $this->actingAs($this->admin());
+        $this->get('/')->assertOk()->assertSee('Reportes')->assertSee('Usuarios')->assertDontSee('Nueva venta')->assertDontSee('Nuevo cliente');
+        $this->get('/clientes')->assertOk()->assertDontSee('Nuevo Cliente')->assertDontSee('Eliminar')->assertDontSee('Editar');
+        $this->get('/pedidos?registrar=definido')->assertOk()->assertDontSee('Pedido productos')->assertDontSee('id="pedido-modal"', false);
+        $this->get('/ventas?modal_venta=directa')->assertOk()->assertDontSee('id="venta-directa-modal"', false)->assertDontSee('Venta directa');
+        $this->get('/productos')->assertOk()->assertSee('Nuevo producto');
+        $this->get('/inventario')->assertOk()->assertSee('Ingresar productos');
+
+        $this->actingAs($this->vendedor());
+        $this->get('/')->assertOk()->assertDontSee('Reportes')->assertDontSee('Usuarios')->assertSee('Nueva venta');
+        $this->get('/productos')->assertOk()->assertDontSee('Nuevo producto')->assertDontSee('Editar');
+        $this->get('/inventario')->assertOk()->assertDontSee('Ingresar productos');
+        $this->get('/pedidos')->assertOk()->assertSee('Pedido productos');
+        $this->get('/ventas')->assertOk()->assertSee('Venta directa');
+    }
+
+    public function test_el_vendedor_vende_y_el_stock_baja_sin_poder_editar_inventario(): void
+    {
+        $producto = $this->producto(['precio' => 10, 'stock' => 10]);
+        $this->actingAs($this->vendedor());
+
+        $this->post("/inventario/{$producto->id}/ajustar", ['stock' => 99, 'precio' => 1])->assertForbidden();
+        $this->post('/ventas', [
+            'cliente_id' => $this->cliente()->id,
+            'productos' => [['producto_id' => $producto->id, 'cantidad' => 3]],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(7, $producto->fresh()->stock);
+        $this->assertEquals(10.0, $producto->fresh()->precio);
+    }
+
+    public function test_cuenta_con_rol_retirado_no_puede_entrar_ni_conservar_la_sesion(): void
+    {
+        $almacenero = Usuario::create([
+            'nombre' => 'Almacenero Antiguo', 'usuario' => 'almacenero@test.com',
+            'password' => 'almacenero123', 'rol' => 'Almacenero', 'estado' => 'Activo',
+        ]);
+
+        $this->post('/login', ['usuario' => 'almacenero@test.com', 'password' => 'almacenero123'])
+            ->assertSessionHasErrors();
+        $this->assertGuest();
+
+        $this->actingAs($almacenero)->get('/')->assertRedirect(route('login'));
+        $this->assertGuest();
+        $this->assertFalse($almacenero->activo());
+    }
+    public function test_seed_usuarios_crea_administrador_y_vendedor_y_desactiva_al_almacenero(): void
+    {
+        $rhay = Usuario::create([
+            'nombre' => 'Rhay', 'usuario' => 'rhay778@gmail.com',
+            'password' => 'almacen123', 'rol' => 'Almacenero', 'estado' => 'Activo',
+        ]);
+
+        $this->seed(\Database\Seeders\UsuariosAccesoSeeder::class);
+        $this->seed(\Database\Seeders\UsuariosAccesoSeeder::class);
+
+        $this->assertSame(3, Usuario::count()); // la cuenta de Rhay se conserva (historial) pero queda inactiva
+        $this->assertSame(2, Usuario::where('estado', 'Activo')->count());
+        $this->assertDatabaseHas('usuarios', ['id' => $rhay->id, 'estado' => 'Inactivo']);
+        $this->assertTrue(Hash::check('admin123', Usuario::where('usuario', 'merycondorim971@gmail.com')->value('password')));
+        $this->assertTrue(Hash::check('vendedor123', Usuario::where('usuario', 'sandralh.condori.2005@gmail.com')->value('password')));
+        $this->post('/login', ['usuario' => 'rhay778@gmail.com', 'password' => 'almacen123'])->assertSessionHasErrors();
+        $this->assertGuest();
+        $this->post('/login', ['usuario' => 'sandralh.condori.2005@gmail.com', 'password' => 'vendedor123'])
+            ->assertRedirect(route('dashboard'));
+    }
+
+    public function test_seed_no_crea_la_cuenta_del_almacenero(): void
+    {
+        $this->seed(\Database\Seeders\UsuariosAccesoSeeder::class);
+
+        $this->assertSame(2, Usuario::count());
+        $this->assertDatabaseMissing('usuarios', ['usuario' => 'rhay778@gmail.com']);
+        $this->assertSame(0, Usuario::where('rol', 'Almacenero')->count());
+    }
+    public function test_seed_limpia_cuenta_legacy_sin_historial(): void
+    {
+        $usuario = Usuario::create([
+            'nombre' => 'Mery Legacy', 'usuario' => 'merycondorim97',
+            'password' => 'clave-existente', 'rol' => 'Vendedor', 'estado' => 'Activo',
+        ]);
+
+        $this->seed(\Database\Seeders\UsuariosAccesoSeeder::class);
+
+        $this->assertDatabaseMissing('usuarios', ['id' => $usuario->id]);
+        $this->assertSame(2, Usuario::count());
+    }
+
+    public function test_seed_archiva_cuenta_legacy_con_ventas_para_preservar_el_historial(): void
+    {
+        $usuario = Usuario::create([
+            'nombre' => 'Mery Legacy', 'usuario' => 'merycondorim97@gmail.com',
+            'password' => 'clave-existente', 'rol' => 'Almacenero', 'estado' => 'Activo',
+        ]);
+        $venta = \App\Models\Venta::create([
+            'cliente_id' => $this->cliente()->id,
+            'usuario_id' => $usuario->id,
+            'fecha' => today(),
+            'total' => 10,
+        ]);
+
+        $this->seed(\Database\Seeders\UsuariosAccesoSeeder::class);
+
+        $this->assertDatabaseHas('ventas', ['id' => $venta->id, 'usuario_id' => $usuario->id]);
+        $this->assertDatabaseHas('usuarios', ['id' => $usuario->id, 'usuario' => 'archivado-' . $usuario->id, 'estado' => 'Inactivo']);
+    }
+
+    public function test_seed_elimina_usuarios_de_prueba_inactivos_y_conserva_las_cuentas_reales(): void
+    {
+        foreach ([
+            ['José Fernández', 'vendedor', 'Vendedor'],
+            ['Juan Pérez', 'vendedor2', 'Vendedor'],
+            ['Mery Condori Mamani', 'admin', 'Administrador'],
+        ] as [$nombre, $usuario, $rol]) {
+            Usuario::create([
+                'nombre' => $nombre, 'usuario' => $usuario,
+                'password' => 'prueba123', 'rol' => $rol, 'estado' => 'Inactivo',
+            ]);
+        }
+
+        foreach ([
+            ['Mery Condori Mamani', 'merycondorim971@gmail.com', 'Administrador'],
+            ['Rhay', 'rhay778@gmail.com', 'Almacenero'],
+            ['Sandra Condori', 'sandralh.condori.2005@gmail.com', 'Vendedor'],
+        ] as [$nombre, $usuario, $rol]) {
+            Usuario::create([
+                'nombre' => $nombre, 'usuario' => $usuario,
+                'password' => 'acceso123', 'rol' => $rol, 'estado' => 'Activo',
+            ]);
+        }
+
+        $this->seed(\Database\Seeders\LimpiarUsuariosPruebaSeeder::class);
+
+        foreach (['vendedor', 'vendedor2', 'admin'] as $usuario) {
+            $this->assertDatabaseMissing('usuarios', ['usuario' => $usuario]);
+        }
+        foreach (['merycondorim971@gmail.com', 'rhay778@gmail.com', 'sandralh.condori.2005@gmail.com'] as $usuario) {
+            $this->assertDatabaseHas('usuarios', ['usuario' => $usuario, 'estado' => 'Activo']);
+        }
+
+        $this->actingAs(Usuario::where('usuario', 'merycondorim971@gmail.com')->firstOrFail())
+            ->get('/usuarios')->assertOk()
+            ->assertDontSee('vendedor2')
+            ->assertDontSee('vendedor</td>', false)
+            ->assertDontSee('admin</td>', false);
+    }
+
+    public function test_seed_reasigna_ventas_a_sandra_y_elimina_usuarios_de_prueba(): void
+    {
+        $usuario = Usuario::create([
+            'nombre' => 'José Fernández', 'usuario' => 'vendedor',
+            'password' => 'prueba123', 'rol' => 'Vendedor', 'estado' => 'Inactivo',
+        ]);
+        $sandra = Usuario::create([
+            'nombre' => 'Sandra Condori', 'usuario' => 'sandralh.condori.2005@gmail.com',
+            'password' => 'acceso123', 'rol' => 'Vendedor', 'estado' => 'Activo',
+        ]);
+        $venta = \App\Models\Venta::create([
+            'cliente_id' => $this->cliente()->id,
+            'usuario_id' => $usuario->id,
+            'fecha' => today(),
+            'total' => 10,
+        ]);
+
+        app(\Database\Seeders\LimpiarUsuariosPruebaSeeder::class)->run();
+
+        $this->assertDatabaseMissing('usuarios', ['id' => $usuario->id]);
+        $this->assertDatabaseHas('ventas', ['id' => $venta->id, 'usuario_id' => $sandra->id]);
+    }
+
+    public function test_seed_no_elimina_usuarios_si_falta_la_cuenta_destino_de_ventas(): void
+    {
+        $usuario = Usuario::create([
+            'nombre' => 'José Fernández', 'usuario' => 'vendedor',
+            'password' => 'prueba123', 'rol' => 'Vendedor', 'estado' => 'Inactivo',
+        ]);
+        $venta = \App\Models\Venta::create([
+            'cliente_id' => $this->cliente()->id,
+            'usuario_id' => $usuario->id,
+            'fecha' => today(),
+            'total' => 10,
+        ]);
+
+        try {
+            app(\Database\Seeders\LimpiarUsuariosPruebaSeeder::class)->run();
+            $this->fail('El seeder debía detenerse sin la cuenta activa de Sandra.');
+        } catch (\RuntimeException $exception) {
+            $this->assertStringContainsString('sandralh.condori.2005@gmail.com', $exception->getMessage());
+        }
+
+        $this->assertDatabaseHas('usuarios', ['id' => $usuario->id, 'estado' => 'Inactivo']);
+        $this->assertDatabaseHas('ventas', ['id' => $venta->id, 'usuario_id' => $usuario->id]);
     }
 
     public function test_peticion_sin_csrf_es_rechazada(): void

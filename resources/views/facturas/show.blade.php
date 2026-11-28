@@ -64,6 +64,7 @@
       <div class="hoja-parte">
         <div class="label">Cliente</div>
         <div class="valor">{{ $venta->cliente->nombre ?? 'Cliente' }}</div>
+        <div class="dato">NIT: {{ $venta->cliente->documento ?: '—' }}</div>
         @if ($venta->cliente?->telefono)
           <div class="dato">Tel. {{ $venta->cliente->telefono }}</div>
         @endif
@@ -71,6 +72,8 @@
       <div class="hoja-parte">
         <div class="label">Atendido por</div>
         <div class="valor">{{ $venta->usuario->nombre ?? 'Sistema' }}</div>
+        <div class="label" style="margin-top:10px;">Forma de pago</div>
+        <div class="valor">{{ $venta->forma_pago }}</div>
       </div>
     </div>
 
@@ -114,6 +117,19 @@
       <span class="label">Total</span>
       <span class="monto">{{ dinero($venta->total) }}</span>
     </div>
+    @if ($venta->pedido)
+    <div class="hoja-total" style="padding-bottom:0;border-top:none;margin-top:6px;">
+      <span class="label">Adelanto recibido (pedido Nº {{ $venta->pedido->id }})</span>
+      <span class="monto" style="font-size:16px;">− {{ dinero($venta->pedido->adelanto) }}</span>
+    </div>
+    <div class="hoja-total" style="border-top:none;margin-top:6px;padding-top:6px;">
+      <span class="label">Saldo cobrado</span>
+      <span class="monto">{{ dinero(max(0, $venta->total - $venta->pedido->adelanto)) }}</span>
+    </div>
+    @endif
+    @if ($venta->anulada)
+    <div class="alert alert-error" style="margin-top:16px;">{{ icono('alerta', 16) }}<span>Venta ANULADA el {{ $venta->anulada_at->format('d/m/Y H:i') }}. No cuenta en reportes y su stock volvió al inventario.</span></div>
+    @endif
 
     <div class="hoja-pie">Gracias por su compra.</div>
 

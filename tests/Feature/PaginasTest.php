@@ -20,7 +20,7 @@ class PaginasTest extends TestCase
         $venta = Venta::first();
 
         $rutas = [
-            '/', '/clientes', '/clientes?buscar=Juan', '/clientes/1/edit',
+            '/', '/clientes', '/clientes?buscar=Juan',
             '/productos', '/productos?buscar=PAR&categoria=Parches%20Personalizados&color=Rojo&orden=desc', '/productos/1/edit',
             '/inventario', '/inventario?buscar=ESP',
             '/ventas', '/ventas?modo_venta=pedido', '/ventas?modo_venta=pedido&editar_pedido_id=1',
@@ -42,7 +42,22 @@ class PaginasTest extends TestCase
         $this->get('/')->assertOk()
             ->assertSee('Requiere atención')
             ->assertSee('bajo el mínimo')
+            ->assertSee('Ingresos por día')
+            ->assertSee('Estado de pedidos')
             ->assertDontSee('Usuarios'); // el vendedor no ve el menú de administración
+    }
+
+    public function test_pantallas_de_operacion_cargan_para_el_vendedor(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $this->actingAs(Usuario::where('rol', 'Vendedor')->first());
+
+        foreach (['/clientes/1/edit', '/ventas?modal_venta=directa', '/ventas?modal_venta=pedido', '/pedidos?registrar=definido', '/pedidos?registrar=personalizado', '/inventario', '/productos'] as $ruta) {
+            $this->get($ruta)->assertOk();
+        }
+        foreach (['/reportes', '/usuarios', '/productos/1/edit'] as $ruta) {
+            $this->get($ruta)->assertForbidden();
+        }
     }
 
     public function test_pdfs_se_descargan(): void

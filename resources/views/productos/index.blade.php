@@ -7,20 +7,23 @@
 @php
     $categoriasCatalogo = \App\Models\Producto::CATEGORIAS;
     $coloresCatalogo = \App\Models\Producto::COLORES;
-    $esAdmin = auth()->user()->esAdmin();
+    $esAdmin = $puedeGestionar = Gate::allows('catalogo.editar');
+    $colorSeleccionado = old('color', $editando->color ?? '');
+    $colorActualPersonalizado = $editando && !in_array($editando->color, $coloresCatalogo, true);
 @endphp
 
 
-<div class="{{ $esAdmin ? 'grid grid-2' : '' }}">
+<div>
 
   <div class="stack">
 
     <div class="card">
-      <form method="GET" action="{{ route('productos.index') }}" class="filters">
-        <!--<div class="field">
+      <form method="GET" action="{{ route('productos.index') }}" class="filters"
+            data-live-search-form data-live-target="productos">
+        <div class="field">
           <label>Buscar producto</label>
           <input type="text" name="buscar" placeholder="Código o nombre…" value="{{ $buscar }}">
-        </div>-->
+        </div>
         <div class="field">
           <label>Categoría</label>
           <select name="categoria">
@@ -40,6 +43,15 @@
           </select>
         </div>
         <div class="field">
+            <label>Tipo</label>
+            <select name="tipo">
+              <option value="" {{ $tipoFiltro === '' ? 'selected' : '' }}>Todos</option>
+              @foreach ($tipos as $clave => $etiqueta)
+              <option value="{{ $clave }}" {{ $tipoFiltro === $clave ? 'selected' : '' }}>{{ $etiqueta }}</option>
+              @endforeach
+            </select>
+        </div>
+        <div class="field">
           <label>Ordenar</label>
           <select name="orden">
             <option value="asc" {{ ($orden !== 'desc') ? 'selected' : '' }}>Nombre A–Z</option>
@@ -51,15 +63,16 @@
           <a href="{{ route('productos.index') }}" class="btn btn-outline">Limpiar</a>
         </div>
       </form>
-      @if ($hayFiltros)
-      <div class="filters-result"><strong>{{ $productos->count() }}</strong> producto(s) con los filtros aplicados.</div>
-      @endif
     </div>
 
+    <div class="stack" data-live-results="productos" aria-live="polite">
+    @if ($hayFiltros)
+    <div class="filters-result"><strong>{{ $productos->total() }}</strong> producto(s) con los filtros aplicados.</div>
+    @endif
     <div class="card card-flush">
       <div class="card-head">
         <h2>Productos</h2>
-        <span class="chip">{{ $productos->count() }} activo(s)</span>
+        <span class="chip">{{ $productos->total() }} activo(s)</span>
       </div>
       <div class="table-responsive">
         <table>
@@ -71,8 +84,7 @@
               <th>Categoría</th>
               <th>Color</th>
               <th>Tipo</th>
-              <th class="right">Stock</th>
-              @if ($esAdmin)<th class="nowrap">Acciones</th>@endif
+              <th class="nowrap">Acciones</th>
             </tr>
           </thead>
           <tbody>
@@ -93,37 +105,47 @@
                 </span>
               </td>
               <td>
-                <span class="chip {{ $p->es_generico ? 'chip-warn' : 'chip-soft' }}">{{ $p->tipo_producto }}</span>
+                <span class="chip {{ ['generico' => 'chip-warn', 'personalizado' => 'chip-quiet', 'catalogo' => 'chip-soft'][$p->tipo_clave] }}">{{ $p->tipo_producto }}</span>
               </td>
-              <td class="right">
-                <span class="stock-badge {{ $p->stock_bajo ? 'stock-low' : 'stock-ok' }}">{{ $p->stock }} u.</span>
-              </td>
-              @if ($esAdmin)
               <td class="nowrap">
                 <div class="row-actions">
+                  <a class="btn btn-outline btn-small" href="{{ route('productos.show', $p) }}">Ver</a>
+                  @if ($puedeGestionar)
                   <a class="btn btn-outline btn-small" href="{{ route('productos.edit', $p) }}">Editar</a>
+                  @if ($esAdmin)
                   <form method="POST" action="{{ route('productos.destroy', $p) }}">
                     @csrf @method('DELETE')
                     <button type="submit" class="btn btn-wine btn-small"
-                            data-confirm="¿Desactivar “{{ $p->nombre }}” del catálogo?">Desactivar</button>
+                            data-confirm="¿Eliminar “{{ $p->nombre }}” del catálogo?">Eliminar</button>
                   </form>
+                  @endif
+                  @endif
                 </div>
               </td>
-              @endif
             </tr>
           @empty
-            <tr class="table-empty"><td colspan="{{ $esAdmin ? 8 : 7 }}">No hay productos que coincidan con los filtros.</td></tr>
+            <tr class="table-empty"><td colspan="7">No hay productos que coincidan con los filtros.</td></tr>
           @endforelse
           </tbody>
         </table>
       </div>
+      {{ $productos->links('partials.paginacion') }}
+    </div>
     </div>
 
   </div>
 
-  @if ($esAdmin)
-  <div class="modal-form">
-    <h3>{{ $editando ? 'Editar producto' : 'Nuevo producto' }}</h3>
+  @if ($puedeGestionar)
+  <dialog class="app-dialog" id="producto-modal" aria-labelledby="producto-modal-title"
+          @if ($editando || $abrirModal || $errors->any()) data-open-on-load @endif>
+    <div class="app-dialog-head">
+      <h3 id="producto-modal-title">{{ $editando ? 'Editar producto' : 'Nuevo producto' }}</h3>
+      @if ($editando)
+      <a class="app-dialog-close" href="{{ route('productos.index') }}" aria-label="Cancelar edición" title="Cancelar edición">&times;</a>
+      @else
+      <button type="button" class="app-dialog-close" data-product-modal-close aria-label="Cerrar ventana" title="Cerrar">&times;</button>
+      @endif
+    </div>
     <form method="POST" action="{{ $editando ? route('productos.update', $editando) : route('productos.store') }}" enctype="multipart/form-data">
       @csrf
       @if ($editando) @method('PUT') @endif
@@ -156,23 +178,66 @@
 
       <div class="field">
         <label>Color</label>
-        <select name="color" @disabled($bloqueado)>
+        <select name="color" data-color-otro-select @disabled($bloqueado)>
           @foreach ($coloresCatalogo as $clr)
-          <option value="{{ $clr }}" {{ (old('color', $editando->color ?? '') === $clr) ? 'selected' : '' }}>{{ $clr }}</option>
+          <option value="{{ $clr }}" {{ ($colorSeleccionado === $clr) ? 'selected' : '' }}>{{ $clr }}</option>
           @endforeach
+          @if ($colorActualPersonalizado)
+          <option value="{{ $editando->color }}" {{ ($colorSeleccionado === $editando->color) ? 'selected' : '' }}>{{ $editando->color }}</option>
+          @endif
         </select>
+        <div class="field" data-color-otro-field hidden>
+          <label for="otro_color">Especificar otro color</label>
+          <input type="text" id="otro_color" name="otro_color" value="{{ old('otro_color', $colorActualPersonalizado ? $editando->color : '') }}"
+                 maxlength="40" placeholder="Ej. Turquesa" @disabled($bloqueado)>
+          <div class="hint">Opcional. Si lo dejas vacío, se guardará como “Otro”.</div>
+        </div>
         <div class="hint">El precio lo asigna el administrador en Inventario.</div>
       </div>
 
       <div class="field">
         <label>Tipo de producto</label>
-        <select name="es_generico">
-          <option value="0" {{ (old('es_generico', $editando->es_generico ?? false) == 0) ? 'selected' : '' }}>Regular</option>
-          <option value="1" {{ (old('es_generico', $editando->es_generico ?? false) == 1) ? 'selected' : '' }}>Genérico</option>
+        <select name="tipo" data-producto-tipo>
+          @foreach ($tipos as $clave => $etiqueta)
+          <option value="{{ $clave }}" {{ old('tipo', $editando->tipo_clave ?? 'catalogo') === $clave ? 'selected' : '' }}>{{ $etiqueta }}</option>
+          @endforeach
         </select>
-        <div class="hint">Los productos genéricos sirven como base adaptable para personalizar al momento del pedido.</div>
+        <div class="hint">Catálogo: se vende tal cual. Genérico: base adaptable para pedidos personalizados. Personalizado: se completa a partir de un pedido personalizado.</div>
       </div>
 
+      @unless ($editando)
+      <div class="field" data-origen-pedido hidden>
+        <label for="pedido-origen">Pedido personalizado de origen</label>
+        <select id="pedido-origen" name="pedido_origen_id" data-origen-select>
+          <option value="">No usar un pedido (crear un producto nuevo)</option>
+          @foreach ($pedidosPersonalizados as $pe)
+            @php
+              $pr = $pe->items->first()?->producto;
+              $detalle = 'Pedido Nº ' . $pe->id . ' · Cliente: ' . ($pe->cliente->nombre ?? '—')
+                  . ' · Cantidad: ' . ($pe->items->first()?->cantidad ?? 0) . ' · Tamaño: ' . $pe->tamano
+                  . ' · Entrega: ' . fechaCorta($pe->fecha_entrega) . ' · Descripción: ' . $pe->diseno
+                  . ' · Base genérica: ' . ($pe->productoBase->nombre ?? 'Ninguna')
+                  . ' · ' . ($pr?->activo ? 'Ya figura en el catálogo' : 'Aún es un producto interno');
+            @endphp
+            @continue(!$pr)
+            <option value="{{ $pe->id }}" {{ (string) old('pedido_origen_id') === (string) $pe->id ? 'selected' : '' }}
+                    data-nombre="{{ $pr->nombre }}" data-categoria="{{ $pr->categoria }}" data-color="{{ $pr->color }}"
+                    data-stock="{{ $pr->stock }}" data-stock-minimo="{{ $pr->stock_minimo }}" data-detalle="{{ $detalle }}">
+              Pedido Nº {{ $pe->id }} · {{ $pr->nombre }} ({{ $pr->color }}) · {{ $pe->cliente->nombre ?? '—' }}
+            </option>
+          @endforeach
+        </select>
+        <div class="hint" data-origen-detalle hidden></div>
+        <div class="hint">
+          @if ($pedidosPersonalizados->isEmpty())
+            No hay pedidos personalizados abiertos.
+          @else
+            Trae lo que registró el vendedor. Al guardar se completa y publica ese mismo producto en el catálogo, sin duplicarlo; nombre, categoría y color no cambian.
+          @endif
+        </div>
+      </div>
+      @endunless
+      @if ($esAdmin)
       <div class="form-row">
         <div class="field">
           <label>Stock {{ $editando ? 'actual' : 'inicial' }}</label>
@@ -183,6 +248,13 @@
           <input type="number" name="stock_minimo" min="0" value="{{ old('stock_minimo', $editando->stock_minimo ?? 5) }}" required>
         </div>
       </div>
+      @else
+      <div class="field">
+        <label>Stock mínimo (alerta)</label>
+        <input type="number" name="stock_minimo" min="0" value="{{ old('stock_minimo', $editando->stock_minimo ?? 5) }}" required>
+        <div class="hint">El stock se registra desde Inventario mediante entradas.</div>
+      </div>
+      @endif
 
       <div class="field">
         <label>Imagen del producto</label>
@@ -200,7 +272,7 @@
         @endif
       </div>
     </form>
-  </div>
+  </dialog>
   @endif
 
 </div>

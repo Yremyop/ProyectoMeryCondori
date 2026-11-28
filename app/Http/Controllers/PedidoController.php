@@ -6,9 +6,11 @@ use App\Models\Cliente;
 use App\Models\Pedido;
 use App\Models\PedidoItem;
 use App\Models\Producto;
+use App\Models\VentaDetalle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -19,16 +21,47 @@ class PedidoController extends Controller
     public function index(Request $request)
     {
         $carrito = $request->session()->get(self::CARRITO, []);
+        $totalCarrito = collect($carrito)->sum(fn ($l) => $l['cantidad'] * $l['precio']);
+        $registro = $request->query('registrar');
+        if (!in_array($registro, ['definido', 'personalizado'], true) || Gate::denies('pedidos.registrar')) {
+            $registro = null;
+        }
+
+        $reservado = Producto::reservadoPorProducto();
+        // Por cada producto del carrito: stock, lo que otros pedidos ya tienen en reserva y si este pedido alcanzaría.
+        $detalleReserva = collect($carrito)->groupBy('producto_id')->map(function ($lineas, $productoId) use ($reservado) {
+            $producto = Producto::find($productoId);
+            if (!$producto) {
+                return null;
+            }
+            $pedido = (int) $lineas->sum('cantidad');
+            $enReserva = (int) ($reservado[$productoId] ?? 0);
+            $disponible = max(0, $producto->stock - $enReserva);
+
+            return [
+                'producto' => $producto, 'pedido' => $pedido, 'stock' => $producto->stock,
+                'reservado' => $enReserva, 'disponible' => $disponible, 'falta' => max(0, $pedido - $disponible),
+                'detalle' => $enReserva > 0 ? $producto->detalleReservas() : [],
+            ];
+        })->filter();
 
         return view('pedidos.index', [
-            // Primero los pedidos abiertos, para que no queden detrás de los ya cerrados al paginar.
-            'pedidos' => Pedido::with(['cliente', 'items'])
-                ->orderByRaw('CASE WHEN estado IN (?, ?) THEN 1 ELSE 0 END', Pedido::FINALES)
-                ->orderBy('fecha_entrega')->orderByDesc('id')->paginate(25),
+            'registro' => $registro,
+            'reservado' => $reservado,
+            'detalleReserva' => $detalleReserva,
+            'pedidos' => Pedido::with(['cliente', 'productoBase', 'items.producto'])
+                ->orderByDesc('created_at')
+                ->orderByDesc('priorizado')
+                ->orderByDesc('id')->paginate(25),
             'clientes' => Cliente::orderBy('nombre')->get(),
             'productos' => Producto::activos()->orderBy('nombre')->get(),
+            'productosGenericos' => Producto::activos()->genericos()->orderBy('nombre')->get(),
+            'colores' => Producto::COLORES,
+            'tiposPedido' => Pedido::TIPOS,
             'carrito' => $carrito,
-            'totalCarrito' => collect($carrito)->sum(fn ($l) => $l['cantidad'] * $l['precio']),
+            'totalCarrito' => $totalCarrito,
+            'minimoAdelanto' => Pedido::adelantoMinimo(round($totalCarrito, 2)),
+            'minimoPersonalizado' => Pedido::adelantoMinimo(5),
             'estados' => Pedido::ESTADOS,
             'estadosManuales' => array_intersect_key(Pedido::ESTADOS, array_flip(Pedido::MANUALES)),
         ]);
@@ -102,14 +135,23 @@ class PedidoController extends Controller
 
     public function store(Request $request)
     {
+        $this->normalizarDatosCliente($request);
         $datos = $request->validate([
-            'cliente_id' => ['required', 'integer', 'exists:clientes,id'],
+            'cliente_id' => ['nullable', 'integer', 'exists:clientes,id'],
+            'cliente_nombre' => ['nullable', 'required_without:cliente_id', 'string', 'max:150'],
+            'cliente_documento' => ['nullable', 'required_without:cliente_id', 'string', 'max:50'],
+            'cliente_telefono' => ['nullable', 'regex:/^[67]\d{7}$/'],
+            'cliente_email' => ['nullable', 'email', 'max:150'],
             'fecha_pedido' => ['nullable', 'date'],
             'fecha_entrega' => ['required', 'date', Rule::when($request->filled('fecha_pedido'), 'after_or_equal:fecha_pedido')],
             'estado' => ['required', Rule::in(Pedido::MANUALES)],
             'adelanto' => ['nullable', 'numeric', 'min:0'],
+            'priorizado' => ['sometimes', 'boolean'],
         ], [
-            'cliente_id.required' => 'Selecciona un cliente.',
+            'cliente_id.exists' => 'El cliente seleccionado ya no existe.',
+            'cliente_nombre.required_without' => 'Ingresa el nombre completo del cliente.',
+            'cliente_documento.required_without' => 'Ingresa el CI/NIT del cliente.',
+            'cliente_telefono.regex' => 'El celular debe tener 8 dígitos y empezar con 6 o 7.',
             'fecha_entrega.required' => 'Indica la fecha de entrega.',
             'fecha_entrega.after_or_equal' => 'La fecha de entrega no puede ser anterior a la fecha del pedido.',
         ]);
@@ -117,6 +159,12 @@ class PedidoController extends Controller
         $carrito = $request->session()->get(self::CARRITO, []);
         if ($carrito === []) {
             return back()->withInput()->with('error', 'Agrega al menos un producto al pedido.');
+        }
+
+        // El carrito vive en sesión: un producto pudo desactivarse desde que se agregó.
+        $inactivos = Producto::whereIn('id', collect($carrito)->pluck('producto_id'))->where('activo', false)->pluck('nombre');
+        if ($inactivos->isNotEmpty()) {
+            return back()->withInput()->with('error', 'Ya no está disponible: ' . $inactivos->implode(', ') . '. Quítalo del carrito para continuar.');
         }
 
         // Redondeado a centavos: sin esto, 0.7 + 0.1 da 0.7999… y un adelanto de 0.80 se rechazaría.
@@ -129,23 +177,34 @@ class PedidoController extends Controller
         if ($adelanto < $minimo) {
             return back()->withInput()->with('error', 'El adelanto debe ser al menos el 50 % del total: Bs ' . number_format($minimo, 2) . '.');
         }
-        if ($datos['estado'] === 'Listo'
-            && $error = $this->faltanteParaListo(collect($carrito)->groupBy('producto_id')->map(fn ($l) => $l->sum('cantidad'))->all())) {
-            return back()->withInput()->with('error', $error);
-        }
-
+        $requerido = collect($carrito)->groupBy('producto_id')
+            ->map(fn ($l) => $l->sum('cantidad'))->all();
         $resumen = collect($carrito)->map(fn ($l) => $l['cantidad'] . 'x ' . $l['nombre'])->implode(', ');
+        $priorizado = $request->boolean('priorizado');
 
-        DB::transaction(function () use ($datos, $carrito, $total, $adelanto, $resumen) {
+        $resultado = DB::transaction(function () use ($datos, $carrito, $total, $adelanto, $resumen, $priorizado, $requerido) {
+            $faltante = $this->faltanteParaListo($requerido, null, true);
+            if ($datos['estado'] === 'Listo' && $faltante) {
+                return ['error' => $faltante, 'estado' => null];
+            }
+
+            $estado = $datos['estado'];
+            if ($estado === 'Pendiente' && $faltante === null) {
+                $estado = 'Listo';
+            }
+
+            $cliente = Cliente::resolverDesdeFormulario($datos);
             $pedido = new Pedido([
-                'cliente_id' => $datos['cliente_id'],
+                'cliente_id' => $cliente->id,
                 'diseno' => Str::limit($resumen, 200, '…'),
                 'tamano' => '',
                 'colores' => '',
                 'fecha_entrega' => $datos['fecha_entrega'],
                 'adelanto' => $adelanto,
                 'total_pedido' => $total,
-                'estado' => $datos['estado'],
+                'estado' => $estado,
+                'tipo_pedido' => 'definido',
+                'priorizado' => $priorizado,
             ]);
             if (!empty($datos['fecha_pedido'])) {
                 $pedido->created_at = Carbon::parse($datos['fecha_pedido'])->startOfDay();
@@ -162,53 +221,237 @@ class PedidoController extends Controller
                     'subtotal' => round($l['cantidad'] * $l['precio'], 2),
                 ]);
             }
+
+            return ['error' => null, 'estado' => $estado];
         });
+
+        if ($resultado['error']) {
+            return back()->withInput()->with('error', $resultado['error']);
+        }
 
         $request->session()->forget(self::CARRITO);
 
-        return redirect()->route('pedidos.index')->with('ok', 'Pedido registrado correctamente.');
+        $mensaje = $resultado['estado'] === 'Listo'
+            ? 'Pedido registrado y marcado como Listo porque hay stock disponible.'
+            : 'Pedido registrado correctamente. Quedó pendiente por falta de stock: pasará solo a Listo cuando el inventario alcance.';
+
+        return redirect()->to(route('pedidos.index') . '#pedidos-registrados')
+            ->with('ok', $mensaje);
     }
 
-    /** Solo Administrador (middleware 'admin' en la ruta). */
+    public function storePersonalizado(Request $request)
+    {
+        $this->normalizarDatosCliente($request);
+        $datos = $request->validate([
+            'cliente_id' => ['nullable', 'integer', 'exists:clientes,id'],
+            'cliente_nombre' => ['nullable', 'required_without:cliente_id', 'string', 'max:150'],
+            'cliente_documento' => ['nullable', 'required_without:cliente_id', 'string', 'max:50'],
+            'cliente_telefono' => ['nullable', 'regex:/^[67]\d{7}$/'],
+            'cliente_email' => ['nullable', 'email', 'max:150'],
+            'guardar_en_catalogo' => ['sometimes', 'boolean'],
+            'producto_base_id' => [
+                'required',
+                Rule::when(
+                    $request->input('producto_base_id') === 'ninguna',
+                    Rule::in(['ninguna']),
+                    ['integer', Rule::exists('productos', 'id')->where(fn ($query) => $query->where('activo', true)->where('es_generico', true))]
+                ),
+            ],
+            'fecha_pedido' => ['nullable', 'date'],
+            'fecha_entrega' => ['required', 'date', Rule::when($request->filled('fecha_pedido'), 'after_or_equal:fecha_pedido')],
+            'estado' => ['required', Rule::in(Pedido::MANUALES)],
+            'adelanto' => ['nullable', 'numeric', 'min:0'],
+            'nombre_producto' => ['required', 'string', 'max:150'],
+            'color' => ['required', Rule::in(Producto::COLORES)],
+            'descripcion' => ['required', 'string', 'max:200'],
+            'cantidad' => ['required', 'integer', 'min:1', 'max:100000'],
+            'tamano' => ['required', Rule::in(['Pequeño', 'Mediano', 'Grande', 'Otro'])],
+            'precio_otro' => ['nullable', 'numeric', 'min:0.01', 'max:99999999', 'required_if:tamano,Otro', 'prohibited_unless:tamano,Otro'],
+            'imagen' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'cliente_id.exists' => 'El cliente seleccionado ya no existe.',
+            'cliente_nombre.required_without' => 'Ingresa el nombre completo del cliente.',
+            'cliente_documento.required_without' => 'Ingresa el CI/NIT del cliente.',
+            'cliente_telefono.regex' => 'El celular debe tener 8 dígitos y empezar con 6 o 7.',
+            'producto_base_id.required' => 'Selecciona un producto genérico como base.',
+            'producto_base_id.exists' => 'El producto base seleccionado ya no está activo o no es genérico.',
+            'fecha_entrega.required' => 'Indica la fecha de entrega.',
+            'fecha_entrega.after_or_equal' => 'La fecha de entrega no puede ser anterior a la fecha del pedido.',
+            'nombre_producto.required' => 'Ingresa el nombre del producto personalizado.',
+            'precio_otro.required_if' => 'Indica el precio manual para el tamaño Otro.',
+        ]);
+
+        $datos['producto_base_id'] = ($datos['producto_base_id'] ?? null) === 'ninguna'
+            ? null
+            : ($datos['producto_base_id'] ?? null);
+
+        if ($datos['estado'] === 'Listo') {
+            return back()->withInput()->with('error', 'Registra primero el ingreso del producto personalizado antes de marcar el pedido como Listo.');
+        }
+
+        $precioUnitario = match ($datos['tamano']) {
+            'Pequeño' => 5.0,
+            'Mediano' => 7.0,
+            'Grande' => 10.0,
+            default => round((float) $datos['precio_otro'], 2),
+        };
+        $total = round($datos['cantidad'] * $precioUnitario, 2);
+        if ($total > 99999999.99) {
+            return back()->withInput()->withErrors(['cantidad' => 'El total del pedido supera el máximo permitido.']);
+        }
+
+        $adelanto = round((float) ($datos['adelanto'] ?? 0), 2);
+        if ($adelanto > $total) {
+            return back()->withInput()->with('error', 'El adelanto no puede ser mayor al total del pedido.');
+        }
+        $minimo = Pedido::adelantoMinimo($total);
+        if ($adelanto < $minimo) {
+            return back()->withInput()->with('error', 'El adelanto debe ser al menos el 50 % del total: Bs ' . number_format($minimo, 2) . '.');
+        }
+
+        $guardarEnCatalogo = !array_key_exists('guardar_en_catalogo', $datos)
+            || filter_var($datos['guardar_en_catalogo'], FILTER_VALIDATE_BOOLEAN);
+
+        $promovidos = DB::transaction(function () use ($datos, $precioUnitario, $total, $adelanto, $guardarEnCatalogo, $request) {
+            if ($datos['producto_base_id'] !== null) {
+                Producto::activos()->genericos()->whereKey($datos['producto_base_id'])
+                    ->lockForUpdate()->firstOrFail();
+            }
+            $cliente = Cliente::resolverDesdeFormulario($datos);
+
+            $categoria = 'Parches Personalizados';
+            $nombreProducto = trim($datos['nombre_producto']);
+            $producto = Producto::buscarPersonalizadoIdentico($nombreProducto, $datos['color'], $precioUnitario);
+            if ($producto) {
+                if ($guardarEnCatalogo && !$producto->activo) {
+                    $producto->update(['activo' => true]);
+                }
+            } else {
+                $imagen = null;
+                if ($request->hasFile('imagen')) {
+                    $archivo = $request->file('imagen');
+                    $imagen = $archivo->hashName();
+                    $archivo->storeAs('productos', $imagen, 'public');
+                }
+
+                $producto = Producto::create([
+                    'codigo' => Producto::siguienteCodigo($categoria, $datos['color']),
+                    'nombre' => $nombreProducto,
+                    'categoria' => $categoria,
+                    'color' => $datos['color'],
+                    'precio' => $precioUnitario,
+                    'stock' => 0,
+                    'imagen' => $imagen,
+                    'activo' => $guardarEnCatalogo,
+                    'es_generico' => false,
+                    'es_personalizado' => true,
+                ]);
+            }
+
+            $pedido = new Pedido([
+                'cliente_id' => $cliente->id,
+                'producto_base_id' => $datos['producto_base_id'],
+                'diseno' => trim($datos['descripcion']),
+                'tamano' => $datos['tamano'],
+                'colores' => $datos['color'],
+                'fecha_entrega' => $datos['fecha_entrega'],
+                'adelanto' => $adelanto,
+                'total_pedido' => $total,
+                'estado' => $datos['estado'],
+                'tipo_pedido' => 'personalizado',
+                'priorizado' => false,
+            ]);
+            if (!empty($datos['fecha_pedido'])) {
+                $pedido->created_at = Carbon::parse($datos['fecha_pedido'])->startOfDay();
+            }
+            $pedido->save();
+            $pedido->items()->create([
+                'producto_id' => $producto->id,
+                'producto_codigo' => (string) $producto->codigo,
+                'producto_nombre' => $producto->nombre,
+                'cantidad' => $datos['cantidad'],
+                'precio_unitario' => $precioUnitario,
+                'subtotal' => $total,
+            ]);
+
+            return Pedido::promoverListos([$producto->id]);
+        });
+
+        return redirect()->to(route('pedidos.index') . '#pedidos-registrados')
+            ->with('ok', $promovidos === []
+                ? 'Pedido personalizado registrado. Cuando se registre el ingreso del producto en Inventario, pasará solo a Listo.'
+                : 'Pedido personalizado registrado y Listo: el producto ya tiene stock suficiente.');
+    }
+
+    private function normalizarDatosCliente(Request $request): void
+    {
+        $nombre = $request->input('cliente_nombre');
+        $documento = $request->input('cliente_documento');
+        $telefono = $request->input('cliente_telefono');
+        $email = $request->input('cliente_email');
+
+        $request->merge([
+            'cliente_nombre' => is_string($nombre) ? trim($nombre) : $nombre,
+            'cliente_documento' => is_string($documento) ? Cliente::normalizarDocumento($documento) : $documento,
+            'cliente_telefono' => is_string($telefono)
+                ? (preg_replace('/[\s-]+/', '', $telefono) ?: null)
+                : $telefono,
+            'cliente_email' => is_string($email) ? trim($email) : $email,
+        ]);
+    }
+
     public function cambiarEstado(Request $request, Pedido $pedido)
     {
         $datos = $request->validate(['estado' => ['required', Rule::in([...Pedido::MANUALES, 'Cancelado'])]]);
 
-        // Reabrir un pedido entregado permitiría venderlo (y descontar stock) otra vez.
-        if ($pedido->cerrado) {
-            return redirect()->route('pedidos.index')
-                ->with('error', 'El pedido #' . $pedido->id . ' ya fue ' . strtolower($pedido->estado) . ' y no puede cambiar de estado.');
+        $resultado = DB::transaction(function () use ($pedido, $datos) {
+            $pedidoBloqueado = Pedido::lockForUpdate()->findOrFail($pedido->id);
+            if ($pedidoBloqueado->cerrado) {
+                return ['error' => 'El pedido #' . $pedidoBloqueado->id . ' ya fue '
+                    . strtolower($pedidoBloqueado->estado) . ' y no puede cambiar de estado.'];
+            }
+
+            if ($datos['estado'] === 'Listo' && $pedidoBloqueado->estado !== 'Listo') {
+                $requerido = $pedidoBloqueado->items()->whereNotNull('producto_id')->get()
+                    ->groupBy('producto_id')->map(fn ($l) => $l->sum('cantidad'))->all();
+                if ($error = $this->faltanteParaListo($requerido, $pedidoBloqueado->id, true)) {
+                    return ['error' => 'Pedido #' . $pedidoBloqueado->id . ': ' . $error];
+                }
+            }
+
+            $pedidoBloqueado->update(['estado' => $datos['estado']]);
+            if ($datos['estado'] === 'Cancelado' && $pedidoBloqueado->tipo_pedido === 'personalizado') {
+                $this->retirarProductoPersonalizado($pedidoBloqueado);
+            }
+
+            return ['error' => null];
+        });
+
+        if ($resultado['error']) {
+            return redirect()->route('pedidos.index')->with('error', $resultado['error']);
         }
-        if ($datos['estado'] === 'Listo' && $pedido->estado !== 'Listo'
-            && $error = $this->faltanteParaListo($pedido->items->whereNotNull('producto_id')->groupBy('producto_id')
-                ->map(fn ($l) => $l->sum('cantidad'))->all(), $pedido->id)) {
-            return redirect()->route('pedidos.index')->with('error', 'Pedido #' . $pedido->id . ': ' . $error);
-        }
-        $pedido->update(['estado' => $datos['estado']]);
 
         return redirect()->route('pedidos.index')->with('ok', 'Estado del pedido actualizado.');
     }
 
-    /**
-     * Un pedido pasa a Listo solo si el stock alcanza, descontando lo que ya espera en otros pedidos Listo.
-     * shortcut: verifica pero no reserva; la venta vuelve a bloquear y verificar el stock al convertir el pedido.
-     *
-     * @param array<int,int> $requerido producto_id => unidades
-     */
-    private function faltanteParaListo(array $requerido, ?int $pedidoId = null): ?string
+    /** Desactiva el producto creado para un pedido personalizado cancelado si nadie más lo usa y no tiene stock. */
+    private function retirarProductoPersonalizado(Pedido $pedido): void
     {
-        foreach ($requerido as $productoId => $cantidad) {
-            $producto = Producto::find($productoId);
-            $comprometido = (int) PedidoItem::where('producto_id', $productoId)
-                ->whereHas('pedido', fn ($q) => $q->where('estado', 'Listo')->when($pedidoId, fn ($w) => $w->whereKeyNot($pedidoId)))
-                ->sum('cantidad');
-            $disponible = max(0, ($producto->stock ?? 0) - $comprometido);
-            if ($disponible < $cantidad) {
-                return 'No hay stock suficiente para marcarlo como Listo: ' . ($producto->nombre ?? 'producto')
-                    . " (disponible $disponible, pedido $cantidad). Actualiza el inventario primero.";
+        foreach ($pedido->items()->whereNotNull('producto_id')->pluck('producto_id') as $productoId) {
+            $producto = Producto::lockForUpdate()->find($productoId);
+            if (!$producto || $producto->stock > 0 || VentaDetalle::where('producto_id', $productoId)->exists()) {
+                continue;
+            }
+            $enOtroPedido = PedidoItem::where('producto_id', $productoId)->where('pedido_id', '<>', $pedido->id)
+                ->whereHas('pedido', fn ($q) => $q->abiertos())->exists();
+            if (!$enOtroPedido) {
+                $producto->update(['activo' => false]);
             }
         }
+    }
 
-        return null;
+    private function faltanteParaListo(array $requerido, ?int $pedidoId = null, bool $bloquearProductos = false): ?string
+    {
+        return Pedido::faltanteParaListo($requerido, $pedidoId, $bloquearProductos);
     }
 }

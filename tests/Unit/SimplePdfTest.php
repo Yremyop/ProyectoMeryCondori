@@ -19,4 +19,20 @@ class SimplePdfTest extends TestCase
         $this->assertStringContainsString('/Count 2', $salida);
         $this->assertStringEndsWith('%%EOF', $salida);
     }
+
+    public function test_genera_pagina_horizontal_para_tablas_de_reportes(): void
+    {
+        $pdf = new SimplePdf(true);
+        $pdf->texto(24, 580, 'Reporte');
+
+        $this->assertStringContainsString('/MediaBox [0 0 792 612]', $pdf->salida());
+    }
+
+    public function test_incluye_la_marca_de_hilo_en_el_contenido_pdf(): void
+    {
+        $pdf = new SimplePdf(true);
+        $pdf->marca(24, 580);
+
+        $this->assertStringContainsString('26 593 m', $pdf->salida());
+    }
 }

@@ -44,11 +44,14 @@
                   </button>
                 </form>
                 @unless ($esYo)
-                @php $nuevoRol = $u->esAdmin() ? 'Vendedor' : 'Administrador'; @endphp
                 <form method="POST" action="{{ route('usuarios.rol', $u) }}">
                   @csrf @method('PATCH')
-                  <button type="submit" class="btn btn-outline btn-small"
-                          data-confirm="¿Cambiar el rol de {{ $u->nombre }} a {{ $nuevoRol }}?">Hacer {{ $nuevoRol }}</button>
+                  <select name="rol" aria-label="Rol de {{ $u->nombre }}">
+                    @foreach (\App\Models\Usuario::ROLES as $rol)
+                    <option value="{{ $rol }}" {{ $u->rol === $rol ? 'selected' : '' }}>{{ $rol }}</option>
+                    @endforeach
+                  </select>
+                  <button type="submit" class="btn btn-outline btn-small">Cambiar rol</button>
                 </form>
                 @endunless
               </div>
@@ -80,8 +83,9 @@
       <div class="field">
         <label>Rol</label>
         <select name="rol">
-          <option value="Vendedor">Vendedor</option>
-          <option value="Administrador">Administrador</option>
+          @foreach (\App\Models\Usuario::ROLES as $rol)
+          <option value="{{ $rol }}">{{ $rol }}</option>
+          @endforeach
         </select>
       </div>
       <div class="form-actions">

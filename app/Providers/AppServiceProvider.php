@@ -7,6 +7,7 @@ use App\Models\Pedido;
 use App\Models\Producto;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -20,6 +21,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Un Gate por permiso de config/permisos.php.
+        foreach (config('permisos') as $permiso => $roles) {
+            Gate::define($permiso, fn (\App\Models\Usuario $u) => in_array($u->rol, $roles, true));
+        }
+
         // Mitigación DoS a nivel de aplicación (limitarPeticiones() del original).
         RateLimiter::for('login', fn (Request $r) => Limit::perMinute(config('seguridad.limite_login'))->by($r->ip())
             ->response(function () use ($r) {
@@ -36,7 +42,7 @@ class AppServiceProvider extends ServiceProvider
         // Contadores de alerta de la barra superior (resumenAlertas() del original).
         View::composer('layouts.app', function ($view) {
             $stockBajo = Producto::activos()->stockBajo()->count();
-            $porVencer = Pedido::activos()->whereDate('fecha_entrega', '<=', today()->addDays(7))->count();
+            $porVencer = Pedido::abiertos()->whereDate('fecha_entrega', '<=', today()->addDays(7))->count();
             $view->with('alertas', [
                 'stock_bajo' => $stockBajo,
                 'por_vencer' => $porVencer,

@@ -2,6 +2,7 @@
 @section('titulo', 'Reportes')
 @section('nav', 'reportes')
 @section('sub', 'Reportes de ventas y de pedidos por rango de fechas')
+@section('body-class', 'reportes-page')
 
 @section('contenido')
 <form method="get" action="{{ route('reportes.index') }}" class="card report-toolbar no-print">
@@ -13,22 +14,13 @@
         <option value="pedidos" {{ $tipo === 'pedidos' ? 'selected' : '' }}>Pedidos</option>
       </select>
     </div>
-    <div class="field"><label>Desde</label><input type="date" name="desde" value="{{ $desde }}"></div>
-    <div class="field"><label>Hasta</label><input type="date" name="hasta" value="{{ $hasta }}"></div>
-    @if ($tipo === 'ventas')
+    <div class="field"><label>Desde</label><input type="date" name="desde" value="{{ $desde }}" data-autosubmit></div>
+    <div class="field"><label>Hasta</label><input type="date" name="hasta" value="{{ $hasta }}" data-autosubmit></div>
     <div class="field">
-      <label>Periodo</label>
-      <select name="periodo">
-        <option value="">Todos</option>
-        <option value="diario" {{ ($periodo === 'diario') ? 'selected' : '' }}>Diario</option>
-        <option value="semanal" {{ ($periodo === 'semanal') ? 'selected' : '' }}>Semanal</option>
-        <option value="mensual" {{ ($periodo === 'mensual') ? 'selected' : '' }}>Mensual</option>
-      </select>
-    </div>
-    @endif
-    <div class="field">
-      <label>Cliente</label>
-      <select name="cliente">
+      <label for="reporte-cliente-buscar">Cliente</label>
+      <input id="reporte-cliente-buscar" class="option-search" type="search" data-filtro="reporte-cliente"
+             placeholder="Buscar cliente…" aria-label="Buscar cliente en filtros del reporte">
+      <select id="reporte-cliente" name="cliente" data-autosubmit aria-label="Cliente para filtrar el reporte">
         <option value="">Todos los clientes</option>
         @foreach ($clientes as $cliente)
           <option value="{{ $cliente->id }}" {{ $clienteId === $cliente->id ? 'selected' : '' }}>{{ $cliente->nombre }}</option>
@@ -37,8 +29,10 @@
     </div>
     @if ($tipo === 'ventas')
     <div class="field">
-      <label>Producto</label>
-      <select name="producto">
+      <label for="reporte-producto-buscar">Producto</label>
+      <input id="reporte-producto-buscar" class="option-search" type="search" data-filtro="reporte-producto"
+             placeholder="Buscar producto…" aria-label="Buscar producto en filtros del reporte">
+      <select id="reporte-producto" name="producto" data-autosubmit aria-label="Producto para filtrar el reporte">
         <option value="">Todos los productos</option>
         @foreach ($productos as $producto)
           <option value="{{ $producto->id }}" {{ $productoId === $producto->id ? 'selected' : '' }}>{{ $producto->nombre }}</option>
@@ -47,7 +41,7 @@
     </div>
     <div class="field">
       <label>Categoría</label>
-      <select name="categoria">
+      <select name="categoria" data-autosubmit>
         <option value="">Todas las categorías</option>
         @foreach ($categorias as $categoria)
           <option value="{{ $categoria }}" {{ ($categoriaFiltro === $categoria) ? 'selected' : '' }}>{{ $categoria }}</option>
@@ -56,7 +50,7 @@
     </div>
     <div class="field">
       <label>Color</label>
-      <select name="color">
+      <select name="color" data-autosubmit>
         <option value="">Todos los colores</option>
         @foreach ($colores as $color)
           <option value="{{ $color }}" {{ ($colorFiltro === $color) ? 'selected' : '' }}>{{ $color }}</option>
@@ -69,167 +63,54 @@
   <div class="report-actions">
     <button type="submit" class="btn btn-primary">Generar reporte</button>
     <button type="button" class="btn btn-outline" data-print>{{ icono('imprimir', 15) }} Imprimir</button>
-    @if (!$esPdf)
-      <a class="btn btn-outline" href="{{ $pdfLink }}">{{ icono('descargar', 15) }} Descargar PDF</a>
-    @endif
+    <a class="btn btn-outline" href="{{ $pdfLink }}">{{ icono('descargar', 15) }} Exportar a PDF</a>
+    <a class="btn btn-outline" href="{{ $excelLink }}">{{ icono('descargar', 15) }} Exportar a Excel</a>
     <a href="{{ route('reportes.index') }}" class="btn btn-outline">Limpiar filtros</a>
   </div>
 </form>
 
+<div class="card report-screen-title">
+  <div class="report-brand">
+    {{ icono('hilo', 28) }}
+    <div><strong>Bordados T&amp;O</strong><h1>{{ $tituloReporte }}</h1></div>
+  </div>
+</div>
+
+<header class="report-print-head">
+  <div class="report-brand">
+    {{ icono('hilo', 28) }}
+    <div><strong>Bordados T&amp;O</strong><h1>Reporte de {{ $tipo }}</h1></div>
+  </div>
+  <p>
+    Periodo:
+    @if ($desde && $hasta)
+      {{ fechaCorta($desde) }} — {{ fechaCorta($hasta) }}
+    @elseif ($desde)
+      Desde {{ fechaCorta($desde) }}
+    @elseif ($hasta)
+      Hasta {{ fechaCorta($hasta) }}
+    @else
+      Todos los registros
+    @endif
+  </p>
+</header>
+
 @if ($tipo === 'pedidos')
   @include('reportes.pedidos')
 @else
-<div class="grid grid-4">
+<div class="grid grid-2 report-summary">
   <div class="stat-card">
     <div class="label">Ingresos del rango</div>
     <div class="value">{{ dinero($ingresos) }}</div>
+    @if (($descuentos ?? 0) > 0)<div class="hint">Ya descontados {{ dinero($descuentos) }} en descuentos.</div>@endif
   </div>
   <div class="stat-card">
     <div class="label">Nº de ventas</div>
     <div class="value">{{ $numVentas }}</div>
   </div>
-  <div class="stat-card">
-    <div class="label">Producto más vendido</div>
-    <div class="value value-sm" style="font-size:15px;line-height:1.35;">{{ $topProducto }}</div>
-  </div>
-  <div class="stat-card">
-    <div class="label">Pedidos pendientes</div>
-    <div class="value">{{ $pendientes }}</div>
-  </div>
 </div>
 
-@if ($periodo && $ventasPeriodo->isNotEmpty())
-<div class="card card-flush">
-  <div class="card-head"><h2>Resumen {{ ucfirst($periodo) }}</h2></div>
-  <div class="table-responsive">
-    <table>
-      <thead><tr><th>Periodo</th><th class="right">Ventas</th><th class="right">Total</th></tr></thead>
-      <tbody>
-        @foreach ($ventasPeriodo as $row)
-        <tr>
-          <td><strong>{{ $row['periodo'] }}</strong></td>
-          <td class="right">{{ $row['ventas'] }}</td>
-          <td class="right">{{ dinero($row['total']) }}</td>
-        </tr>
-        @endforeach
-      </tbody>
-    </table>
-  </div>
-</div>
-@endif
-
-<div class="card">
-  <div class="section-head">
-    <h2>Ventas por producto</h2>
-    @if ($porProducto->isNotEmpty())<span class="sub">cantidad de unidades vendidas</span>@endif
-  </div>
-  @if ($porProducto->isNotEmpty())
-    <div class="bars">
-      @foreach ($porProducto->take(10) as $row)
-        <div class="bar-col">
-          <div class="bar-value">{{ $row['cantidad'] }}</div>
-          <div class="bar" style="height:{{ max(6, round(($row['cantidad'] / max(1, $maxCantidad)) * 130)) }}px;"></div>
-          <div class="bar-label">{{ $row['nombre'] }}</div>
-        </div>
-      @endforeach
-    </div>
-  @else
-    <div class="empty">{{ icono('reportes', 28) }}Sin datos para el rango seleccionado.</div>
-  @endif
-</div>
-
-@if ($porProducto->isNotEmpty())
-<div class="card card-flush">
-  <div class="card-head">
-    <h2>Productos vendidos en el rango</h2>
-    <span class="chip">{{ $porProducto->count() }} producto(s)</span>
-  </div>
-  <div class="table-responsive">
-    <table>
-      <thead><tr><th>Producto</th><th class="right">Unidades</th><th class="right">Nº ventas</th><th class="right">Ingresos</th></tr></thead>
-      <tbody>
-        @foreach ($porProducto as $row)
-        <tr>
-          <td><strong>{{ $row['nombre'] }}</strong></td>
-          <td class="right">{{ $row['cantidad'] }}</td>
-          <td class="right">{{ $row['ventas'] }}</td>
-          <td class="right">{{ dinero($row['ingresos']) }}</td>
-        </tr>
-        @endforeach
-      </tbody>
-    </table>
-  </div>
-</div>
-@endif
-
-<div class="grid grid-2">
-  <div class="card card-flush">
-    <div class="card-head"><h2>Top clientes</h2></div>
-    <div class="table-responsive">
-      <table>
-        <thead><tr><th>Cliente</th><th class="right">Ventas</th><th class="right">Total</th></tr></thead>
-        <tbody>
-          @forelse ($porCliente as $row)
-          <tr>
-            <td><strong>{{ $row['nombre'] }}</strong></td>
-            <td class="right">{{ $row['ventas'] }}</td>
-            <td class="right">{{ dinero($row['total']) }}</td>
-          </tr>
-          @empty
-          <tr class="table-empty"><td colspan="3">No hay clientes en el rango seleccionado.</td></tr>
-          @endforelse
-        </tbody>
-      </table>
-    </div>
-  </div>
-
-  <div class="card card-flush">
-    <div class="card-head"><h2>Ventas por categoría</h2></div>
-    <div class="table-responsive">
-      <table>
-        <thead><tr><th>Categoría</th><th class="right">Cantidad</th><th class="right">Total</th></tr></thead>
-        <tbody>
-          @forelse ($porCategoria as $row)
-          <tr>
-            <td><strong>{{ $row['nombre'] }}</strong></td>
-            <td class="right">{{ $row['cantidad'] }}</td>
-            <td class="right">{{ dinero($row['ingresos']) }}</td>
-          </tr>
-          @empty
-          <tr class="table-empty"><td colspan="3">No hay categorías para el rango seleccionado.</td></tr>
-          @endforelse
-        </tbody>
-      </table>
-    </div>
-  </div>
-</div>
-
-<div class="card card-flush">
-  <div class="card-head"><h2>Ventas por color</h2></div>
-  <div class="table-responsive">
-    <table>
-      <thead><tr><th>Color</th><th class="right">Cantidad</th><th class="right">Total</th></tr></thead>
-      <tbody>
-        @forelse ($porColor as $row)
-        <tr>
-          <td>
-            <span class="color-badge">
-              <span class="color-dot color-{{ $row['nombre'] }}"></span>
-              {{ $row['nombre'] }}
-            </span>
-          </td>
-          <td class="right">{{ $row['cantidad'] }}</td>
-          <td class="right">{{ dinero($row['ingresos']) }}</td>
-        </tr>
-        @empty
-        <tr class="table-empty"><td colspan="3">No hay colores para el rango seleccionado.</td></tr>
-        @endforelse
-      </tbody>
-    </table>
-  </div>
-</div>
-
-<div class="card card-flush">
+<div class="card card-flush report-print-table">
   <div class="card-head">
     <h2>Detalle de ventas filtradas</h2>
     <span class="chip">{{ $detalle->count() }} línea(s)</span>
@@ -262,7 +143,7 @@
       @if ($detalle->isNotEmpty())
       <tfoot>
         <tr>
-          <td colspan="6"><strong>Total</strong></td>
+          <td colspan="6"><strong>Total de líneas{{ ($descuentos ?? 0) > 0 ? ' (antes de descuentos)' : '' }}</strong></td>
           <td class="right"><strong>{{ $detalle->sum('cantidad') }}</strong></td>
           <td></td>
           <td class="right"><strong>{{ dinero($detalle->sum('subtotal')) }}</strong></td>
@@ -275,5 +156,4 @@
 
 @endif
 
-@if ($esPdf)<div data-autoprint hidden></div>@endif
 @endsection
