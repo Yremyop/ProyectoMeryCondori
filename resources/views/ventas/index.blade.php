@@ -210,7 +210,7 @@
           <br><span class="muted">
             {{ $estadosPedido[$pedido->estado] ?? $pedido->estado }} ·
             @if ($pedido->tipo_pedido === 'personalizado')
-              pasa solo a Listo cuando se registre el ingreso del producto
+              {{ $pedido->aprobacion === 'observado' ? 'observado por el administrador: ' . $pedido->aprobacion_motivo : 'espera la aprobación del administrador' }}
             @elseif ($pedido->estado === 'Pendiente')
               pasa solo a Listo cuando el inventario cubra el pedido
             @else
@@ -275,14 +275,33 @@
           <td class="nowrap">
             <div class="row-actions">
               <a class="btn btn-outline btn-small" href="{{ route('facturas.show', $v) }}">{{ icono('documento', 14) }} Factura</a>
-              @if (Gate::allows('ventas.editar') && !$v->anulada)
+              @if ($v->anulacion_pendiente)
+                <span class="chip chip-warn">Anulación solicitada</span>
+                @can('ventas.anular')
                 <form method="POST" action="{{ route('ventas.anular', $v) }}">
                   @csrf
                   <button type="submit" class="btn btn-wine btn-small"
-                          data-confirm="¿Anular la venta Nº {{ $v->id }} de {{ $v->cliente->nombre ?? 'este cliente' }}? El stock vuelve al inventario{{ $v->pedido ? ' y el pedido Nº ' . $v->pedido->id . ' vuelve a Listo' : '' }}. No se puede deshacer.">Anular</button>
+                          data-confirm="¿Aprobar la anulación de la venta Nº {{ $v->id }} de {{ $v->cliente->nombre ?? 'este cliente' }}? El stock vuelve al inventario{{ $v->pedido ? ' y el pedido Nº ' . $v->pedido->id . ' vuelve a Listo' : '' }}. No se puede deshacer.">Aprobar</button>
+                </form>
+                <form method="POST" action="{{ route('ventas.anulacion.rechazar', $v) }}">
+                  @csrf
+                  <button type="submit" class="btn btn-outline btn-small"
+                          data-confirm="¿Rechazar la solicitud? La venta Nº {{ $v->id }} seguirá vigente.">Rechazar</button>
+                </form>
+                @endcan
+              @elseif (Gate::allows('ventas.editar') && !$v->anulada)
+                <form method="POST" action="{{ route('ventas.anulacion.solicitar', $v) }}" class="venta-solicitud-anulacion">
+                  @csrf
+                  <input type="text" name="motivo" required maxlength="255" placeholder="Motivo de la anulación"
+                         aria-label="Motivo para anular la venta Nº {{ $v->id }}">
+                  <button type="submit" class="btn btn-wine btn-small"
+                          data-confirm="¿Solicitar al administrador la anulación de la venta Nº {{ $v->id }}?">Solicitar anulación</button>
                 </form>
               @endif
             </div>
+            @if ($v->anulacion_pendiente)
+              <div class="muted" style="font-size:11px;margin-top:4px;">Motivo: {{ $v->anulacion_motivo }} · {{ $v->solicitante->nombre ?? '—' }}</div>
+            @endif
           </td>
         </tr>
         @empty

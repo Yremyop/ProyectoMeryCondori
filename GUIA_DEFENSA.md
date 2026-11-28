@@ -222,8 +222,8 @@ log_seguridad          (bitácora, sin relaciones)
 | Catálogo | ver, registrar, editar (incluye desactivar) | solo ver |
 | Clientes | solo ver | ver, registrar, editar (incluye eliminar) |
 | Inventario | ver, registrar ingresos, ajustar stock y precio | solo ver |
-| Pedidos | solo ver | ver, registrar, editar (cambiar estado y cancelar) |
-| Ventas | solo ver | ver, registrar, editar (incluye anular) |
+| Pedidos | ver; aprobar u observar los personalizados | ver, registrar, editar (cambiar estado, cancelar, reenviar lo observado) |
+| Ventas | ver; aprobar o rechazar anulaciones | ver, registrar, editar (incluye solicitar anulación con motivo) |
 | Reportes | ver | sin acceso |
 | Usuarios | ver, registrar, editar | sin acceso |
 

@@ -81,6 +81,8 @@
         <th>Color</th>
         <th class="right">Precio unit.</th>
         <th class="right">Stock</th>
+        <th class="right">Reservado</th>
+        <th class="right">Disponible</th>
         <th class="right">Mínimo</th>
         <th>Estado</th>
       </tr>
@@ -99,13 +101,21 @@
         </td>
         <td class="right">{{ dinero($p->precio) }}</td>
         <td class="right"><strong>{{ $p->stock }}</strong></td>
+        @php $enReserva = $reservado[$p->id] ?? 0; @endphp
+        <td class="right">
+          {{ $enReserva }}
+          @if ($enReserva > 0)
+            @foreach ($p->detalleReservas() as $linea)<div class="muted nowrap" style="font-size:11px;">{{ $linea }}</div>@endforeach
+          @endif
+        </td>
+        <td class="right"><strong>{{ max(0, $p->stock - $enReserva) }}</strong></td>
         <td class="right muted">{{ $p->stock_minimo }}</td>
         <td>
           <span class="stock-badge {{ $p->stock_bajo || $p->stock === 0 ? 'stock-low' : 'stock-ok' }}">{{ $p->stock === 0 ? 'Sin stock' : ($p->stock_bajo ? 'Bajo' : 'OK') }}</span>
         </td>
       </tr>
       @empty
-      <tr class="table-empty"><td colspan="8">No hay productos que coincidan con los filtros.</td></tr>
+      <tr class="table-empty"><td colspan="10">No hay productos que coincidan con los filtros.</td></tr>
       @endforelse
     </tbody>
   </table>

@@ -30,12 +30,13 @@ class Pedido extends Model
     protected $fillable = [
         'cliente_id', 'producto_base_id', 'diseno', 'tamano', 'colores', 'fecha_entrega', 'adelanto', 'total_pedido', 'estado', 'created_at',
         'entregado_at', 'venta_id', 'tipo_pedido', 'priorizado',
+        'aprobacion', 'aprobacion_motivo', 'aprobado_por', 'aprobado_at',
     ];
 
     protected function casts(): array
     {
         return [
-            'fecha_entrega' => 'date', 'entregado_at' => 'date', 'created_at' => 'datetime',
+            'fecha_entrega' => 'date', 'entregado_at' => 'date', 'created_at' => 'datetime', 'aprobado_at' => 'datetime',
             'adelanto' => 'float', 'total_pedido' => 'float',
             'priorizado' => 'boolean',
         ];
@@ -48,6 +49,12 @@ class Pedido extends Model
     public function items() { return $this->hasMany(PedidoItem::class); }
 
     public function scopeActivos($q) { return $q->whereIn('estado', self::ACTIVOS); }
+
+    /** Personalizados abiertos que esperan la decisión del Administrador. */
+    public function scopePorAprobar($q)
+    {
+        return $q->where('tipo_pedido', 'personalizado')->where('aprobacion', 'pendiente')->whereNotIn('estado', self::FINALES);
+    }
 
     /** Pedidos que aún no se entregaron ni cancelaron (incluye Listo). */
     public function scopeAbiertos($q) { return $q->whereNotIn('estado', self::FINALES); }
@@ -115,6 +122,7 @@ class Pedido extends Model
 
         $promovidos = [];
         $candidatos = static::whereIn('estado', ['Pendiente', 'EnProceso'])
+            ->where('tipo_pedido', '<>', 'personalizado')
             ->whereHas('items', fn ($q) => $q->whereIn('producto_id', $productoIds))
             ->with('items')->lockForUpdate()
             ->orderByDesc('priorizado')->orderBy('created_at')->orderBy('id')->get();

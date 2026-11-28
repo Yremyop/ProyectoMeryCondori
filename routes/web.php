@@ -58,6 +58,11 @@ Route::middleware(['auth', 'activo', 'throttle:app'])->group(function () {
         Route::delete('/pedidos/carrito/{indice}', [PedidoController::class, 'quitar'])->whereNumber('indice')->name('pedidos.carrito.quitar');
     });
     Route::patch('/pedidos/{pedido}/estado', [PedidoController::class, 'cambiarEstado'])->middleware('permiso:pedidos.editar')->name('pedidos.estado');
+    Route::post('/pedidos/{pedido}/reenviar', [PedidoController::class, 'reenviarAprobacion'])->middleware('permiso:pedidos.editar')->name('pedidos.reenviar');
+    Route::middleware('permiso:pedidos.aprobar')->group(function () {
+        Route::post('/pedidos/{pedido}/aprobar', [PedidoController::class, 'aprobar'])->name('pedidos.aprobar');
+        Route::post('/pedidos/{pedido}/observar', [PedidoController::class, 'observar'])->name('pedidos.observar');
+    });
 
     // --- Ventas ---
     Route::middleware('permiso:ventas.ver')->group(function () {
@@ -74,7 +79,11 @@ Route::middleware(['auth', 'activo', 'throttle:app'])->group(function () {
         Route::post('/ventas/pedido/{pedido}', [VentaController::class, 'venderPedido'])->name('ventas.pedido');
         Route::post('/ventas/pedido/{pedido}/item', [VentaController::class, 'agregarItemPedido'])->name('ventas.pedido.item');
     });
-    Route::post('/ventas/{venta}/anular', [VentaController::class, 'anular'])->middleware('permiso:ventas.editar')->name('ventas.anular');
+    Route::post('/ventas/{venta}/solicitar-anulacion', [VentaController::class, 'solicitarAnulacion'])->middleware('permiso:ventas.editar')->name('ventas.anulacion.solicitar');
+    Route::middleware('permiso:ventas.anular')->group(function () {
+        Route::post('/ventas/{venta}/anular', [VentaController::class, 'anular'])->name('ventas.anular');
+        Route::post('/ventas/{venta}/rechazar-anulacion', [VentaController::class, 'rechazarAnulacion'])->name('ventas.anulacion.rechazar');
+    });
 
     // --- Reportes ---
     Route::get('/reportes', [ReporteController::class, 'index'])->middleware('permiso:reportes.ver')->name('reportes.index');

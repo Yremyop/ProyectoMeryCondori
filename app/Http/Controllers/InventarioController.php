@@ -27,6 +27,8 @@ class InventarioController extends Controller
                 ->when($estado === 'ok', fn ($query) => $query->where('stock', '>', 0))
                 ->when($estado === 'sin stock', fn ($query) => $query->where('stock', '<=', 0))
                 ->paginate(25)->withQueryString(),
+            // Unidades apartadas por pedidos Listo: siguen en stock hasta facturar; si el pedido se cancela, dejan de estar reservadas.
+            'reservado' => Producto::reservadoPorProducto(),
             'historialPrecios' => PrecioHistorial::with(['producto', 'usuario'])->latest('id')
                 ->paginate(10, ['*'], 'pagina_precios')->withQueryString(),
             'ingresos' => InventarioIngreso::with(['producto', 'usuario'])->latest('id')

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=23">
+<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=25">
 </head>
 <body class="@yield('body-class')">
 @php
@@ -20,8 +20,8 @@
         ['clientes',   'Clientes',   route('clientes.index'),   'clientes',   false],
         ['catalogo',   'Catálogo',   route('productos.index'),  'catalogo',   false],
         ['inventario', 'Inventario', route('inventario.index'), 'inventario', $alertas['stock_bajo'] > 0],
-        ['ventas',     'Ventas',     route('ventas.index'),     'ventas',     false],
-        ['pedidos',    'Pedidos',    route('pedidos.index'),    'pedidos',    $alertas['por_vencer'] > 0],
+        ['ventas',     'Ventas',     route('ventas.index'),     'ventas',     $alertas['anulaciones'] > 0],
+        ['pedidos',    'Pedidos',    route('pedidos.index'),    'pedidos',    $alertas['por_vencer'] > 0 || $alertas['por_aprobar'] > 0],
     ])->filter(fn ($item) => Gate::allows($item[3] . '.ver'))->all();
     $navAdmin = collect([
         ['reportes',  'Reportes',  route('reportes.index'),  'reportes'],

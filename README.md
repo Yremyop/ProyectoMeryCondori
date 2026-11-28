@@ -147,8 +147,8 @@ Ajustes de seguridad en `.env`: `LIMITE_PETICIONES_MINUTO`, `LIMITE_LOGIN_MINUTO
 
 Solo hay dos roles activos. La matriz completa está en `config/permisos.php` (un permiso por módulo y acción: `ver`, `registrar`, `editar`).
 
-- **Administrador:** Dashboard; Catálogo, Inventario (ingresos, ajuste de stock y precio) y Usuarios con alta y edición; Reportes. En Clientes, Pedidos y Ventas solo consulta.
-- **Vendedor:** Dashboard; Clientes, Pedidos (registrar, cambiar estado y cancelar) y Ventas (registrar, facturar pedidos y anular) con alta y edición; Catálogo e Inventario en solo lectura. Sin acceso a Reportes ni Usuarios.
+- **Administrador:** Dashboard; Catálogo, Inventario (ingresos, ajuste de stock y precio) y Usuarios con alta y edición; Reportes. En Clientes, Pedidos y Ventas solo consulta, salvo aprobar u observar los pedidos personalizados y aprobar o rechazar las anulaciones que pide el Vendedor. Los pedidos personalizados se fabrican a pedido: quedan Listo al aprobarse y no usan stock del inventario.
+- **Vendedor:** Dashboard; Clientes, Pedidos (registrar, cambiar estado y cancelar) y Ventas (registrar, facturar pedidos y solicitar anulaciones) con alta y edición; Catálogo e Inventario en solo lectura. Sin acceso a Reportes ni Usuarios.
 
 El descuento de stock al vender o facturar un pedido es automático en el backend y no depende de que el Vendedor tenga permiso sobre Inventario.
 

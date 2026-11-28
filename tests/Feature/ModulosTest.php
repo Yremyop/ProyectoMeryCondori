@@ -1012,15 +1012,14 @@ class ModulosTest extends TestCase
             ->assertOk()->assertSee('Base genérica: Ninguna');
         $this->actingAs($this->vendedor);
 
-        $pedido->items->firstOrFail()->producto->update(['stock' => 1]);
-        $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'Listo'])->assertSessionHas('ok');
+        $this->aprobarComoAdmin($pedido);
         $this->get(route('ventas.index', [
             'modal_venta' => 'pedido',
             'editar_pedido_id' => $pedido->id,
         ]))->assertOk()->assertSee('Base genérica: Ninguna');
     }
 
-    public function test_pedido_personalizado_crea_producto_activo_en_catalogo_y_lo_vende_tras_el_ingreso(): void
+    public function test_pedido_personalizado_crea_producto_activo_en_catalogo_y_se_vende_al_aprobarse(): void
     {
         $cliente = $this->cliente();
         $base = $this->productoGenerico();
@@ -1041,28 +1040,17 @@ class ModulosTest extends TestCase
 
         $pedido = Pedido::with('items.producto')->latest('id')->firstOrFail();
         $producto = $pedido->items->firstOrFail()->producto;
-        $this->assertNotNull($producto);
         $this->assertTrue($producto->activo);
         $this->assertSame(0, $producto->stock);
-        $this->assertSame($producto->id, $pedido->items->firstOrFail()->producto_id);
+        $this->assertSame('pendiente', $pedido->aprobacion);
         $this->get('/productos?buscar=Parche%20Integrado')->assertOk()->assertSee('Parche Integrado');
 
-        $this->actingAs($this->admin);
-        $this->post('/inventario/ingresos', [
-            'entradas' => [['producto_id' => $producto->id, 'cantidad' => 1]],
-        ])->assertSessionHasNoErrors();
-        $this->actingAs($this->vendedor);
-        $this->assertSame(1, $producto->fresh()->stock);
-
-        $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'Listo'])->assertSessionHas('ok');
-        $this->get('/ventas?modal_venta=directa')
-            ->assertOk()
-            ->assertSee('Parche Integrado (1 disp.)');
+        $this->aprobarComoAdmin($pedido);
         $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
 
         $venta = Venta::with('detalles')->firstOrFail();
         $this->assertSame($producto->id, $venta->detalles->firstOrFail()->producto_id);
-        $this->assertSame(0, $producto->fresh()->stock);
+        $this->assertSame(0, $producto->fresh()->stock); // se fabrica a pedido: no usa stock
     }
 
     public function test_producto_personalizado_desmarcado_se_activa_al_registrar_ingreso(): void
@@ -1245,7 +1233,7 @@ class ModulosTest extends TestCase
         $this->assertSame(1, Pedido::count());
     }
 
-    public function test_pedido_personalizado_necesita_stock_para_listo_y_venta(): void
+    public function test_pedido_personalizado_solo_queda_listo_al_aprobarse_y_no_usa_stock(): void
     {
         $cliente = $this->cliente();
         $base = $this->productoGenerico();
@@ -1271,13 +1259,17 @@ class ModulosTest extends TestCase
         ])->assertSessionHas('error', 'Los pedidos personalizados no se pueden editar.');
         $this->assertCount(1, $pedido->fresh()->items);
 
+        // El vendedor no puede marcarlo Listo ni venderlo antes de la aprobación, aunque haya stock.
+        $producto->update(['stock' => 5]);
         $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'Listo'])->assertSessionHas('error');
         $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHas('error');
-        $producto->update(['stock' => 2]);
-        $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'Listo'])->assertSessionHas('ok');
+        $this->assertSame('Pendiente', $pedido->fresh()->estado);
+
+        $this->aprobarComoAdmin($pedido);
+        $this->assertSame('Listo', $pedido->fresh()->estado);
         $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
         $this->assertSame('Entregado', $pedido->fresh()->estado);
-        $this->assertSame(0, $producto->fresh()->stock);
+        $this->assertSame(5, $producto->fresh()->stock); // no descuenta stock
     }
 
     public function test_adelanto_mayor_al_total_se_rechaza(): void
@@ -1733,11 +1725,12 @@ class ModulosTest extends TestCase
         $venta = Venta::firstOrFail();
         $this->assertSame(6, $p->fresh()->stock);
 
-        $this->post(route('ventas.anular', $venta))->assertSessionHas('ok');
+        $this->anularConAprobacion($venta);
 
         $venta->refresh();
         $this->assertTrue($venta->anulada);
-        $this->assertSame($this->vendedor->id, (int) $venta->anulada_por);
+        $this->assertSame($this->admin->id, (int) $venta->anulada_por);
+        $this->assertSame($this->vendedor->id, (int) $venta->anulacion_solicitada_por);
         $this->assertSame(10, $p->fresh()->stock);
         $pedido->refresh();
         $this->assertSame('Listo', $pedido->estado);
@@ -1749,7 +1742,9 @@ class ModulosTest extends TestCase
         $this->actingAs($this->vendedor);
 
         // No se anula dos veces (no devuelve el stock otra vez) y el pedido puede volver a facturarse.
-        $this->post(route('ventas.anular', $venta))->assertSessionHas('error');
+        $this->post(route('ventas.anulacion.solicitar', $venta), ['motivo' => 'otra vez'])->assertSessionHas('error');
+        $this->actingAs($this->admin)->post(route('ventas.anular', $venta))->assertSessionHas('error');
+        $this->actingAs($this->vendedor);
         $this->assertSame(10, $p->fresh()->stock);
         $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
         $this->assertSame(6, $p->fresh()->stock);
@@ -1766,12 +1761,12 @@ class ModulosTest extends TestCase
         ])->assertSessionHasNoErrors();
         $venta = Venta::firstOrFail();
 
-        $this->post(route('ventas.anular', $venta))->assertSessionHas('ok');
+        $this->anularConAprobacion($venta);
         $this->assertSame(5, $a->fresh()->stock);
         $this->assertSame(5, $b->fresh()->stock);
     }
 
-    public function test_solo_el_vendedor_anula_ventas_y_el_administrador_recibe_403(): void
+    public function test_el_vendedor_solo_solicita_la_anulacion_y_el_administrador_la_aprueba_o_rechaza(): void
     {
         $p = $this->producto(['precio' => 10, 'stock' => 5]);
         $this->post('/ventas', [
@@ -1780,10 +1775,47 @@ class ModulosTest extends TestCase
         ]);
         $venta = Venta::firstOrFail();
 
-        $this->actingAs($this->admin)
-            ->post(route('ventas.anular', $venta))->assertForbidden();
+        // El vendedor no puede anular directamente.
+        $this->post(route('ventas.anular', $venta))->assertForbidden();
+        $this->post(route('ventas.anulacion.rechazar', $venta))->assertForbidden();
+        // Y el administrador no puede anular sin una solicitud ni solicitarla él mismo.
+        $this->actingAs($this->admin);
+        $this->post(route('ventas.anular', $venta))->assertSessionHas('error');
+        $this->post(route('ventas.anulacion.solicitar', $venta), ['motivo' => 'x'])->assertForbidden();
         $this->assertFalse($venta->fresh()->anulada);
+
+        // Solicitud con motivo obligatorio.
+        $this->actingAs($this->vendedor);
+        $this->post(route('ventas.anulacion.solicitar', $venta), ['motivo' => ''])->assertSessionHasErrors('motivo');
+        $this->post(route('ventas.anulacion.solicitar', $venta), ['motivo' => 'Cliente devolvió el parche'])->assertSessionHas('ok');
+        $this->post(route('ventas.anulacion.solicitar', $venta), ['motivo' => 'de nuevo'])->assertSessionHas('error');
+        $this->assertTrue($venta->fresh()->anulacion_pendiente);
+        $this->assertSame(4, $p->fresh()->stock); // pedirla no toca el stock
+        $this->get('/ventas')->assertSee('Anulación solicitada')->assertDontSee('>Aprobar<', false);
+
+        // El administrador ve la solicitud y el aviso, y la rechaza: la venta sigue vigente.
+        $this->actingAs($this->admin);
+        $this->get('/ventas')->assertSee('Motivo: Cliente devolvió el parche')->assertSee('Aprobar')->assertSee('rail-dot', false);
+        $this->post(route('ventas.anulacion.rechazar', $venta))->assertSessionHas('ok');
+        $venta->refresh();
+        $this->assertFalse($venta->anulada);
+        $this->assertFalse($venta->anulacion_pendiente);
         $this->assertSame(4, $p->fresh()->stock);
+        $this->assertDatabaseHas('log_seguridad', ['tipo_evento' => 'anulacion_rechazada']);
+
+        // Nueva solicitud y aprobación: se anula y vuelve el stock.
+        $this->anularConAprobacion($venta);
+        $this->assertTrue($venta->fresh()->anulada);
+        $this->assertSame(5, $p->fresh()->stock);
+    }
+
+    /** El vendedor solicita la anulación y el administrador la aprueba; vuelve a dejar activo al vendedor. */
+    private function anularConAprobacion(Venta $venta): void
+    {
+        $this->actingAs($this->vendedor)
+            ->post(route('ventas.anulacion.solicitar', $venta), ['motivo' => 'Error al registrar'])->assertSessionHas('ok');
+        $this->actingAs($this->admin)->post(route('ventas.anular', $venta))->assertSessionHas('ok');
+        $this->actingAs($this->vendedor);
     }
 
     public function test_no_se_desactiva_un_producto_que_esta_en_pedidos_abiertos(): void
@@ -2061,17 +2093,15 @@ class ModulosTest extends TestCase
         $this->assertSame(0, $p->fresh()->stock);
     }
 
-    public function test_pedido_personalizado_pasa_solo_a_listo_con_el_ingreso_de_su_producto(): void
+    public function test_ingreso_de_stock_no_aprueba_un_pedido_personalizado(): void
     {
         $pedido = $this->pedidoPersonalizado(['cantidad' => 2, 'adelanto' => 5]);
         $producto = $pedido->items->firstOrFail()->producto;
-        $this->assertSame('Pendiente', $pedido->estado);
 
         $this->actingAs($this->admin);
-        $this->post('/inventario/ingresos', ['entradas' => [['producto_id' => $producto->id, 'cantidad' => 1]]]);
+        $this->post('/inventario/ingresos', ['entradas' => [['producto_id' => $producto->id, 'cantidad' => 5]]]);
         $this->assertSame('Pendiente', $pedido->fresh()->estado);
-        $this->post('/inventario/ingresos', ['entradas' => [['producto_id' => $producto->id, 'cantidad' => 1]]]);
-        $this->assertSame('Listo', $pedido->fresh()->estado);
+        $this->assertSame('pendiente', $pedido->fresh()->aprobacion);
     }
 
     public function test_pedido_en_proceso_tambien_pasa_solo_a_listo(): void
@@ -2134,7 +2164,7 @@ class ModulosTest extends TestCase
         $this->assertSame('Cancelado', $cancelado->fresh()->estado);
     }
 
-    public function test_completar_un_personalizado_con_stock_deja_su_pedido_listo(): void
+    public function test_completar_un_personalizado_no_aprueba_su_pedido(): void
     {
         $pedido = $this->pedidoPersonalizado(['cantidad' => 2, 'adelanto' => 5]);
 
@@ -2142,19 +2172,18 @@ class ModulosTest extends TestCase
         $this->post('/productos', [
             'tipo' => 'personalizado', 'pedido_origen_id' => $pedido->id,
             'stock' => 2, 'stock_minimo' => 1,
-        ])->assertSessionHas('ok', fn ($m) => str_contains($m, 'Pasaron a Listo'));
-        $this->assertSame('Listo', $pedido->fresh()->estado);
+        ])->assertSessionHas('ok');
+        $this->assertSame('Pendiente', $pedido->fresh()->estado); // lo deja Listo la aprobación, no el stock
     }
 
-    public function test_pedido_personalizado_con_producto_ya_en_stock_nace_listo(): void
+    public function test_pedido_personalizado_nace_esperando_aprobacion_aunque_haya_stock(): void
     {
         $primero = $this->pedidoPersonalizado(['guardar_en_catalogo' => '1']);
-        $producto = $primero->items->firstOrFail()->producto;
-        $producto->update(['stock' => 3]);
+        $primero->items->firstOrFail()->producto->update(['stock' => 3]);
 
         $segundo = $this->pedidoPersonalizado(['guardar_en_catalogo' => '1', 'cantidad' => 1]); // reutiliza el producto
-        $this->assertSame($producto->id, $segundo->items->firstOrFail()->producto_id);
-        $this->assertSame('Listo', $segundo->fresh()->estado);
+        $this->assertSame('Pendiente', $segundo->fresh()->estado);
+        $this->assertSame('pendiente', $segundo->fresh()->aprobacion);
     }
 
     public function test_anular_una_venta_libera_stock_para_otro_pedido_en_espera(): void
@@ -2166,7 +2195,7 @@ class ModulosTest extends TestCase
         $this->assertSame('Pendiente', $esperando->estado);
 
         $venta = Venta::firstOrFail();
-        $this->post(route('ventas.anular', $venta))->assertSessionHas('ok');
+        $this->anularConAprobacion($venta);
 
         // El pedido anulado vuelve a Listo y compromete las 2 u., así que el otro sigue esperando.
         $this->assertSame('Listo', $primero->fresh()->estado);
@@ -2351,5 +2380,103 @@ class ModulosTest extends TestCase
             ->assertSee('Bs 12.50')   // precio unitario
             ->assertSee('Bs 50.00')   // 4 × 12.50
             ->assertSee('Total del pedido');
+    }
+
+    // ---------- Aprobación de pedidos personalizados ----------
+    private function aprobarComoAdmin(Pedido $pedido): void
+    {
+        $this->actingAs($this->admin)->post(route('pedidos.aprobar', $pedido))->assertSessionHas('ok');
+        $this->actingAs($this->vendedor);
+    }
+
+    public function test_administrador_aprueba_u_observa_y_el_vendedor_reenvia(): void
+    {
+        $pedido = $this->pedidoPersonalizado();
+        $this->get('/pedidos')->assertSee('Por aprobar')->assertDontSee('>Aprobar<', false);
+
+        // El vendedor no aprueba ni observa.
+        $this->post(route('pedidos.aprobar', $pedido))->assertForbidden();
+        $this->post(route('pedidos.observar', $pedido), ['motivo' => 'x'])->assertForbidden();
+
+        // El administrador ve el aviso y lo observa con motivo obligatorio.
+        $this->actingAs($this->admin);
+        $this->get('/pedidos')->assertSee('Aprobar')->assertSee('No aprobar')->assertSee('rail-dot', false);
+        $this->post(route('pedidos.observar', $pedido), ['motivo' => ''])->assertSessionHasErrors('motivo');
+        $this->post(route('pedidos.observar', $pedido), ['motivo' => 'Falta confirmar el color'])->assertSessionHas('ok');
+        $this->assertSame(['observado', 'Pendiente'], [$pedido->fresh()->aprobacion, $pedido->fresh()->estado]);
+        $this->post(route('pedidos.reenviar', $pedido))->assertForbidden();
+
+        // El vendedor ve el motivo y lo reenvía.
+        $this->actingAs($this->vendedor);
+        $this->get('/pedidos')->assertSee('Observado')->assertSee('Motivo: Falta confirmar el color');
+        $this->get('/ventas?modal_venta=pedido')->assertSee('observado por el administrador: Falta confirmar el color');
+        $this->post(route('pedidos.reenviar', $pedido))->assertSessionHas('ok');
+        $this->assertSame('pendiente', $pedido->fresh()->aprobacion);
+
+        // Aprobado: queda Listo para que el vendedor ejecute la venta.
+        $this->aprobarComoAdmin($pedido);
+        $pedido->refresh();
+        $this->assertSame(['aprobado', 'Listo', $this->admin->id], [$pedido->aprobacion, $pedido->estado, (int) $pedido->aprobado_por]);
+        $this->get('/ventas?modal_venta=pedido')->assertSee(route('ventas.index', ['modal_venta' => 'pedido', 'editar_pedido_id' => $pedido->id]));
+        $this->actingAs($this->admin)->post(route('pedidos.aprobar', $pedido))->assertSessionHas('error'); // ya aprobado
+    }
+
+    public function test_pedido_definido_no_pasa_por_aprobacion(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 5]);
+        $pedido = $this->crearPedido($this->cliente(), $p, 1);
+
+        $this->assertNull($pedido->aprobacion);
+        $this->actingAs($this->admin)->post(route('pedidos.aprobar', $pedido))
+            ->assertSessionHas('error', 'Solo los pedidos personalizados requieren aprobación.');
+    }
+
+    public function test_personalizado_aprobado_que_vuelve_a_en_proceso_necesita_aprobarse_otra_vez(): void
+    {
+        $pedido = $this->pedidoPersonalizado();
+        $this->aprobarComoAdmin($pedido);
+
+        $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'EnProceso'])->assertSessionHas('ok');
+        $this->assertSame(['EnProceso', 'pendiente'], [$pedido->fresh()->estado, $pedido->fresh()->aprobacion]);
+        $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'Listo'])->assertSessionHas('error');
+    }
+
+    public function test_anular_la_venta_de_un_personalizado_no_devuelve_stock(): void
+    {
+        $pedido = $this->pedidoPersonalizado();
+        $producto = $pedido->items->firstOrFail()->producto;
+        $producto->update(['stock' => 4]);
+        $this->aprobarComoAdmin($pedido);
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
+        $this->assertSame(4, $producto->fresh()->stock);
+
+        $this->anularConAprobacion(Venta::firstOrFail());
+        $this->assertSame(4, $producto->fresh()->stock); // no se descontó, no se devuelve
+        $this->assertSame('Listo', $pedido->fresh()->estado);
+    }
+
+    // ---------- Inventario: reservado y disponible ----------
+    public function test_inventario_muestra_reservado_y_disponible_segun_los_pedidos(): void
+    {
+        $p = $this->producto(['codigo' => 'RES1', 'nombre' => 'Parche Inventario', 'precio' => 10, 'stock' => 10]);
+        $fila = fn () => $this->get('/inventario?buscar=RES1')->assertOk();
+
+        // Un pedido Listo reserva 4: stock 10, disponible 6.
+        $pedido = $this->crearPedido($this->cliente(['nombre' => 'Luis Reserva']), $p, 4);
+        $this->assertSame('Listo', $pedido->estado);
+        $fila()->assertSee('Reservado')->assertSee('Disponible')
+            ->assertSee('Pedido Nº ' . $pedido->id . ' · Luis Reserva (4 u.)')
+            ->assertSeeInOrder(['<strong>10</strong>', '4', '<strong>6</strong>'], false);
+
+        // Al cancelarlo, las 4 vuelven a estar disponibles (el stock nunca bajó).
+        $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'Cancelado'])->assertSessionHas('ok');
+        $fila()->assertSeeInOrder(['<strong>10</strong>', '0', '<strong>10</strong>'], false);
+        $this->assertSame(10, $p->fresh()->stock);
+
+        // Si se vende, ahí sí baja el stock y termina la reserva.
+        $otro = $this->crearPedido($this->cliente(['documento' => '999']), $p, 3);
+        $this->post("/ventas/pedido/{$otro->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
+        $this->assertSame(7, $p->fresh()->stock);
+        $fila()->assertSeeInOrder(['<strong>7</strong>', '0', '<strong>7</strong>'], false);
     }
 }

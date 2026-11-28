@@ -73,7 +73,7 @@ class Producto extends Model
     public static function reservadoPorProducto(): \Illuminate\Support\Collection
     {
         return PedidoItem::whereNotNull('producto_id')
-            ->whereHas('pedido', fn ($q) => $q->where('estado', 'Listo'))
+            ->whereHas('pedido', fn ($q) => $q->where('estado', 'Listo')->where('tipo_pedido', '<>', 'personalizado'))
             ->selectRaw('producto_id, SUM(cantidad) as total')->groupBy('producto_id')
             ->pluck('total', 'producto_id')->map(fn ($n) => (int) $n);
     }
@@ -82,7 +82,7 @@ class Producto extends Model
     public function detalleReservas(): array
     {
         return PedidoItem::with('pedido.cliente')->where('producto_id', $this->id)
-            ->whereHas('pedido', fn ($q) => $q->where('estado', 'Listo'))->orderBy('pedido_id')->get()
+            ->whereHas('pedido', fn ($q) => $q->where('estado', 'Listo')->where('tipo_pedido', '<>', 'personalizado'))->orderBy('pedido_id')->get()
             ->map(fn ($i) => 'Pedido Nº ' . $i->pedido_id . ' · ' . ($i->pedido->cliente->nombre ?? '—') . ' (' . $i->cantidad . ' u.)')
             ->all();
     }
@@ -91,7 +91,7 @@ class Producto extends Model
     public function comprometido(?int $exceptoPedidoId = null): int
     {
         return (int) PedidoItem::where('producto_id', $this->id)
-            ->whereHas('pedido', fn ($q) => $q->where('estado', 'Listo')->when($exceptoPedidoId, fn ($w) => $w->whereKeyNot($exceptoPedidoId)))
+            ->whereHas('pedido', fn ($q) => $q->where('estado', 'Listo')->where('tipo_pedido', '<>', 'personalizado')->when($exceptoPedidoId, fn ($w) => $w->whereKeyNot($exceptoPedidoId)))
             ->sum('cantidad');
     }
 

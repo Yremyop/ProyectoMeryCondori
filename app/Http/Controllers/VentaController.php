@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\VentaRechazada;
 use App\Models\Cliente;
+use App\Models\LogSeguridad;
 use App\Models\Pedido;
 use App\Models\Producto;
 use App\Models\Venta;
@@ -42,7 +43,7 @@ class VentaController extends Controller
                 ? Pedido::with(['cliente', 'productoBase', 'items'])->whereIn('estado', Pedido::MANUALES)->latest('id')->get() : collect(),
             'estadosPedido' => Pedido::ESTADOS,
             'pedidoEdicion' => $pedidoEdicion,
-            'historial' => Venta::with(['cliente', 'usuario', 'pedido', 'detalles.producto'])->latest('id')->paginate(25)->withQueryString(),
+            'historial' => Venta::with(['cliente', 'usuario', 'pedido', 'solicitante', 'detalles.producto'])->latest('id')->paginate(25)->withQueryString(),
         ]);
     }
 
@@ -230,7 +231,11 @@ class VentaController extends Controller
                     throw new VentaRechazada('El pedido no tiene productos para vender.');
                 }
 
-                $this->verificarStock($lineas->groupBy('producto_id')->map(fn ($l) => $l->sum('cantidad'))->all());
+                // Los personalizados se fabrican a pedido (los aprueba el administrador): no piden ni descuentan stock.
+                $usaStock = $pedido->tipo_pedido !== 'personalizado';
+                if ($usaStock) {
+                    $this->verificarStock($lineas->groupBy('producto_id')->map(fn ($l) => $l->sum('cantidad'))->all());
+                }
 
                 $total = round($lineas->sum(fn ($l) => $l->cantidad * $l->precio_unitario), 2);
                 $cobro = $this->conDescuento($total, $datos['descuento'] ?? null);
@@ -251,7 +256,7 @@ class VentaController extends Controller
                     'forma_pago' => $datos['forma_pago'] ?? 'Efectivo',
                 ] + $cobro);
                 foreach ($lineas as $l) {
-                    $this->registrarLinea($venta, $l->producto_id, $l->cantidad, (float) $l->precio_unitario);
+                    $this->registrarLinea($venta, $l->producto_id, $l->cantidad, (float) $l->precio_unitario, $usaStock);
                 }
 
                 $pedido->update([
@@ -267,7 +272,55 @@ class VentaController extends Controller
         return redirect()->route('facturas.show', $venta)->with('ok', 'Pedido convertido en venta y entregado.');
     }
 
-    /** Devuelve el stock, saca la venta de los reportes y reabre el pedido como Listo. */
+    /** El Vendedor pide anular una venta; queda pendiente hasta que el Administrador decida. */
+    public function solicitarAnulacion(Request $request, Venta $venta)
+    {
+        $datos = $request->validate(['motivo' => ['required', 'string', 'max:255']], [
+            'motivo.required' => 'Indica el motivo de la anulación.',
+        ]);
+
+        try {
+            DB::transaction(function () use ($venta, $datos, $request) {
+                $venta = Venta::lockForUpdate()->findOrFail($venta->id);
+                if ($venta->anulada) {
+                    throw new VentaRechazada('La venta Nº ' . $venta->id . ' ya está anulada.');
+                }
+                if ($venta->anulacion_pendiente) {
+                    throw new VentaRechazada('La venta Nº ' . $venta->id . ' ya tiene una solicitud de anulación pendiente.');
+                }
+                $venta->update([
+                    'anulacion_solicitada_at' => now(),
+                    'anulacion_solicitada_por' => $request->user()->id,
+                    'anulacion_motivo' => trim($datos['motivo']),
+                ]);
+            });
+        } catch (VentaRechazada $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('ok', 'Solicitud de anulación de la venta Nº ' . $venta->id . ' enviada al administrador.');
+    }
+
+    /** Solo Administrador: rechaza la solicitud; la venta sigue vigente. */
+    public function rechazarAnulacion(Request $request, Venta $venta)
+    {
+        try {
+            DB::transaction(function () use ($venta, $request) {
+                $venta = Venta::lockForUpdate()->findOrFail($venta->id);
+                if (!$venta->anulacion_pendiente) {
+                    throw new VentaRechazada('La venta Nº ' . $venta->id . ' no tiene una solicitud de anulación pendiente.');
+                }
+                LogSeguridad::registrar('anulacion_rechazada', "{$request->user()->usuario}: venta {$venta->id} ({$venta->anulacion_motivo})");
+                $venta->update(['anulacion_solicitada_at' => null, 'anulacion_solicitada_por' => null, 'anulacion_motivo' => null]);
+            });
+        } catch (VentaRechazada $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('ok', 'Solicitud de anulación de la venta Nº ' . $venta->id . ' rechazada: la venta sigue vigente.');
+    }
+
+    /** Solo Administrador, y solo con una solicitud pendiente: devuelve el stock, saca la venta de los reportes y reabre el pedido como Listo. */
     public function anular(Request $request, Venta $venta)
     {
         try {
@@ -276,8 +329,14 @@ class VentaController extends Controller
                 if ($venta->anulada) {
                     throw new VentaRechazada('La venta Nº ' . $venta->id . ' ya estaba anulada.');
                 }
+                if (!$venta->anulacion_pendiente) {
+                    throw new VentaRechazada('La venta Nº ' . $venta->id . ' no tiene una solicitud de anulación del vendedor.');
+                }
 
-                $unidades = $venta->detalles()->get()->groupBy('producto_id')->map(fn ($l) => $l->sum('cantidad'));
+                // La venta de un personalizado no descontó stock: tampoco se devuelve.
+                $pedidoVenta = Pedido::where('venta_id', $venta->id)->first();
+                $unidades = $pedidoVenta?->tipo_pedido === 'personalizado' ? collect()
+                    : $venta->detalles()->get()->groupBy('producto_id')->map(fn ($l) => $l->sum('cantidad'));
                 foreach ($unidades->sortKeys() as $productoId => $cantidad) {
                     Producto::lockForUpdate()->findOrFail($productoId)->increment('stock', $cantidad);
                 }
@@ -388,7 +447,7 @@ class VentaController extends Controller
         return ['total' => round($subtotal - $descuento, 2), 'descuento' => $descuento];
     }
 
-    private function registrarLinea(Venta $venta, int $productoId, int $cantidad, float $precio): void
+    private function registrarLinea(Venta $venta, int $productoId, int $cantidad, float $precio, bool $descontarStock = true): void
     {
         VentaDetalle::create([
             'venta_id' => $venta->id,
@@ -397,6 +456,8 @@ class VentaController extends Controller
             'precio_unitario' => $precio,
             'subtotal' => round($cantidad * $precio, 2),
         ]);
-        Producto::whereKey($productoId)->decrement('stock', $cantidad);
+        if ($descontarStock) {
+            Producto::whereKey($productoId)->decrement('stock', $cantidad);
+        }
     }
 }

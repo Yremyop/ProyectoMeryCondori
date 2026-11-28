@@ -68,6 +68,7 @@
                   @csrf @method('PATCH')
                   <select name="estado" data-autosubmit aria-label="Estado del pedido {{ $p->id }}" style="height:var(--h-sm);font-size:12px;">
                     @foreach ($estadosManuales as $k => $l)
+                      @continue($p->tipo_pedido === 'personalizado' && $k === 'Listo' && $p->estado !== 'Listo')
                       <option value="{{ $k }}" {{ $k === $p->estado ? 'selected' : '' }}>{{ $l }}</option>
                     @endforeach
                   </select>
@@ -88,7 +89,8 @@
               @if ($p->venta_id)
                 <br><a href="{{ route('facturas.show', $p->venta_id) }}" style="font-size:11px;">✓ Facturado</a>
               @endif
-            @endif 
+            @endif
+            @include('pedidos.partials.aprobacion', ['p' => $p]) 
           </td>
         </tr>
         @empty
@@ -220,7 +222,7 @@
       </div>
     </form>
     @elseif ($registro === 'personalizado')
-      <div class="field"><div class="hint">Elige una base genérica y adapta el nombre, color y diseño. Se crea un producto específico con stock inicial cero; al registrar su ingreso en Inventario, el pedido pasa solo a Listo.</div></div>
+      <div class="field"><div class="hint">Elige una base genérica y adapta el nombre, color y diseño. Se crea un producto específico con stock inicial cero; el administrador debe aprobar el pedido y, al aprobarlo, queda Listo para vender. Los personalizados se fabrican a pedido: no usan stock del inventario.</div></div>
       <form method="POST" action="{{ route('pedidos.personalizado.store') }}" enctype="multipart/form-data" data-pedido-personalizado>
         @csrf
         <input type="hidden" name="estado" value="Pendiente">

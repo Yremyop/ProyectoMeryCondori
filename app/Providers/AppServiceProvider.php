@@ -43,7 +43,10 @@ class AppServiceProvider extends ServiceProvider
         View::composer('layouts.app', function ($view) {
             $stockBajo = Producto::activos()->stockBajo()->count();
             $porVencer = Pedido::abiertos()->whereDate('fecha_entrega', '<=', today()->addDays(7))->count();
+            $anulaciones = Gate::allows('ventas.anular') ? \App\Models\Venta::anulacionPendiente()->count() : 0;
             $view->with('alertas', [
+                'anulaciones' => $anulaciones,
+                'por_aprobar' => Gate::allows('pedidos.aprobar') ? Pedido::porAprobar()->count() : 0,
                 'stock_bajo' => $stockBajo,
                 'por_vencer' => $porVencer,
                 'total' => $stockBajo + $porVencer,

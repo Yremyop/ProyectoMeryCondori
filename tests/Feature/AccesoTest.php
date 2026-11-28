@@ -252,7 +252,8 @@ class AccesoTest extends TestCase
             ['get', '/usuarios', [$A]], ['post', '/usuarios', [$A]],
             ['patch', "/usuarios/{$otro->id}/estado", [$A]], ['patch', "/usuarios/{$otro->id}/rol", [$A]],
             // Acciones destructivas al final: no afectan a las rutas anteriores.
-            ['post', "/ventas/{$venta->id}/anular", [$V]],
+            ['post', "/ventas/{$venta->id}/solicitar-anulacion", [$V]], ['post', "/ventas/{$venta->id}/rechazar-anulacion", [$A]],
+            ['post', "/ventas/{$venta->id}/anular", [$A]],
             ['delete', "/productos/{$p->id}", [$A]], ['delete', "/clientes/{$c->id}", [$V]],
         ];
 

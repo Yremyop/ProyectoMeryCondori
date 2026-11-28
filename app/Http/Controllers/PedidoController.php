@@ -286,7 +286,7 @@ class PedidoController extends Controller
             : ($datos['producto_base_id'] ?? null);
 
         if ($datos['estado'] === 'Listo') {
-            return back()->withInput()->with('error', 'Registra primero el ingreso del producto personalizado antes de marcar el pedido como Listo.');
+            return back()->withInput()->with('error', 'Un pedido personalizado queda Listo cuando el administrador lo aprueba.');
         }
 
         $precioUnitario = match ($datos['tamano']) {
@@ -360,6 +360,7 @@ class PedidoController extends Controller
                 'estado' => $datos['estado'],
                 'tipo_pedido' => 'personalizado',
                 'priorizado' => false,
+                'aprobacion' => 'pendiente',
             ]);
             if (!empty($datos['fecha_pedido'])) {
                 $pedido->created_at = Carbon::parse($datos['fecha_pedido'])->startOfDay();
@@ -374,13 +375,11 @@ class PedidoController extends Controller
                 'subtotal' => $total,
             ]);
 
-            return Pedido::promoverListos([$producto->id]);
+            return [];
         });
 
         return redirect()->to(route('pedidos.index') . '#pedidos-registrados')
-            ->with('ok', $promovidos === []
-                ? 'Pedido personalizado registrado. Cuando se registre el ingreso del producto en Inventario, pasará solo a Listo.'
-                : 'Pedido personalizado registrado y Listo: el producto ya tiene stock suficiente.');
+            ->with('ok', 'Pedido personalizado registrado. Queda a la espera de la aprobación del administrador; al aprobarlo pasará a Listo para vender.');
     }
 
     private function normalizarDatosCliente(Request $request): void
@@ -411,6 +410,10 @@ class PedidoController extends Controller
                     . strtolower($pedidoBloqueado->estado) . ' y no puede cambiar de estado.'];
             }
 
+            if ($pedidoBloqueado->tipo_pedido === 'personalizado' && $datos['estado'] === 'Listo' && $pedidoBloqueado->estado !== 'Listo') {
+                return ['error' => 'Pedido #' . $pedidoBloqueado->id . ': un pedido personalizado pasa a Listo cuando el administrador lo aprueba.'];
+            }
+
             if ($datos['estado'] === 'Listo' && $pedidoBloqueado->estado !== 'Listo') {
                 $requerido = $pedidoBloqueado->items()->whereNotNull('producto_id')->get()
                     ->groupBy('producto_id')->map(fn ($l) => $l->sum('cantidad'))->all();
@@ -419,7 +422,11 @@ class PedidoController extends Controller
                 }
             }
 
-            $pedidoBloqueado->update(['estado' => $datos['estado']]);
+            $cambios = ['estado' => $datos['estado']];
+            if ($pedidoBloqueado->tipo_pedido === 'personalizado' && $pedidoBloqueado->estado === 'Listo' && in_array($datos['estado'], Pedido::ACTIVOS, true)) {
+                $cambios['aprobacion'] = 'pendiente'; // deja de estar Listo: hay que aprobarlo otra vez
+            }
+            $pedidoBloqueado->update($cambios);
             if ($datos['estado'] === 'Cancelado' && $pedidoBloqueado->tipo_pedido === 'personalizado') {
                 $this->retirarProductoPersonalizado($pedidoBloqueado);
             }
@@ -448,6 +455,70 @@ class PedidoController extends Controller
                 $producto->update(['activo' => false]);
             }
         }
+    }
+
+    /** Solo Administrador: aprueba un pedido personalizado; queda Listo para que el vendedor ejecute la venta. */
+    public function aprobar(Request $request, Pedido $pedido)
+    {
+        return $this->decidirAprobacion($pedido, function (Pedido $p) use ($request) {
+            if ($p->aprobacion === 'aprobado') {
+                return 'El pedido Nº ' . $p->id . ' ya estaba aprobado.';
+            }
+            $p->update([
+                'estado' => 'Listo', 'aprobacion' => 'aprobado', 'aprobacion_motivo' => null,
+                'aprobado_por' => $request->user()->id, 'aprobado_at' => now(),
+            ]);
+
+            return null;
+        }, 'Pedido Nº ' . $pedido->id . ' aprobado: quedó Listo para que el vendedor ejecute la venta.');
+    }
+
+    /** Solo Administrador: no lo aprueba y lo devuelve al vendedor con un motivo; el pedido sigue abierto. */
+    public function observar(Request $request, Pedido $pedido)
+    {
+        $datos = $request->validate(['motivo' => ['required', 'string', 'max:255']], [
+            'motivo.required' => 'Indica el motivo para el vendedor.',
+        ]);
+
+        return $this->decidirAprobacion($pedido, function (Pedido $p) use ($datos) {
+            if ($p->aprobacion !== 'pendiente') {
+                return 'El pedido Nº ' . $p->id . ' no está esperando aprobación.';
+            }
+            $p->update(['aprobacion' => 'observado', 'aprobacion_motivo' => trim($datos['motivo'])]);
+
+            return null;
+        }, 'Pedido Nº ' . $pedido->id . ' devuelto al vendedor con la observación.');
+    }
+
+    /** Vendedor: tras resolver la observación, lo vuelve a enviar al administrador. */
+    public function reenviarAprobacion(Pedido $pedido)
+    {
+        return $this->decidirAprobacion($pedido, function (Pedido $p) {
+            if ($p->aprobacion !== 'observado') {
+                return 'El pedido Nº ' . $p->id . ' no tiene observaciones pendientes.';
+            }
+            $p->update(['aprobacion' => 'pendiente', 'aprobacion_motivo' => null]);
+
+            return null;
+        }, 'Pedido Nº ' . $pedido->id . ' reenviado al administrador para su aprobación.');
+    }
+
+    /** @param callable(Pedido): ?string $accion devuelve un mensaje de error o null si se aplicó */
+    private function decidirAprobacion(Pedido $pedido, callable $accion, string $ok)
+    {
+        $error = DB::transaction(function () use ($pedido, $accion) {
+            $p = Pedido::lockForUpdate()->findOrFail($pedido->id);
+            if ($p->tipo_pedido !== 'personalizado') {
+                return 'Solo los pedidos personalizados requieren aprobación.';
+            }
+            if ($p->cerrado) {
+                return 'El pedido Nº ' . $p->id . ' ya fue ' . strtolower($p->estado) . '.';
+            }
+
+            return $accion($p);
+        });
+
+        return redirect()->route('pedidos.index')->with($error ? 'error' : 'ok', $error ?? $ok);
     }
 
     private function faltanteParaListo(array $requerido, ?int $pedidoId = null, bool $bloquearProductos = false): ?string

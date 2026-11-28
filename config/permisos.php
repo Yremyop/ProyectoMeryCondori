@@ -29,11 +29,13 @@ return [
 
     'pedidos.ver' => ['Administrador', 'Vendedor'],
     'pedidos.registrar' => ['Vendedor'],
-    'pedidos.editar' => ['Vendedor'],    // cambiar estado y cancelar
+    'pedidos.editar' => ['Vendedor'],    // cambiar estado, cancelar y reenviar a aprobación
+    'pedidos.aprobar' => ['Administrador'], // aprueba u observa los pedidos personalizados
 
     'ventas.ver' => ['Administrador', 'Vendedor'],
     'ventas.registrar' => ['Vendedor'],
-    'ventas.editar' => ['Vendedor'],     // incluye anular
+    'ventas.editar' => ['Vendedor'],     // incluye solicitar la anulación
+    'ventas.anular' => ['Administrador'], // aprueba o rechaza las solicitudes de anulación
 
     'reportes.ver' => ['Administrador'],
 
