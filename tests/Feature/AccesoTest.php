@@ -69,7 +69,7 @@ class AccesoTest extends TestCase
 
         $this->post('/login', ['usuario' => 'admin', 'password' => 'admin12345'])->assertStatus(500);
         $this->assertDatabaseMissing('log_seguridad', ['tipo_evento' => 'login_fallido']);
-        $this->assertSame(0, RateLimiter::attempts('login:admin@test.com|127.0.0.1'));
+        $this->assertSame(0, RateLimiter::attempts('login:admin|127.0.0.1'));
     }
 
     public function test_bloqueo_tras_cinco_intentos_fallidos(): void
@@ -309,11 +309,11 @@ class AccesoTest extends TestCase
     public function test_cuenta_con_rol_retirado_no_puede_entrar_ni_conservar_la_sesion(): void
     {
         $almacenero = Usuario::create([
-            'nombre' => 'Almacenero Antiguo', 'usuario' => 'almacenero@test.com',
+            'nombre' => 'Almacenero Antiguo', 'usuario' => 'almacenero',
             'password' => 'almacenero123', 'rol' => 'Almacenero', 'estado' => 'Activo',
         ]);
 
-        $this->post('/login', ['usuario' => 'almacenero@test.com', 'password' => 'almacenero123'])
+        $this->post('/login', ['usuario' => 'almacenero', 'password' => 'almacenero123'])
             ->assertSessionHasErrors();
         $this->assertGuest();
 
@@ -324,7 +324,7 @@ class AccesoTest extends TestCase
     public function test_seed_usuarios_crea_administrador_y_vendedor_y_desactiva_al_almacenero(): void
     {
         $rhay = Usuario::create([
-            'nombre' => 'Rhay', 'usuario' => 'rhay778@gmail.com',
+            'nombre' => 'Rhay', 'usuario' => 'rhay',
             'password' => 'almacen123', 'rol' => 'Almacenero', 'estado' => 'Activo',
         ]);
 
@@ -334,11 +334,11 @@ class AccesoTest extends TestCase
         $this->assertSame(3, Usuario::count()); // la cuenta de Rhay se conserva (historial) pero queda inactiva
         $this->assertSame(2, Usuario::where('estado', 'Activo')->count());
         $this->assertDatabaseHas('usuarios', ['id' => $rhay->id, 'estado' => 'Inactivo']);
-        $this->assertTrue(Hash::check('admin123', Usuario::where('usuario', 'merycondorim971@gmail.com')->value('password')));
-        $this->assertTrue(Hash::check('vendedor123', Usuario::where('usuario', 'sandralh.condori.2005@gmail.com')->value('password')));
-        $this->post('/login', ['usuario' => 'rhay778@gmail.com', 'password' => 'almacen123'])->assertSessionHasErrors();
+        $this->assertTrue(Hash::check('admin123', Usuario::where('usuario', 'mery.admin')->value('password')));
+        $this->assertTrue(Hash::check('vendedor123', Usuario::where('usuario', 'sandra.vendedor')->value('password')));
+        $this->post('/login', ['usuario' => 'rhay', 'password' => 'almacen123'])->assertSessionHasErrors();
         $this->assertGuest();
-        $this->post('/login', ['usuario' => 'sandralh.condori.2005@gmail.com', 'password' => 'vendedor123'])
+        $this->post('/login', ['usuario' => 'sandra.vendedor', 'password' => 'vendedor123'])
             ->assertRedirect(route('dashboard'));
     }
 
@@ -347,7 +347,7 @@ class AccesoTest extends TestCase
         $this->seed(\Database\Seeders\UsuariosAccesoSeeder::class);
 
         $this->assertSame(2, Usuario::count());
-        $this->assertDatabaseMissing('usuarios', ['usuario' => 'rhay778@gmail.com']);
+        $this->assertDatabaseMissing('usuarios', ['usuario' => 'rhay']);
         $this->assertSame(0, Usuario::where('rol', 'Almacenero')->count());
     }
     public function test_seed_limpia_cuenta_legacy_sin_historial(): void
@@ -366,7 +366,7 @@ class AccesoTest extends TestCase
     public function test_seed_archiva_cuenta_legacy_con_ventas_para_preservar_el_historial(): void
     {
         $usuario = Usuario::create([
-            'nombre' => 'Mery Legacy', 'usuario' => 'merycondorim97@gmail.com',
+            'nombre' => 'Mery Legacy', 'usuario' => 'merycondorim97',
             'password' => 'clave-existente', 'rol' => 'Almacenero', 'estado' => 'Activo',
         ]);
         $venta = \App\Models\Venta::create([
@@ -396,9 +396,9 @@ class AccesoTest extends TestCase
         }
 
         foreach ([
-            ['Mery Condori Mamani', 'merycondorim971@gmail.com', 'Administrador'],
-            ['Rhay', 'rhay778@gmail.com', 'Almacenero'],
-            ['Sandra Condori', 'sandralh.condori.2005@gmail.com', 'Vendedor'],
+            ['Mery Condori Mamani', 'mery.admin', 'Administrador'],
+            ['Rhay', 'rhay', 'Almacenero'],
+            ['Sandra Condori', 'sandra.vendedor', 'Vendedor'],
         ] as [$nombre, $usuario, $rol]) {
             Usuario::create([
                 'nombre' => $nombre, 'usuario' => $usuario,
@@ -411,15 +411,15 @@ class AccesoTest extends TestCase
         foreach (['vendedor', 'vendedor2', 'admin'] as $usuario) {
             $this->assertDatabaseMissing('usuarios', ['usuario' => $usuario]);
         }
-        foreach (['merycondorim971@gmail.com', 'rhay778@gmail.com', 'sandralh.condori.2005@gmail.com'] as $usuario) {
+        foreach (['mery.admin', 'rhay', 'sandra.vendedor'] as $usuario) {
             $this->assertDatabaseHas('usuarios', ['usuario' => $usuario, 'estado' => 'Activo']);
         }
 
-        $this->actingAs(Usuario::where('usuario', 'merycondorim971@gmail.com')->firstOrFail())
+        $this->actingAs(Usuario::where('usuario', 'mery.admin')->firstOrFail())
             ->get('/usuarios')->assertOk()
             ->assertDontSee('vendedor2')
-            ->assertDontSee('vendedor</td>', false)
-            ->assertDontSee('admin</td>', false);
+            ->assertDontSee('">vendedor</td>', false)
+            ->assertDontSee('">admin</td>', false);
     }
 
     public function test_seed_reasigna_ventas_a_sandra_y_elimina_usuarios_de_prueba(): void
@@ -429,7 +429,7 @@ class AccesoTest extends TestCase
             'password' => 'prueba123', 'rol' => 'Vendedor', 'estado' => 'Inactivo',
         ]);
         $sandra = Usuario::create([
-            'nombre' => 'Sandra Condori', 'usuario' => 'sandralh.condori.2005@gmail.com',
+            'nombre' => 'Sandra Condori', 'usuario' => 'sandra.vendedor',
             'password' => 'acceso123', 'rol' => 'Vendedor', 'estado' => 'Activo',
         ]);
         $venta = \App\Models\Venta::create([
@@ -462,7 +462,7 @@ class AccesoTest extends TestCase
             app(\Database\Seeders\LimpiarUsuariosPruebaSeeder::class)->run();
             $this->fail('El seeder debía detenerse sin la cuenta activa de Sandra.');
         } catch (\RuntimeException $exception) {
-            $this->assertStringContainsString('sandralh.condori.2005@gmail.com', $exception->getMessage());
+            $this->assertStringContainsString('sandra.vendedor', $exception->getMessage());
         }
 
         $this->assertDatabaseHas('usuarios', ['id' => $usuario->id, 'estado' => 'Inactivo']);
@@ -478,5 +478,98 @@ class AccesoTest extends TestCase
         $this->post('/clientes', ['nombre' => 'X', 'documento' => '1'])->assertStatus(419);
         $this->assertDatabaseHas('log_seguridad', ['tipo_evento' => 'csrf_invalido']);
         $this->assertDatabaseMissing('clientes', ['nombre' => 'X']);
+    }
+
+    // ---------- Acceso solo con nombre de usuario y gestión de contraseñas ----------
+    public function test_las_cuentas_de_acceso_usan_nombre_de_usuario_sin_correo(): void
+    {
+        $this->seed(\Database\Seeders\UsuariosAccesoSeeder::class);
+
+        $this->assertSame(['mery.admin', 'sandra.vendedor'], Usuario::orderBy('id')->pluck('usuario')->all());
+        $this->assertSame(0, Usuario::where('usuario', 'like', '%@%')->count());
+        $this->assertFalse(Schema::hasColumn('usuarios', 'email'));
+        $this->assertTrue(Hash::check('admin123', Usuario::where('usuario', 'mery.admin')->value('password')));
+        $this->assertTrue(Hash::check('vendedor123', Usuario::where('usuario', 'sandra.vendedor')->value('password')));
+
+        $this->post('/login', ['usuario' => 'mery.admin', 'password' => 'admin123'])->assertRedirect(route('dashboard'));
+        $this->get('/')->assertOk()->assertSee('mery.admin')->assertDontSee('@gmail');
+    }
+
+    public function test_la_migracion_renombra_las_cuentas_que_usaban_correo_y_conserva_su_historial(): void
+    {
+        $mery = Usuario::create(['nombre' => 'Mery', 'usuario' => 'merycondorim971@gmail.com', 'password' => 'admin123', 'rol' => 'Administrador', 'estado' => 'Activo']);
+        $sandra = Usuario::create(['nombre' => 'Sandra', 'usuario' => 'sandralh.condori.2005@gmail.com', 'password' => 'vendedor123', 'rol' => 'Vendedor', 'estado' => 'Activo']);
+        $otro = Usuario::create(['nombre' => 'Otro', 'usuario' => 'rhay778@gmail.com', 'password' => 'x', 'rol' => 'Vendedor', 'estado' => 'Inactivo']);
+        $venta = \App\Models\Venta::create(['cliente_id' => $this->cliente()->id, 'usuario_id' => $sandra->id, 'fecha' => today(), 'total' => 10]);
+
+        (require database_path('migrations/2026_12_03_000001_usuarios_sin_correo.php'))->up();
+
+        $this->assertSame('mery.admin', $mery->fresh()->usuario);
+        $this->assertSame('sandra.vendedor', $sandra->fresh()->usuario);
+        $this->assertSame('rhay778', $otro->fresh()->usuario);
+        $this->assertSame($sandra->id, $venta->fresh()->usuario_id); // mismo registro: el historial se mantiene
+        $this->post('/login', ['usuario' => 'sandra.vendedor', 'password' => 'vendedor123'])->assertRedirect(route('dashboard'));
+    }
+
+    public function test_login_muestra_aviso_para_recuperar_la_clave_con_el_administrador(): void
+    {
+        $this->get('/login')->assertOk()
+            ->assertSee('¿Olvidaste tu contraseña?')
+            ->assertSee('Solicita al administrador el restablecimiento de tu clave')
+            ->assertSee('<label for="usuario">Usuario</label>', false)
+            ->assertDontSee('correo')
+            ->assertDontSee('email');
+    }
+
+    public function test_cualquier_usuario_cambia_su_propia_contrasena(): void
+    {
+        $vendedor = $this->vendedor(['password' => 'clave-vieja-1']);
+        $this->actingAs($vendedor);
+
+        $this->get(route('cuenta.password'))->assertOk()->assertSee('Contraseña actual')->assertSee('Confirmar nueva contraseña');
+        $this->get('/')->assertSee(route('cuenta.password'), false); // enlace en el perfil de la barra lateral
+
+        $enviar = fn (array $d) => $this->put(route('cuenta.password.update'), $d);
+        $enviar(['password_actual' => 'incorrecta', 'password' => 'clave-nueva-1', 'password_confirmation' => 'clave-nueva-1'])->assertSessionHasErrors('password_actual');
+        $enviar(['password_actual' => 'clave-vieja-1', 'password' => 'clave-nueva-1', 'password_confirmation' => 'otra-cosa'])->assertSessionHasErrors('password');
+        $enviar(['password_actual' => 'clave-vieja-1', 'password' => 'corta', 'password_confirmation' => 'corta'])->assertSessionHasErrors('password');
+        $enviar(['password_actual' => 'clave-vieja-1', 'password' => 'clave-vieja-1', 'password_confirmation' => 'clave-vieja-1'])->assertSessionHasErrors('password');
+        $this->assertTrue(Hash::check('clave-vieja-1', $vendedor->fresh()->password));
+
+        $enviar(['password_actual' => 'clave-vieja-1', 'password' => 'clave-nueva-1', 'password_confirmation' => 'clave-nueva-1'])->assertSessionHas('ok');
+        $this->assertTrue(Hash::check('clave-nueva-1', $vendedor->fresh()->password));
+        $this->assertDatabaseHas('log_seguridad', ['tipo_evento' => 'cambio_password']);
+
+        $this->post('/logout');
+        $this->post('/login', ['usuario' => 'vend', 'password' => 'clave-nueva-1'])->assertRedirect(route('dashboard'));
+    }
+
+    public function test_el_administrador_restablece_la_contrasena_de_otro_usuario(): void
+    {
+        $admin = $this->admin();
+        $vendedor = $this->vendedor();
+
+        $this->actingAs($vendedor)->post(route('usuarios.password', $admin), ['password' => 'x1234567', 'password_confirmation' => 'x1234567'])->assertForbidden();
+
+        $this->actingAs($admin);
+        $this->get('/usuarios')->assertOk()->assertSee('Restablecer contraseña')->assertSee(route('usuarios.password', $vendedor), false);
+        $this->post(route('usuarios.password', $vendedor), ['password' => 'nueva-clave-9', 'password_confirmation' => 'otra'])->assertSessionHasErrors('password');
+        $this->post(route('usuarios.password', $admin), ['password' => 'nueva-clave-9', 'password_confirmation' => 'nueva-clave-9'])->assertSessionHas('error');
+        $this->post(route('usuarios.password', $vendedor), ['password' => 'nueva-clave-9', 'password_confirmation' => 'nueva-clave-9'])->assertSessionHas('ok');
+
+        $this->assertTrue(Hash::check('nueva-clave-9', $vendedor->fresh()->password));
+        $this->assertDatabaseHas('log_seguridad', ['tipo_evento' => 'password_restablecido']);
+        $this->post('/logout');
+        $this->post('/login', ['usuario' => 'vend', 'password' => 'nueva-clave-9'])->assertRedirect(route('dashboard'));
+    }
+
+    public function test_el_nombre_de_usuario_acepta_punto_y_rechaza_correos(): void
+    {
+        $this->actingAs($this->admin());
+        $base = ['nombre' => 'Nuevo', 'password' => 'clave-larga-1', 'rol' => 'Vendedor'];
+
+        $this->post('/usuarios', $base + ['usuario' => 'nuevo@correo.com'])->assertSessionHasErrors('usuario');
+        $this->post('/usuarios', $base + ['usuario' => 'juan.vendedor'])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('usuarios', ['usuario' => 'juan.vendedor']);
     }
 }

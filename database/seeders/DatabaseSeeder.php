@@ -19,8 +19,8 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call(UsuariosAccesoSeeder::class);
-        $admin = Usuario::where('usuario', 'merycondorim971@gmail.com')->firstOrFail();
-        $vend = Usuario::where('usuario', 'sandralh.condori.2005@gmail.com')->firstOrFail();
+        $admin = Usuario::where('usuario', 'mery.admin')->firstOrFail();
+        $vend = Usuario::where('usuario', 'sandra.vendedor')->firstOrFail();
 
         $clientes = collect([
             ['Juan Pérez', '1234567', '70000001', 'juan@example.com'],

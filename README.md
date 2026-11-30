@@ -36,16 +36,19 @@ Pruebas: `docker compose exec app php artisan test`. Para detenerlo: `docker com
 (los datos quedan en el volumen `db-data`; `docker compose down -v` los borra).
 
 Usuarios de acceso (**cambia estas contraseñas antes de publicar**):
-`merycondorim971@gmail.com` / `admin123` (Administrador) ·
-`sandralh.condori.2005@gmail.com` / `vendedor123` (Vendedor).
-El seeder `UsuariosAccesoSeeder` actualiza estas dos cuentas sin duplicarlas, deja inactivas las cuentas del rol Almacenero (retirado; se conservan por su historial) y guarda las contraseñas usando el cast hasheado del modelo. También limpia la cuenta antigua `merycondorim97@gmail.com` (o `merycondorim97`); si tiene ventas o ingresos de inventario asociados, la archiva e inactiva para conservar el historial.
+`mery.admin` / `admin123` (Administrador) ·
+`sandra.vendedor` / `vendedor123` (Vendedor).
+El acceso es solo con **nombre de usuario y contraseña**; el sistema no usa correo electrónico para los usuarios.
+El seeder `UsuariosAccesoSeeder` actualiza estas dos cuentas sin duplicarlas, deja inactivas las cuentas del rol Almacenero (retirado; se conservan por su historial) y guarda las contraseñas usando el cast hasheado del modelo. También limpia la cuenta antigua `merycondorim97`; si tiene ventas o ingresos de inventario asociados, la archiva e inactiva para conservar el historial.
 
-En una base ya instalada, aplica las migraciones pendientes y actualiza las cuentas con:
+**Contraseñas.** Cada usuario cambia la suya en "Cambiar contraseña" (enlace bajo su nombre en la barra lateral: pide la actual, la nueva y su confirmación). Si alguien la olvida, el Administrador le asigna una nueva desde *Usuarios → Restablecer contraseña*; en el login, "¿Olvidaste tu contraseña?" indica que debe pedírselo al administrador.
+
+En una base ya instalada, aplica las migraciones pendientes (la migración `usuarios_sin_correo` renombra en su mismo registro las cuentas que usaban un correo como usuario, conservando su historial) y actualiza las cuentas con:
 `docker compose exec app php artisan migrate` y
 `docker compose exec app php artisan db:seed --class=UsuariosAccesoSeeder`.
 Para eliminar las cuentas inactivas de prueba `vendedor`, `vendedor2` y `admin` sin tocar los accesos reales:
 `docker compose exec app php artisan db:seed --class=LimpiarUsuariosPruebaSeeder`.
-Ese seeder solo elimina esos nombres con su rol esperado y estado `Inactivo`; reasigna sus ventas a `sandralh.condori.2005@gmail.com` y se detiene si encuentra ingresos de inventario asociados. También se ejecuta al cargar `UsuariosAccesoSeeder`.
+Ese seeder solo elimina esos nombres con su rol esperado y estado `Inactivo`; reasigna sus ventas a `sandra.vendedor` y se detiene si encuentra ingresos de inventario asociados. También se ejecuta al cargar `UsuariosAccesoSeeder`.
 
 Pruebas automáticas: `php artisan test` (login, bloqueo, permisos, ventas, pedidos, inventario, reportes).
 
@@ -104,7 +107,7 @@ Edita `htdocs/.env` en el File Manager: `APP_URL` (tu dirección, con `https://`
 **5. Probar**
 
 Abre tu sitio (la primera visita muestra una verificación de InfinityFree, es normal) y entra con
-el correo `merycondorim971@gmail.com` y la contraseña de `contrasenas.txt`.
+el usuario `mery.admin` y la contraseña de `contrasenas.txt`.
 Si ves *Error 500*, revisa `htdocs/storage/logs/laravel.log`.
 
 **Actualizar después de cambios**

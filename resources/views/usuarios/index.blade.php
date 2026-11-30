@@ -53,6 +53,8 @@
                   </select>
                   <button type="submit" class="btn btn-outline btn-small">Cambiar rol</button>
                 </form>
+                <button type="button" class="btn btn-outline btn-small" data-abrir-dialogo="restablecer-modal"
+                        data-accion="{{ route('usuarios.password', $u) }}" data-etiqueta="{{ $u->nombre }} ({{ $u->usuario }})">Restablecer contraseña</button>
                 @endunless
               </div>
             </td>
@@ -72,8 +74,8 @@
       <div class="field"><label>Nombre</label><input type="text" name="nombre" value="{{ old('nombre') }}" required></div>
       <div class="field">
         <label>Usuario</label>
-        <input type="text" name="usuario" value="{{ old('usuario') }}" minlength="3" maxlength="50" pattern="[A-Za-z0-9_\-]+" autocapitalize="none" required>
-        <div class="hint">Con este nombre inicia sesión. Sin espacios.</div>
+        <input type="text" name="usuario" value="{{ old('usuario') }}" minlength="3" maxlength="50" pattern="[A-Za-z0-9._\-]+" placeholder="sandra.vendedor" autocapitalize="none" required>
+        <div class="hint">Con este nombre inicia sesión. Letras, números, punto, guion o guion bajo; sin espacios.</div>
       </div>
       <div class="field">
         <label>Contraseña</label>
@@ -95,4 +97,27 @@
   </div>
 
 </div>
+
+<dialog class="app-dialog" id="restablecer-modal" aria-labelledby="restablecer-titulo">
+  <div class="app-dialog-head">
+    <h3 id="restablecer-titulo">Restablecer contraseña</h3>
+    <button type="button" class="app-dialog-close" data-cerrar-dialogo aria-label="Cerrar ventana" title="Cerrar">&times;</button>
+  </div>
+  <form method="POST" action="">
+    @csrf
+    <p class="hint" style="margin:0 0 12px;">Nueva contraseña para <strong data-dialogo-etiqueta></strong>. Comunícasela al usuario.</p>
+    <div class="field">
+      <label for="restablecer-password">Nueva contraseña</label>
+      <input id="restablecer-password" type="password" name="password" minlength="8" autocomplete="new-password" required>
+      <div class="hint">Mínimo 8 caracteres. Se guarda cifrada con bcrypt.</div>
+    </div>
+    <div class="field">
+      <label for="restablecer-confirmacion">Confirmar contraseña</label>
+      <input id="restablecer-confirmacion" type="password" name="password_confirmation" minlength="8" autocomplete="new-password" required>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary btn-block">Guardar contraseña</button>
+    </div>
+  </form>
+</dialog>
 @endsection

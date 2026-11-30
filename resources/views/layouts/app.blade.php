@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=25">
+<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=26">
 </head>
 <body class="@yield('body-class')">
 @php
@@ -39,8 +39,9 @@
     <div class="rail-user">
       <div class="rail-user-avatar">{{ iniciales($user->nombre) }}</div>
       <strong class="rail-user-name">{{ $user->nombre }}</strong>
-      <span class="rail-user-email">{{ $user->usuario }}</span>
+      <span class="rail-user-usuario">{{ $user->usuario }}</span>
       <span class="rail-user-role">{{ $user->rol }}</span>
+      <a class="rail-user-link{{ $activo === 'cuenta' ? ' is-active' : '' }}" href="{{ route('cuenta.password') }}">Cambiar contraseña</a>
     </div>
 
     <nav class="rail-nav">
@@ -154,6 +155,6 @@
     </main>
   </div>
 </div>
-<script src="{{ asset('js/app.js') }}?v=26" defer></script>
+<script src="{{ asset('js/app.js') }}?v=27" defer></script>
 </body>
 </html>

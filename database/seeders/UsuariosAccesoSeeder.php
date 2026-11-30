@@ -15,13 +15,13 @@ class UsuariosAccesoSeeder extends Seeder
     {
         $usuarios = [
             [
-                'usuario' => 'merycondorim971@gmail.com',
+                'usuario' => 'mery.admin',
                 'nombre' => 'Mery Condori Mamani',
                 'password' => 'admin123',
                 'rol' => 'Administrador',
             ],
             [
-                'usuario' => 'sandralh.condori.2005@gmail.com',
+                'usuario' => 'sandra.vendedor',
                 'nombre' => 'Sandra Condori',
                 'password' => 'vendedor123',
                 'rol' => 'Vendedor',
@@ -54,10 +54,7 @@ class UsuariosAccesoSeeder extends Seeder
 
     private function limpiarCuentasAnteriores(): void
     {
-        $anteriores = Usuario::whereIn('usuario', [
-            'merycondorim97@gmail.com',
-            'merycondorim97',
-        ])->get();
+        $anteriores = Usuario::where('usuario', 'merycondorim97')->get();
 
         foreach ($anteriores as $anterior) {
             $tieneVentas = Venta::where('usuario_id', $anterior->id)->exists();

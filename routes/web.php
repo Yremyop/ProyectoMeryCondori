@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\BusquedaController;
 use App\Http\Controllers\ClienteController;
+use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FacturaController;
 use App\Http\Controllers\InventarioController;
@@ -24,6 +25,10 @@ Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')-
 // Cada ruta exige un permiso de config/permisos.php (middleware "permiso:<módulo>.<acción>"); sin él responde 403.
 Route::middleware(['auth', 'activo', 'throttle:app'])->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->middleware('permiso:dashboard.ver')->name('dashboard');
+
+    // Cuenta propia: cualquier usuario autenticado cambia su contraseña.
+    Route::get('/cuenta/password', [CuentaController::class, 'editarPassword'])->name('cuenta.password');
+    Route::put('/cuenta/password', [CuentaController::class, 'actualizarPassword'])->name('cuenta.password.update');
 
     Route::middleware('permiso:buscar.ver')->group(function () {
         Route::get('/buscar/sugerencias', [BusquedaController::class, 'sugerencias'])->name('buscar.sugerencias');
@@ -92,6 +97,7 @@ Route::middleware(['auth', 'activo', 'throttle:app'])->group(function () {
     Route::get('/usuarios', [UsuarioController::class, 'index'])->middleware('permiso:usuarios.ver')->name('usuarios.index');
     Route::post('/usuarios', [UsuarioController::class, 'store'])->middleware('permiso:usuarios.registrar')->name('usuarios.store');
     Route::middleware('permiso:usuarios.editar')->group(function () {
+        Route::post('/usuarios/{usuario}/password', [UsuarioController::class, 'restablecerPassword'])->name('usuarios.password');
         Route::patch('/usuarios/{usuario}/estado', [UsuarioController::class, 'cambiarEstado'])->name('usuarios.estado');
         Route::patch('/usuarios/{usuario}/rol', [UsuarioController::class, 'cambiarRol'])->name('usuarios.rol');
     });

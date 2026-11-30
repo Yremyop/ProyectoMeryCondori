@@ -82,18 +82,18 @@ class Pdfs
     {
         $pdf = new SimplePdf();
         $cabecera = function () use ($pdf) {
-            $pdf->texto(50, 790, 'Historial de ventas', 16);
-            $pdf->texto(50, 770, 'Generado: ' . now()->format('d/m/Y H:i'));
-            $pdf->linea(50, 750, 560, 750);
+            $pdf->texto(50, 760, 'Historial de ventas', 16);
+            $pdf->texto(50, 742, 'Generado: ' . now()->format('d/m/Y H:i'));
+            $pdf->linea(50, 730, 560, 730);
         };
         $cabecera();
 
-        $y = 725;
+        $y = 705;
         foreach ($ventas as $v) {
             if ($y < 70) {
                 $pdf->nuevaPagina();
                 $cabecera();
-                $y = 725;
+                $y = 705;
             }
             $items = $v->detalles->map(fn ($d) => $d->cantidad . 'x ' . ($d->producto->nombre ?? ''))->implode(', ');
             $linea = $v->id . ' | ' . ($v->cliente->nombre ?? '') . ' | ' . $v->fecha->format('Y-m-d') . ' | ' . $items;

@@ -28,6 +28,7 @@
     initProductoBasePedido();
     initPedidoPersonalizado();
     initFeedbackModal();
+    initDialogosPorAtributo();
   });
 
   /* Navegación lateral: colapsable en escritorio y desplegable en móvil */
@@ -802,6 +803,32 @@
     dialog.showModal();
 
     return dialog;
+  }
+
+  /** data-abrir-dialogo="id" abre ese diálogo; data-accion fija el action de su formulario y data-etiqueta el texto de [data-dialogo-etiqueta]. */
+  function initDialogosPorAtributo() {
+    document.addEventListener('click', function (event) {
+      var abrir = event.target.closest('[data-abrir-dialogo]');
+      if (abrir) {
+        var dialogo = document.getElementById(abrir.getAttribute('data-abrir-dialogo'));
+        if (!dialogo || typeof dialogo.showModal !== 'function') return;
+        var form = dialogo.querySelector('form');
+        if (form && abrir.hasAttribute('data-accion')) form.action = abrir.getAttribute('data-accion');
+        var etiqueta = dialogo.querySelector('[data-dialogo-etiqueta]');
+        if (etiqueta && abrir.hasAttribute('data-etiqueta')) etiqueta.textContent = abrir.getAttribute('data-etiqueta');
+        if (form) form.reset();
+        dialogo.showModal();
+        return;
+      }
+      var cerrar = event.target.closest('[data-cerrar-dialogo]');
+      if (cerrar) {
+        cerrar.closest('dialog').close();
+        return;
+      }
+      if (event.target.matches('dialog[open]') && event.target.id && document.querySelector('[data-abrir-dialogo="' + event.target.id + '"]')) {
+        event.target.close();
+      }
+    });
   }
 
   function initFeedbackModal() {

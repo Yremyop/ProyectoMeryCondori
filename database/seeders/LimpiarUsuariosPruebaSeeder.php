@@ -52,14 +52,14 @@ class LimpiarUsuariosPruebaSeeder extends Seeder
             $ids = $candidatos->modelKeys();
             $ventasReasignadas = $ids === [] ? 0 : Venta::whereIn('usuario_id', $ids)->count();
             if ($ventasReasignadas > 0) {
-                $destinatario = Usuario::where('usuario', 'sandralh.condori.2005@gmail.com')
+                $destinatario = Usuario::where('usuario', 'sandra.vendedor')
                     ->where('rol', 'Vendedor')
                     ->where('estado', 'Activo')
                     ->first();
 
                 if ($destinatario === null) {
                     throw new RuntimeException(
-                        'No se reasignaron ventas: la cuenta activa sandralh.condori.2005@gmail.com no existe con rol Vendedor.'
+                        'No se reasignaron ventas: la cuenta activa sandra.vendedor no existe con rol Vendedor.'
                     );
                 }
 
@@ -80,7 +80,7 @@ class LimpiarUsuariosPruebaSeeder extends Seeder
             $this->command->info("Usuarios de prueba eliminados definitivamente: {$eliminados}.");
             if ($ventasReasignadas > 0) {
                 $this->command->info(
-                    "Ventas reasignadas a sandralh.condori.2005@gmail.com: {$ventasReasignadas}."
+                    "Ventas reasignadas a sandra.vendedor: {$ventasReasignadas}."
                 );
             }
             if ($omitidos !== []) {

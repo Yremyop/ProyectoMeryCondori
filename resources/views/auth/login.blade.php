@@ -24,7 +24,7 @@
       @csrf
       <div class="field">
         <label for="usuario">Usuario</label>
-        <input type="text" id="usuario" name="usuario" value="{{ old('usuario') }}" placeholder="admin" autocapitalize="none" required autofocus>
+        <input type="text" id="usuario" name="usuario" value="{{ old('usuario') }}" placeholder="usuario" autocapitalize="none" required autofocus>
       </div>
       <div class="field">
         <label for="password">Contraseña</label>
@@ -33,11 +33,23 @@
       <button type="submit" class="btn btn-primary btn-block btn-lg">Ingresar al sistema</button>
     </form>
 
+    <button type="button" class="login-olvido" data-abrir-dialogo="olvido-modal">¿Olvidaste tu contraseña?</button>
+
     <div class="login-note">
       Tras {{ $maxIntentos }} intentos fallidos la cuenta se bloquea {{ $bloqueoMin }} minutos.
     </div>
   </div>
 </div>
-<script src="{{ asset('js/app.js') }}?v=21" defer></script>
+<!--<dialog class="app-dialog" id="olvido-modal" aria-labelledby="olvido-titulo">
+  <div class="app-dialog-head">
+    <h3 id="olvido-titulo">¿Olvidaste tu contraseña?</h3>
+    <button type="button" class="app-dialog-close" data-cerrar-dialogo aria-label="Cerrar ventana" title="Cerrar">&times;</button>
+  </div>
+  <p style="margin:0 0 14px;">Solicita al administrador el restablecimiento de tu clave. Él te asignará una nueva contraseña para que vuelvas a ingresar.</p>
+  <div class="confirm-actions">
+    <button type="button" class="btn btn-primary" data-cerrar-dialogo>Entendido</button>
+  </div>
+</dialog>-->
+<script src="{{ asset('js/app.js') }}?v=27" defer></script>
 </body>
 </html>

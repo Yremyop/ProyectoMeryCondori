@@ -173,7 +173,7 @@ log_seguridad          (bitácora, sin relaciones)
 
 | Tabla | Campos clave | Notas |
 |---|---|---|
-| `usuarios` | `usuario` (único), `password` (bcrypt), `rol` VARCHAR, `estado` ENUM | Login por nombre de usuario (antes era por correo; la migración 5 lo convirtió). Los roles se validan en la aplicación. |
+| `usuarios` | `usuario` (único), `password` (bcrypt), `rol` VARCHAR, `estado` ENUM | Login solo por nombre de usuario (letras, números, punto, guion y guion bajo; sin correo). La migración `usuarios_sin_correo` renombró las cuentas que usaban un correo (p. ej. `mery.admin`, `sandra.vendedor`). Los roles se validan en la aplicación. |
 | `clientes` | `nombre`, `documento` (CI/NIT), `telefono`, `email` | El documento se valida único ignorando espacios y mayúsculas. |
 | `productos` | `codigo` (único), `categoria`, `color`, `precio` DECIMAL(10,2), `stock`, `stock_minimo`, `imagen`, `activo` | Borrado **lógico** (`activo = false`). |
 | `ventas` | `cliente_id`, `usuario_id`, `fecha`, `total`, `descuento` | Cabecera. |
@@ -233,7 +233,8 @@ El descuento de stock al vender y el alta del producto de un pedido personalizad
 
 ### 6.2 Login (`LoginController`)
 
-- Usuario + contraseña; solo entra si `estado = Activo`.
+- Nombre de usuario + contraseña (sin correo); solo entra si `estado = Activo` y su rol está habilitado.
+- "¿Olvidaste tu contraseña?" abre un aviso: el Administrador la restablece desde *Usuarios*. Cada usuario cambia la suya en *Cambiar contraseña* (actual, nueva y confirmación).
 - **5 intentos fallidos** seguidos para el par *usuario|IP* → bloqueo de **10 minutos** (`RateLimiter`).
 - Además, máximo **7 peticiones de login por minuto por IP** (`throttle:login`).
 - Mensaje **genérico** ("Usuario o contraseña incorrectos"): no revela si el usuario existe.
@@ -439,15 +440,12 @@ Conócelas **antes** de que te las digan; reconocerlas con una propuesta suma pu
 | Limitación | Por qué es así | Cómo se mejoraría |
 |---|---|---|
 | **El comprobante dice "Factura" pero no es factura fiscal del SIN** (no tiene NIT del emisor, CUF, código de control ni QR). | El alcance era la gestión interna. | Integrar el Sistema de Facturación en Línea del SIN (SIAT) o renombrar el documento a "Nota de venta". **Prepara bien esta respuesta.** |
-| **No se puede anular una venta.** | No estaba en el alcance. | Estado `anulada` + devolución de stock en transacción, solo admin, con registro en bitácora. |
 | El **carrito vive en la sesión**: si la sesión expira (120 min) se pierde. | Simple y suficiente para una venta en mostrador. | Guardar borradores en la base. |
-| Los **pedidos no reservan stock**; se verifica al pasar a *Listo* y otra vez al vender. | Evita bloquear inventario por pedidos que pueden cancelarse. | Tabla de reservas. |
 | **Código de producto**: dos altas simultáneas con el mismo prefijo podrían chocar con el índice único (está anotado en el código). | Solo el admin crea productos; es muy improbable. | Reintentar o usar una secuencia por prefijo. |
 | En PHP el dinero se maneja como `float` y se redondea a 2 decimales (en la base es DECIMAL exacto). | Cantidades pequeñas; `round(…, 2)` en cada cálculo. | Trabajar en centavos (enteros) o con BCMath. |
-| La factura de un pedido no muestra el adelanto ya pagado. | — | Agregar adelanto y saldo al comprobante. |
 | Catálogo y clientes se listan sin paginar (517 productos). | Filtros por categoría/color lo hacen manejable. | Paginación como en inventario. |
 | Hosting gratuito sin backups ni SLA. | Costo cero. | Hosting pagado + `mysqldump` programado. |
-| Sin recuperación de contraseña por correo. | No hay servidor de correo; el admin crea las cuentas. | Reset por correo o que el admin restablezca la contraseña. |
+| Sin recuperación de contraseña por correo. | El sistema no maneja correos de usuarios: el usuario cambia su clave desde su perfil y, si la olvida, el Administrador le asigna una nueva (queda en la bitácora). | Cambio obligatorio de la clave asignada en el siguiente ingreso. |
 | Las pruebas usan SQLite: el bloqueo `FOR UPDATE` no se prueba de verdad. | Rapidez de las pruebas. | Correr la suite también contra MySQL. |
 | La CSP permite `'unsafe-inline'` en estilos. | Las vistas tienen estilos en línea (`style="..."`). | Mover estilos a `style.css` y quitar `unsafe-inline`. |
 
