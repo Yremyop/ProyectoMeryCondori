@@ -29,7 +29,28 @@
     initPedidoPersonalizado();
     initFeedbackModal();
     initDialogosPorAtributo();
+    initSemanasDelMes();
   });
+
+  /* Reporte semanal: al cambiar el mes, rehace "Semana 1..5" con sus fechas (bloques de 7 días). */
+  function initSemanasDelMes() {
+    Array.prototype.forEach.call(document.querySelectorAll('select[data-mes-semanas]'), function (mes) {
+      var semana = mes.form && mes.form.querySelector('select[data-semanas]');
+      if (!semana) return;
+      mes.addEventListener('change', function () {
+        var partes = mes.value.split('-');
+        var dias = new Date(+partes[0], +partes[1], 0).getDate();
+        var elegida = +semana.value || 1;
+        var dd = function (n) { return (n < 10 ? '0' : '') + n + '/' + partes[1]; };
+        semana.innerHTML = '';
+        for (var n = 1; n <= Math.ceil(dias / 7); n++) {
+          var inicio = (n - 1) * 7 + 1;
+          semana.add(new Option('Semana ' + n + ' (' + dd(inicio) + ' al ' + dd(Math.min(inicio + 6, dias)) + ')', n));
+        }
+        semana.value = Math.min(elegida, semana.options.length);
+      });
+    });
+  }
 
   /* Navegación lateral: colapsable en escritorio y desplegable en móvil */
   function initRail() {

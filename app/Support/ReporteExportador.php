@@ -21,6 +21,12 @@ class ReporteExportador
         array $totales,
         array $anchos
     ): string {
+        // Los importes llegan como float (para Excel); en el PDF se muestran con dos decimales.
+        $formato = fn ($v) => is_float($v) ? number_format($v, 2, ',', '') : $v;
+        $filas = array_map(fn ($f) => array_map($formato, $f), $filas);
+        $resumen = array_map(fn ($r) => [$r[0], $formato($r[1])], $resumen);
+        $totales = array_map($formato, $totales);
+
         $pdf = new SimplePdf(true);
         $margen = 24;
         $tamano = 7;
@@ -101,61 +107,23 @@ class ReporteExportador
      * @param array<int,array<int,string|int|float>> $filas
      * @param array<int,array{0:string,1:string|int|float}> $resumen
      * @param array<int,string|int|float> $totales
+     * @param array<int,array{titulo:string,datos:array<string,int|float>}> $graficos
      */
     public static function excel(
         string $titulo,
+        string $periodo,
         array $encabezados,
         array $filas,
         array $resumen,
-        array $totales
+        array $totales,
+        array $graficos = []
     ): string {
-        $archivo = fopen('php://temp', 'r+');
-        if ($archivo === false) {
-            throw new \RuntimeException('No se pudo crear el archivo de reporte.');
-        }
-
-        fwrite($archivo, "\xEF\xBB\xBF");
-        self::csvFila($archivo, ['Bordados T&O']);
-        self::csvFila($archivo, [$titulo]);
-        self::csvFila($archivo, ['Generado', now()->format('d/m/Y H:i')]);
-        foreach ($resumen as $linea) {
-            self::csvFila($archivo, $linea);
-        }
-        self::csvFila($archivo, []);
-        self::csvFila($archivo, $encabezados);
-        foreach ($filas as $fila) {
-            self::csvFila($archivo, $fila);
-        }
-        if ($totales !== []) {
-            self::csvFila($archivo, $totales);
-        }
-
-        rewind($archivo);
-        $contenido = stream_get_contents($archivo);
-        fclose($archivo);
-        if ($contenido === false) {
-            throw new \RuntimeException('No se pudo leer el archivo de reporte generado.');
-        }
-
-        return $contenido;
+        return ExcelReporte::generar($titulo, $periodo, $encabezados, $filas, $resumen, $totales, $graficos);
     }
 
     public static function nombreArchivo(string $tipo, string $titulo, string $extension): string
     {
         return 'reporte_' . $tipo . '_' . Str::slug($titulo) . '.' . $extension;
-    }
-
-    /** @param resource $archivo */
-    private static function csvFila($archivo, array $valores): void
-    {
-        $valores = array_map(function ($valor) {
-            $valor = (string) $valor;
-            return preg_match('/^[=+\-@\t\r]/', $valor) ? "'" . $valor : $valor;
-        }, $valores);
-
-        if (fputcsv($archivo, $valores, ';', '"', '\\') === false) {
-            throw new \RuntimeException('No se pudo escribir una fila del reporte.');
-        }
     }
 
     /** @return array<int,string> */

@@ -96,7 +96,7 @@
 
       <div class="field">
         <label>Celular</label>
-        <input type="tel" name="telefono" value="{{ old('telefono', $editando->telefono) }}" inputmode="numeric" maxlength="8" pattern="[67][0-9]{7}" title="8 dígitos, empieza con 6 o 7" placeholder="70000000">
+        <input type="tel" name="telefono" value="{{ old('telefono', $editando->telefono) }}" inputmode="numeric" maxlength="8" pattern="[67][0-9]{7}" title="8 dígitos, de 60000000 a 79999999" placeholder="70000000">
       </div>
 
       <div class="field">
@@ -150,7 +150,7 @@
     <div class="field">
       <label for="cliente-telefono">CELULAR</label>
       <input id="cliente-telefono" type="tel" name="telefono" value="{{ $editando ? '' : old('telefono') }}"
-             inputmode="numeric" maxlength="8" pattern="[67][0-9]{7}" placeholder="70000000"
+             inputmode="numeric" maxlength="8" pattern="[67][0-9]{7}" title="8 dígitos, de 60000000 a 79999999" placeholder="70000000"
              @if (!$editando && $errors->has('telefono')) aria-invalid="true" aria-describedby="cliente-telefono-error" @endif>
       @if (!$editando) @error('telefono')<div class="field-error" id="cliente-telefono-error">{{ $message }}</div>@enderror @endif
     </div>

@@ -16,6 +16,7 @@
       : null;
 @endphp
 
+<section class="dashboard-kpis" aria-label="Métricas principales">
     <article class="dashboard-kpi dashboard-kpi-primary">
       <span class="dashboard-kpi-icon">{{ icono('ventas', 20) }}</span>
       <div class="dashboard-kpi-label">Ventas del mes</div>

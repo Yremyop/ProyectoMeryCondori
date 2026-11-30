@@ -68,8 +68,8 @@ class ModulosTest extends TestCase
         $this->assertSame('70000001', $ana->telefono);
         $this->get(route('clientes.index'))->assertOk()->assertSee('Ana');
 
-        // Celular boliviano: 8 dígitos y empieza en 6 o 7.
-        foreach (['7000000', '50000000', '7000000a', '700000011'] as $malo) {
+        // Celular boliviano: 8 dígitos, de 60000000 a 79999999.
+        foreach (['7000000', '50000000', '59999999', '80000000', '7000000a', '700000011'] as $malo) {
             $this->post('/clientes', ['nombre' => 'X', 'documento' => '999', 'telefono' => $malo])->assertSessionHasErrors('telefono');
         }
 
@@ -135,7 +135,7 @@ class ModulosTest extends TestCase
         $this->get(route('inventario.index'))
             ->assertOk()
             ->assertSee('data-live-search-form', false)
-            ->assertSee('name="buscar"', false)
+            ->assertDontSee('name="buscar"', false) // el campo "Buscar producto" se quitó a propósito; se usa el buscador superior
             ->assertSee('data-live-results="inventario"', false);
         $this->actingAs($this->admin);
         $this->get(route('reportes.index'))
@@ -1557,9 +1557,9 @@ class ModulosTest extends TestCase
 
         $excel = $this->get('/reportes?tipo=pedidos&desde=2026-01-01&hasta=2026-01-31&export=excel')->assertOk();
         $this->assertStringContainsString('Reporte mensual mes de enero', $excel->getContent());
-        $this->assertStringContainsString('Bordados T&O', $excel->getContent());
+        $this->assertStringContainsString('Bordados T&amp;O', $excel->getContent());
         $this->assertStringContainsString('Pedido', $excel->getContent());
-        $this->assertStringContainsString('40,00', $excel->getContent());
+        $this->assertStringContainsString('<v>40</v>', $excel->getContent());
         $pdf = $this->get('/reportes?tipo=pedidos&desde=2026-01-01&hasta=2026-01-31&export=pdf')->assertOk();
         $this->assertStringStartsWith('%PDF-1.4', $pdf->getContent());
         $this->assertStringContainsString('Reporte mensual mes de enero', $pdf->getContent());
@@ -1581,7 +1581,7 @@ class ModulosTest extends TestCase
         $this->get('/reportes?desde=2026-11-01&hasta=2026-11-30')
             ->assertViewHas('tituloReporte', 'Reporte mensual mes de noviembre');
         $this->get('/reportes?desde=2026-11-01&hasta=2026-11-07')
-            ->assertViewHas('tituloReporte', 'Reporte semanal 01/11/2026 al 07/11/2026');
+            ->assertViewHas('tituloReporte', 'Reporte semanal: semana 1 de noviembre 2026 (01/11/2026 al 07/11/2026)');
     }
 
     public function test_exportaciones_de_ventas_respetan_filtros_y_conservan_titulo_y_totales(): void
@@ -1618,11 +1618,11 @@ class ModulosTest extends TestCase
         $this->assertSame('excel', $parametrosExportacion['export']);
 
         $excel = $this->get('/reportes?' . $query . '&export=excel')->assertOk();
-        $this->assertStringContainsString('text/csv', $excel->headers->get('Content-Type'));
+        $this->assertStringContainsString('spreadsheetml.sheet', $excel->headers->get('Content-Type'));
         $this->assertStringContainsString('Reporte semanal', $excel->getContent());
         $this->assertStringContainsString('Producto exportado', $excel->getContent());
         $this->assertStringNotContainsString('Producto no filtrado', $excel->getContent());
-        $this->assertStringContainsString('20,00', $excel->getContent());
+        $this->assertStringContainsString('<v>20</v>', $excel->getContent());
 
         $pdf = $this->get('/reportes?' . $query . '&export=pdf')->assertOk();
         $this->assertStringContainsString('application/pdf', $pdf->headers->get('Content-Type'));
@@ -1972,6 +1972,113 @@ class ModulosTest extends TestCase
         $conFiltro = $this->get('/reportes?producto=' . $p->id);
         $this->assertNull($conFiltro->viewData('descuentos'));
         $this->assertEquals(30.0, $conFiltro->viewData('ingresos'));
+    }
+
+    public function test_reporte_de_ventas_filtra_por_vendedor(): void
+    {
+        $p = $this->producto(['precio' => 10, 'stock' => 10]);
+        $vender = fn (int $cant) => $this->post('/ventas', [
+            'cliente_id' => $this->cliente()->id, 'productos' => [['producto_id' => $p->id, 'cantidad' => $cant]],
+        ])->assertSessionHasNoErrors();
+        $vender(1);
+        $otro = $this->vendedor(['nombre' => 'Otra Vendedora', 'usuario' => 'otra.vendedora']);
+        $this->actingAs($otro);
+        $vender(3);
+
+        $this->actingAs($this->admin);
+        $todos = $this->get('/reportes')->assertSee('Todos los vendedores')->assertSee('Otra Vendedora (otra.vendedora)');
+        $this->assertEquals(40.0, $todos->viewData('ingresos'));
+        $filtrado = $this->get('/reportes?vendedor=' . $otro->id);
+        $this->assertEquals(30.0, $filtrado->viewData('ingresos'));
+        $this->assertSame(1, $filtrado->viewData('numVentas'));
+        $this->get('/reportes?vendedor=' . $otro->id . '&export=excel')->assertOk();
+
+        // Los pedidos no guardan vendedor: el filtro no se ofrece ni se aplica.
+        $this->get('/reportes?tipo=pedidos&vendedor=' . $otro->id)->assertOk()
+            ->assertViewHas('vendedorId', 0)->assertDontSee('Todos los vendedores');
+    }
+
+    public function test_reportes_agrupados_por_producto_categoria_y_vendedor(): void
+    {
+        $a = $this->producto(['codigo' => 'AGA', 'nombre' => 'Parche A', 'categoria' => 'Esp. Aventureros', 'precio' => 10, 'stock' => 50]);
+        $b = $this->producto(['codigo' => 'AGB', 'nombre' => 'Parche B', 'categoria' => 'Emblema Aventureros', 'precio' => 5, 'stock' => 50]);
+        $vender = fn (array $lineas) => $this->post('/ventas', [
+            'cliente_id' => $this->cliente()->id,
+            'productos' => array_map(fn ($l) => ['producto_id' => $l[0]->id, 'cantidad' => $l[1]], $lineas),
+        ])->assertSessionHasNoErrors();
+        $vender([[$a, 3], [$b, 2]]); // vendedor de prueba: 30 + 10
+        $otra = $this->vendedor(['nombre' => 'Otra Vendedora', 'usuario' => 'otra.vendedora']);
+        $this->actingAs($otra);
+        $vender([[$a, 1]]); // 10
+
+        $this->actingAs($this->admin);
+        $this->get('/reportes')->assertSee('<div class="report-agrupados" hidden>', false) // tarjetas ocultas a pedido
+            ->assertSee('Por producto')
+            ->assertSee('Por categoría')->assertSee('Por vendedor')->assertSee('Agrupar por');
+
+        $p = $this->get('/reportes?agrupar=producto')->assertOk()->assertSee('Ventas por producto');
+        $this->assertSame([
+            ['Parche A', 'Esp. Aventureros', 4, 2, 40.0, '80,0 %'],
+            ['Parche B', 'Emblema Aventureros', 2, 1, 10.0, '20,0 %'],
+        ], $p->viewData('agrupado')['filas']);
+        $this->assertSame(['TOTAL', '', 6, 2, 50.0, '100,0 %'], $p->viewData('agrupado')['totales']);
+        $this->assertStringStartsWith('Ventas por producto — ', $p->viewData('tituloReporte'));
+
+        $c = $this->get('/reportes?agrupar=categoria')->viewData('agrupado');
+        $this->assertSame(['Esp. Aventureros', 1, 4, 2, 40.0, '80,0 %'], $c['filas'][0]);
+
+        $v = $this->get('/reportes?agrupar=vendedor')->viewData('agrupado');
+        $this->assertSame(['Vendedor Prueba (vend)', 1, 5, 40.0, 40.0, '80,0 %'], $v['filas'][0]);
+        $this->assertSame(['Otra Vendedora (otra.vendedora)', 1, 1, 10.0, 10.0, '20,0 %'], $v['filas'][1]);
+
+        // Se combina con los demás filtros y con las tarjetas de periodo; exporta PDF y Excel con gráficos.
+        $filtrada = $this->get('/reportes?agrupar=vendedor&producto=' . $b->id)->viewData('agrupado');
+        $this->assertCount(1, $filtrada['filas']);
+        $this->get('/reportes?agrupar=producto&rango=mes')->assertOk()->assertViewHas('desde', today()->startOfMonth()->toDateString());
+        $pdf = $this->get('/reportes?agrupar=categoria&export=pdf')->assertOk();
+        $this->assertStringContainsString('reporte_ventas_por_categoria_', $pdf->headers->get('Content-Disposition'));
+        $excel = $this->get('/reportes?agrupar=vendedor&rango=anio&export=excel')->assertOk()->getContent();
+        $this->assertStringContainsString('Ventas por vendedor', $excel);
+        $this->assertStringContainsString('Ingresos por vendedor (Bs)', $excel);
+        // En pedidos no aplica: se muestra el reporte normal.
+        $this->get('/reportes?tipo=pedidos&agrupar=producto')->assertOk()->assertViewHas('agrupar', '');
+    }
+
+    public function test_reportes_por_semana_del_mes_mes_trimestre_y_anio(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-11-30 10:00'));
+        $this->actingAs($this->admin);
+
+        $r = $this->get('/reportes?tipo=pedidos')->assertOk()
+            ->assertSee('Reporte semanal')->assertSee('Reporte mensual')->assertSee('Reporte trimestral')->assertSee('Reporte anual')
+            ->assertSee('Semana 5 (29/11 al 30/11)')->assertSee('T4 · octubre a diciembre')
+            ->assertSee('Reporte personalizado')->assertSee('Más filtros');
+        // Por defecto: semana del mes de hoy (30 → semana 5), mes, trimestre y año actuales.
+        $this->assertSame(['mes' => '2026-11', 'semana' => 5, 'anio' => 2026, 'trimestre' => 4], $r->viewData('seleccion'));
+        $this->assertArrayHasKey('2026-11', $r->viewData('opcionesPeriodo')['meses']);
+        $this->assertCount(4, \App\Http\Controllers\ReporteController::etiquetasSemanas('2026-02')); // febrero 2026: 4 semanas
+        $this->assertCount(5, \App\Http\Controllers\ReporteController::etiquetasSemanas('2024-02')); // bisiesto: semana 5 = 29/02
+
+        $casos = [
+            'rango=semana&mes=2026-11&semana=2' => ['2026-11-08', '2026-11-14', 'Reporte semanal: semana 2 de noviembre 2026 (08/11/2026 al 14/11/2026)'],
+            'rango=semana&mes=2026-11&semana=5' => ['2026-11-29', '2026-11-30', 'Reporte semanal: semana 5 de noviembre 2026 (29/11/2026 al 30/11/2026)'],
+            'rango=semana&mes=2026-02&semana=9' => ['2026-02-22', '2026-02-28', 'Reporte semanal: semana 4 de febrero 2026 (22/02/2026 al 28/02/2026)'],
+            'rango=mes&mes=2026-10' => ['2026-10-01', '2026-10-31', 'Reporte mensual mes de octubre'],
+            'rango=trimestre&anio=2026&trimestre=2' => ['2026-04-01', '2026-06-30', 'Reporte trimestral T2 2026 (abril a junio)'],
+            'rango=anio&anio=2025' => ['2025-01-01', '2025-12-31', 'Reporte Anual 2025'],
+        ];
+        foreach ($casos as $query => [$desde, $hasta, $titulo]) {
+            $v = $this->get('/reportes?tipo=ventas&' . $query)->assertOk();
+            $this->assertSame([$desde, $hasta, $titulo], [$v->viewData('desde'), $v->viewData('hasta'), $v->viewData('tituloReporte')], $query);
+            // Los enlaces de exportación del panel quedan con el rango ya resuelto.
+            $this->assertStringContainsString("desde=$desde&hasta=$hasta", $v->viewData('pdfLink'));
+        }
+
+        $pdf = $this->get('/reportes?tipo=pedidos&rango=trimestre&anio=2026&trimestre=4&export=pdf')->assertOk();
+        $this->assertStringContainsString('application/pdf', $pdf->headers->get('Content-Type'));
+        $excel = $this->get('/reportes?tipo=ventas&rango=semana&mes=2026-11&semana=1&export=excel')->assertOk();
+        $this->assertStringContainsString('semana 1 de noviembre 2026', $excel->getContent());
+        $this->get('/reportes?desde=2026-11-03&hasta=2026-11-20')->assertViewHas('tituloReporte', 'Reporte del 03/11/2026 al 20/11/2026');
     }
 
     public function test_un_error_en_el_modal_de_venta_muestra_un_solo_dialogo_de_observacion(): void

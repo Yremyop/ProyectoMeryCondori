@@ -141,7 +141,7 @@ class VentaController extends Controller
             'cliente_id.exists' => 'El cliente seleccionado ya no existe.',
             'cliente_nombre.required_without' => 'Ingresa el nombre completo del cliente.',
             'cliente_documento.required_without' => 'Ingresa el CI/NIT del cliente.',
-            'cliente_telefono.regex' => 'El celular debe tener 8 dígitos y empezar con 6 o 7.',
+            'cliente_telefono.regex' => 'El celular debe tener 8 dígitos, de 60000000 a 79999999 (empieza con 6 o 7).',
         ]);
 
         $esVentaDesdeModal = array_key_exists('productos', $datos);

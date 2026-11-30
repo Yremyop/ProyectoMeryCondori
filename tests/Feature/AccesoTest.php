@@ -511,11 +511,12 @@ class AccesoTest extends TestCase
         $this->post('/login', ['usuario' => 'sandra.vendedor', 'password' => 'vendedor123'])->assertRedirect(route('dashboard'));
     }
 
-    public function test_login_muestra_aviso_para_recuperar_la_clave_con_el_administrador(): void
+    public function test_login_solo_pide_usuario_y_contrasena_sin_aviso_de_olvido(): void
     {
+        // El aviso "¿Olvidaste tu contraseña?" está oculto a pedido de la usuaria.
         $this->get('/login')->assertOk()
-            ->assertSee('¿Olvidaste tu contraseña?')
-            ->assertSee('Solicita al administrador el restablecimiento de tu clave')
+            ->assertDontSee('¿Olvidaste tu contraseña?')
+            ->assertDontSee('olvido-modal')
             ->assertSee('<label for="usuario">Usuario</label>', false)
             ->assertDontSee('correo')
             ->assertDontSee('email');
@@ -527,7 +528,7 @@ class AccesoTest extends TestCase
         $this->actingAs($vendedor);
 
         $this->get(route('cuenta.password'))->assertOk()->assertSee('Contraseña actual')->assertSee('Confirmar nueva contraseña');
-        $this->get('/')->assertSee(route('cuenta.password'), false); // enlace en el perfil de la barra lateral
+        $this->get('/')->assertDontSee(route('cuenta.password'), false); // el enlace de la barra lateral está oculto; la ruta sigue activa
 
         $enviar = fn (array $d) => $this->put(route('cuenta.password.update'), $d);
         $enviar(['password_actual' => 'incorrecta', 'password' => 'clave-nueva-1', 'password_confirmation' => 'clave-nueva-1'])->assertSessionHasErrors('password_actual');

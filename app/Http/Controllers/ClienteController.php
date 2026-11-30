@@ -76,7 +76,7 @@ class ClienteController extends Controller
             'email' => ['nullable', 'email', 'max:150'],
         ], [
             'documento.required' => 'Ingresa el carnet/NIT del cliente.',
-            'telefono.regex' => 'El celular debe tener 8 dígitos y empezar con 6 o 7.',
+            'telefono.regex' => 'El celular debe tener 8 dígitos, de 60000000 a 79999999 (empieza con 6 o 7).',
         ]);
 
         $datos['nombre'] = trim($datos['nombre']);

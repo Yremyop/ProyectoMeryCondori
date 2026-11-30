@@ -21,10 +21,6 @@
       <form method="GET" action="{{ route('productos.index') }}" class="filters"
             data-live-search-form data-live-target="productos">
         <div class="field">
-          <label>Buscar producto</label>
-          <input type="text" name="buscar" placeholder="Código o nombre…" value="{{ $buscar }}">
-        </div>
-        <div class="field">
           <label>Categoría</label>
           <select name="categoria">
             <option value="">Todas las categorías</option>

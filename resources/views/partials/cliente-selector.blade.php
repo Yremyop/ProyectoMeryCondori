@@ -64,7 +64,7 @@
     </div>
     <div class="field">
       <label for="{{ $prefijoCliente }}-telefono">Celular</label>
-      <input id="{{ $prefijoCliente }}-telefono" type="tel" name="cliente_telefono" maxlength="30"
+      <input id="{{ $prefijoCliente }}-telefono" type="tel" name="cliente_telefono" maxlength="9" pattern="[67][0-9]{3}[ \-]?[0-9]{4}" title="8 dígitos, de 60000000 a 79999999"
              value="{{ $telefonoCliente }}" data-cliente-telefono inputmode="tel" placeholder="70000000"
              @if ($errors->has('cliente_telefono')) aria-invalid="true" @endif>
       @error('cliente_telefono')<div class="field-error">{{ $message }}</div>@enderror

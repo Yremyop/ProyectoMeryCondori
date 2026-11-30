@@ -16,10 +16,7 @@
 <div class="card">
   <form method="GET" action="{{ route('inventario.index') }}" class="filters"
         data-live-search-form data-live-target="inventario">
-    <div class="field">
-      <label>Buscar producto</label>
-      <input type="text" name="buscar" placeholder="Código o nombre…" value="{{ $buscar }}">
-    </div>
+    
     <div class="field">
       <label>Categoría</label>
       <select name="categoria">

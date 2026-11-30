@@ -398,6 +398,7 @@ tbody td{
 tbody tr:last-child td{border-bottom:none;}
 tbody tr:hover{background:var(--surface-2);}
 tbody td strong,tbody td b{color:var(--ink);font-weight:600;}
+tfoot td{padding:10px 12px;border-top:1px solid var(--line);background:var(--surface-2);color:var(--ink);font-variant-numeric:tabular-nums;}
 th.right,td.right{text-align:right;}
 td.right,td.num{font-variant-numeric:tabular-nums;}
 td.muted{color:var(--ink-muted);}
@@ -647,6 +648,29 @@ input:focus,select:focus,textarea:focus{
 .report-brand strong{display:block;color:var(--ink-muted);font-size:11px;font-weight:700;letter-spacing:.04em;}
 .report-brand h1{margin:2px 0 0;font-size:18px;font-weight:700;}
 .report-screen-title{padding:14px 18px;}
+.report-agrupados[hidden]{display:none;}
+/* Oculto a pedido: subtítulo "Descarga rápida por periodo…" de Reportes (sigue en la vista). */
+.reportes-page .page-head .sub{display:none;}
+.reportes-page .page-head:not(:has(.page-head-actions)){display:none;}
+/* Reportes: tarjetas por periodo y panel personalizado */
+.report-section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;}
+.report-section-head h2,.report-toolbar-head h2{font-size:14px;font-weight:700;margin:0;}
+.report-tipo{display:flex;gap:6px;}
+.report-periodos{margin-bottom:16px;}
+.report-periodo{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:18px 16px;}
+.report-periodo-icono{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--emerald-soft);color:var(--emerald);}
+.report-periodo h3{margin:4px 0 0;font-size:15px;font-weight:700;color:var(--ink);}
+.report-periodo p{margin:0;font-size:12px;color:var(--ink-muted);}
+.report-periodo-acciones{display:flex;gap:8px;margin-top:auto;padding-top:8px;width:100%;}
+.report-periodo-acciones .btn{flex:1;justify-content:center;}
+.report-periodo-ver{font-size:12px;font-weight:600;color:var(--emerald);background:none;border:0;padding:4px 6px;cursor:pointer;font-family:inherit;}
+.report-periodo-ver:hover{text-decoration:underline;}
+.report-periodo-campos{display:grid;gap:6px;width:100%;margin-top:4px;}
+.report-periodo-campos select{height:var(--h-sm);font-size:12.5px;}
+.report-toolbar-head{display:flex;flex-direction:column;gap:2px;}
+.report-toolbar-head .hint{font-size:12px;color:var(--ink-muted);}
+.report-mas summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--emerald);margin-bottom:10px;}
+.report-mas:not([open]) summary{margin-bottom:0;}
 
 /* Clientes (listado + alta) */
 .clientes-grid{display:grid;grid-template-columns:2fr 1fr;gap:14px;align-items:start;}
@@ -1051,9 +1075,10 @@ button.rail-item { background: none; border: 0; width: 100%; font: inherit; colo
 .dashboard-details .card{min-width:0;}
 
 @media (max-width:1250px){
-  .dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .dashboard-kpis{gap:12px;}
 }
 @media (max-width:1080px){
+  .dashboard-kpis{grid-template-columns:1fr;}
   .dashboard-overview{grid-template-columns:1fr;}
   .dashboard-donut-card{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(0,1fr);column-gap:18px;}
   .dashboard-donut-card>.dashboard-card-head{grid-column:1/-1;}
@@ -1069,7 +1094,7 @@ button.rail-item { background: none; border: 0; width: 100%; font: inherit; colo
 }
 @media (max-width:640px){
   .dashboard-page .content{gap:13px;padding:14px 12px 22px;}
-  .dashboard-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;}
+  .dashboard-kpis{gap:9px;}
   .dashboard-kpi{min-height:122px;padding:14px 13px;border-radius:11px;}
   .dashboard-kpi-icon{top:12px;right:12px;width:32px;height:32px;}
   .dashboard-kpi-icon svg{width:17px;height:17px;}
