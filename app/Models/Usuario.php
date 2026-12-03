@@ -2,19 +2,45 @@
 
 namespace App\Models;
 
+use App\Notifications\RestablecerPassword;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
 
 class Usuario extends Authenticatable
 {
+    use Notifiable;
+
     protected $table = 'usuarios';
 
     public const UPDATED_AT = null;
     /** Roles activos. Ver config/permisos.php para habilitar otro. */
     public const ROLES = ['Administrador', 'Vendedor'];
 
-    protected $fillable = ['nombre', 'usuario', 'password', 'rol', 'estado'];
+    protected $fillable = ['nombre', 'usuario', 'password', 'rol', 'estado', 'correo_recuperacion', 'celular_recuperacion'];
 
-    protected $hidden = ['password'];
+    protected $hidden = ['password', 'correo_recuperacion', 'celular_recuperacion'];
+
+    /** Solo el Administrador recupera su contraseña por correo; los demás se la piden a él. */
+    public function puedeRecuperarPorCorreo(): bool
+    {
+        return $this->esAdmin() && $this->activo() && filled($this->correo_recuperacion);
+    }
+
+    // El restablecimiento usa el correo de recuperación (el acceso sigue siendo por nombre de usuario).
+    public function getEmailForPasswordReset(): string
+    {
+        return (string) $this->correo_recuperacion;
+    }
+
+    public function routeNotificationForMail(): ?string
+    {
+        return $this->correo_recuperacion;
+    }
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new RestablecerPassword($token));
+    }
 
     protected function casts(): array
     {

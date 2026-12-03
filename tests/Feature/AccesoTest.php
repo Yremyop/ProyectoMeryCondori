@@ -516,10 +516,83 @@ class AccesoTest extends TestCase
         $this->get('/login')->assertOk()
             ->assertSee('¿Olvidaste tu contraseña?')
             ->assertSee('data-abrir-dialogo="olvido-modal"', false)
-            ->assertSee('Solicita al administrador el restablecimiento de tu clave')
+            ->assertSee('solicita al administrador el restablecimiento de tu clave')
             ->assertSee('<label for="usuario">Usuario</label>', false)
-            ->assertDontSee('correo')
-            ->assertDontSee('email');
+            ->assertSee('action="' . route('password.email') . '"', false)
+            ->assertDontSee('type="email"', false) // el acceso sigue siendo solo con nombre de usuario
+            ->assertDontSee('name="email"', false);
+    }
+
+    // ---------- Recuperación de contraseña del Administrador por correo ----------
+    public function test_el_administrador_recupera_su_contrasena_con_un_enlace_a_su_correo(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        $admin = $this->admin(['correo_recuperacion' => 'admin.recuperacion@example.com', 'password' => 'clave-vieja-1']);
+
+        $this->post(route('password.email'), ['usuario_recuperacion' => ' ADMIN '])
+            ->assertRedirect()->assertSessionHas('ok');
+        $token = null;
+        \Illuminate\Support\Facades\Notification::assertSentTo($admin, \App\Notifications\RestablecerPassword::class,
+            function ($n, $canales, $notificable) use (&$token) {
+                $token = $n->token;
+                $correo = $n->toMail($notificable);
+                $this->assertStringContainsString(route('password.reset', ['token' => $n->token, 'usuario' => 'admin']), $correo->actionUrl);
+                return $notificable->routeNotificationFor('mail') === 'admin.recuperacion@example.com';
+            });
+        $this->assertDatabaseHas('log_seguridad', ['tipo_evento' => 'recuperacion_solicitada']);
+
+        $this->get(route('password.reset', ['token' => $token, 'usuario' => 'admin']))->assertOk()
+            ->assertSee('Restablecer contraseña')->assertSee('value="admin"', false);
+
+        $enviar = fn (array $d) => $this->post(route('password.update'), $d + ['usuario' => 'admin']);
+        $enviar(['token' => $token, 'password' => 'corta', 'password_confirmation' => 'corta'])->assertSessionHasErrors('password');
+        $enviar(['token' => 'token-falso', 'password' => 'clave-nueva-9', 'password_confirmation' => 'clave-nueva-9'])->assertSessionHas('error');
+        $this->assertTrue(Hash::check('clave-vieja-1', $admin->fresh()->password));
+
+        $enviar(['token' => $token, 'password' => 'clave-nueva-9', 'password_confirmation' => 'clave-nueva-9'])
+            ->assertRedirect(route('login'))->assertSessionHas('ok');
+        $this->assertTrue(Hash::check('clave-nueva-9', $admin->fresh()->password));
+        $this->assertDatabaseHas('log_seguridad', ['tipo_evento' => 'password_recuperado']);
+
+        // El enlace solo sirve una vez; con la nueva clave entra al sistema.
+        $enviar(['token' => $token, 'password' => 'otra-clave-1', 'password_confirmation' => 'otra-clave-1'])->assertSessionHas('error');
+        $this->post('/login', ['usuario' => 'admin', 'password' => 'clave-nueva-9'])->assertRedirect(route('dashboard'));
+    }
+
+    public function test_la_recuperacion_por_correo_no_aplica_a_vendedores_ni_revela_usuarios(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        $this->vendedor(['correo_recuperacion' => 'vendedor@example.com']);
+        $this->admin(); // administrador sin correo de recuperación
+
+        $respuestas = [];
+        foreach (['vend', 'admin', 'no.existe'] as $usuario) {
+            $respuestas[] = $this->post(route('password.email'), ['usuario_recuperacion' => $usuario])->assertSessionHas('ok')->getSession()->get('ok');
+        }
+        $this->assertCount(1, array_unique($respuestas)); // misma respuesta: no revela qué cuentas existen
+        \Illuminate\Support\Facades\Notification::assertNothingSent();
+        $this->post(route('password.email'), [])->assertSessionHasErrors('usuario_recuperacion');
+    }
+
+    public function test_comando_guarda_los_datos_de_recuperacion_sin_tocar_la_contrasena(): void
+    {
+        $admin = $this->admin(['password' => 'admin12345']);
+        $this->artisan('usuarios:recuperacion', ['usuario' => 'admin', '--correo' => 'correo@example.com', '--celular' => '6752-9333'])
+            ->assertSuccessful();
+        $admin->refresh();
+        $this->assertSame(['correo@example.com', '67529333'], [$admin->correo_recuperacion, $admin->celular_recuperacion]);
+        $this->assertTrue(Hash::check('admin12345', $admin->password));
+
+        $this->artisan('usuarios:recuperacion', ['usuario' => 'admin', '--celular' => '12345'])->assertFailed();
+        $this->artisan('usuarios:recuperacion', ['usuario' => 'admin', '--correo' => 'no-es-correo'])->assertFailed();
+        $this->artisan('usuarios:recuperacion', ['usuario' => 'no.existe', '--correo' => 'a@b.com'])->assertFailed();
+
+        // El seeder toma los datos del .env (config auth.recuperacion_admin) para mery.admin.
+        config(['auth.recuperacion_admin' => ['correo' => 'mery@example.com', 'celular' => '67529333']]);
+        $this->seed(\Database\Seeders\UsuariosAccesoSeeder::class);
+        $mery = Usuario::where('usuario', 'mery.admin')->first();
+        $this->assertSame(['mery@example.com', '67529333'], [$mery->correo_recuperacion, $mery->celular_recuperacion]);
+        $this->assertArrayNotHasKey('correo_recuperacion', $mery->toArray()); // no se expone al serializar
     }
 
     public function test_cualquier_usuario_cambia_su_propia_contrasena(): void

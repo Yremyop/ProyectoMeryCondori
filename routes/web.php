@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RecuperarPasswordController;
 use App\Http\Controllers\BusquedaController;
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\CuentaController;
@@ -18,6 +19,11 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:login')->name('login.store');
+
+    // Recuperación de contraseña por correo (solo Administrador).
+    Route::post('/password/olvido', [RecuperarPasswordController::class, 'enviar'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/password/restablecer/{token}', [RecuperarPasswordController::class, 'mostrar'])->name('password.reset');
+    Route::post('/password/restablecer', [RecuperarPasswordController::class, 'restablecer'])->middleware('throttle:10,1')->name('password.update');
 });
 Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')->name('logout');
 

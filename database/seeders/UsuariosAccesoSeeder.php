@@ -49,6 +49,15 @@ class UsuariosAccesoSeeder extends Seeder
             Usuario::updateOrCreate(['usuario' => $usuario], $datos + ['estado' => 'Activo']);
         }
 
+        // Correo y celular de recuperación del Administrador, desde el .env (ADMIN_CORREO_RECUPERACION, ADMIN_CELULAR_RECUPERACION).
+        $recuperacion = array_filter([
+            'correo_recuperacion' => config('auth.recuperacion_admin.correo'),
+            'celular_recuperacion' => config('auth.recuperacion_admin.celular'),
+        ]);
+        if ($recuperacion !== []) {
+            Usuario::where('usuario', 'mery.admin')->update($recuperacion);
+        }
+
         $this->call(LimpiarUsuariosPruebaSeeder::class);
     }
 

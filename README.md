@@ -41,7 +41,10 @@ Usuarios de acceso (**cambia estas contraseñas antes de publicar**):
 El acceso es solo con **nombre de usuario y contraseña**; el sistema no usa correo electrónico para los usuarios.
 El seeder `UsuariosAccesoSeeder` actualiza estas dos cuentas sin duplicarlas, deja inactivas las cuentas del rol Almacenero (retirado; se conservan por su historial) y guarda las contraseñas usando el cast hasheado del modelo. También limpia la cuenta antigua `merycondorim97`; si tiene ventas o ingresos de inventario asociados, la archiva e inactiva para conservar el historial.
 
-**Contraseñas.** Cada usuario cambia la suya en "Cambiar contraseña" (enlace bajo su nombre en la barra lateral: pide la actual, la nueva y su confirmación). Si alguien la olvida, el Administrador le asigna una nueva desde *Usuarios → Restablecer contraseña*; en el login, "¿Olvidaste tu contraseña?" indica que debe pedírselo al administrador.
+**Contraseñas.** Si un Vendedor olvida la suya, el Administrador le asigna una nueva desde *Usuarios → Restablecer contraseña*. Si el **Administrador** olvida la suya, en el login "¿Olvidaste tu contraseña?" le envía un enlace (válido 60 minutos, de un solo uso) a su **correo de recuperación**; el acceso sigue siendo solo con nombre de usuario.
+
+- El correo y el celular de recuperación se guardan en la cuenta (no se publican en el login). En una base ya instalada: `php artisan usuarios:recuperacion mery.admin --correo=... --celular=...` (no cambia la contraseña). En una instalación nueva, el seeder los toma de `ADMIN_CORREO_RECUPERACION` y `ADMIN_CELULAR_RECUPERACION` del `.env`, que no se sube a git.
+- Para que el correo llegue de verdad, configura el envío en el `.env` (con `MAIL_MAILER=log` el correo solo se escribe en `storage/logs/laravel.log`). Con Gmail: `MAIL_MAILER=smtp`, `MAIL_HOST=smtp.gmail.com`, `MAIL_PORT=587`, `MAIL_USERNAME` y `MAIL_FROM_ADDRESS` = la cuenta Gmail, `MAIL_PASSWORD` = una *contraseña de aplicación* de Google (requiere verificación en dos pasos).
 
 En una base ya instalada, aplica las migraciones pendientes (la migración `usuarios_sin_correo` renombra en su mismo registro las cuentas que usaban un correo como usuario, conservando su historial) y actualiza las cuentas con:
 `docker compose exec app php artisan migrate` y

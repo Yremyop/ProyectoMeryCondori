@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=9">
+<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=32">
 </head>
 <body>
 <div class="login-wrap">
@@ -45,10 +45,19 @@
     <h3 id="olvido-titulo">¿Olvidaste tu contraseña?</h3>
     <button type="button" class="app-dialog-close" data-cerrar-dialogo aria-label="Cerrar ventana" title="Cerrar">&times;</button>
   </div>
-  <p style="margin:0 0 14px;">Solicita al administrador el restablecimiento de tu clave. Él te asignará una nueva contraseña para que vuelvas a ingresar.</p>
-  <div class="confirm-actions">
-    <button type="button" class="btn btn-primary" data-cerrar-dialogo>Entendido</button>
-  </div>
+  <p style="margin:0 0 14px;"><strong>Vendedor:</strong> solicita al administrador el restablecimiento de tu clave. Él te asignará una nueva contraseña para que vuelvas a ingresar.</p>
+  <form method="POST" action="{{ route('password.email') }}" class="olvido-admin">
+    @csrf
+    <p style="margin:0 0 10px;"><strong>Administrador:</strong> escribe tu usuario y te enviaremos un enlace a tu correo de recuperación.</p>
+    <div class="field">
+      <label for="usuario_recuperacion">Usuario</label>
+      <input type="text" id="usuario_recuperacion" name="usuario_recuperacion" placeholder="usuario" autocapitalize="none" maxlength="50" required>
+    </div>
+    <div class="confirm-actions">
+      <button type="button" class="btn btn-outline" data-cerrar-dialogo>Cerrar</button>
+      <button type="submit" class="btn btn-primary">Enviar enlace</button>
+    </div>
+  </form>
 </dialog>
 <script src="{{ asset('js/app.js') }}?v=29" defer></script>
 </body>

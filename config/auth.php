@@ -112,4 +112,13 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    | Datos de recuperación de la cuenta del Administrador (mery.admin). Se leen del .env para no
+    | guardar el correo ni el celular personales en el repositorio; el seeder los copia a la cuenta.
+    */
+    'recuperacion_admin' => [
+        'correo' => env('ADMIN_CORREO_RECUPERACION'),
+        'celular' => env('ADMIN_CELULAR_RECUPERACION'),
+    ],
+
 ];
