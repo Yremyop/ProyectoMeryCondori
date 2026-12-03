@@ -46,7 +46,7 @@
             @if ($p->tipo_pedido === 'personalizado')
               @php $productoPersonalizado = $p->items->first()?->producto; @endphp
               <div class="muted">Base genérica: {{ $p->productoBase->nombre ?? 'Ninguna' }}</div>
-              <div class="muted">{{ $p->tamano }} · {{ $p->colores }}</div>
+              <div class="muted">{{ $p->tamano }} · {{ $p->colores }}@if ($p->color_fondo) · Fondo: {{ $p->color_fondo }}@endif</div>
               <div class="muted">{{ $p->diseno }}</div>
               @if ($productoPersonalizado && $productoPersonalizado->imagen)
                 <a href="{{ $productoPersonalizado->imagen_url }}" target="_blank" rel="noopener">Ver imagen de referencia</a>
@@ -222,17 +222,18 @@
       </div>
     </form>
     @elseif ($registro === 'personalizado')
-      <div class="field"><div class="hint">Elige una base genérica y adapta el nombre, color y diseño. Se crea un producto específico con stock inicial cero; el administrador debe aprobar el pedido y, al aprobarlo, queda Listo para vender. Los personalizados se fabrican a pedido: no usan stock del inventario.</div></div>
+      <div class="field"><div class="hint">Indica el nombre, los colores y el diseño. Se crea un producto específico con stock inicial cero; el administrador debe aprobar el pedido y, al aprobarlo, queda Listo para vender. Los personalizados se fabrican a pedido: no usan stock del inventario.</div></div>
       <form method="POST" action="{{ route('pedidos.personalizado.store') }}" enctype="multipart/form-data" data-pedido-personalizado>
         @csrf
         <input type="hidden" name="estado" value="Pendiente">
 
         @include('partials.cliente-selector', ['clientes' => $clientes, 'prefijoCliente' => 'pedido-personalizado'])
 
-        <div class="field">
+        {{-- Oculto a pedido: la base genérica es opcional (vacía = "Ninguna"). La lógica sigue disponible. --}}
+        <div class="field" hidden>
           <label for="pedido-producto-base">Producto genérico base</label>
           <input class="pedido-search" type="search" data-filtro="pedido-producto-base" placeholder="Buscar base genérica…" aria-label="Buscar producto genérico base">
-          <select id="pedido-producto-base" name="producto_base_id" required data-producto-base>
+          <select id="pedido-producto-base" name="producto_base_id" data-producto-base>
             <option value="">Selecciona una base genérica</option>
             <option value="ninguna" data-producto-base-ninguna data-filtro-siempre
                     {{ (string) old('producto_base_id') === 'ninguna' ? 'selected' : '' }}>Ninguna</option>
@@ -269,6 +270,26 @@
             <label>Cantidad</label>
             <input type="number" name="cantidad" value="{{ old('cantidad', 1) }}" min="1" max="100000" required>
           </div>
+        </div>
+        <div class="field">
+          <label for="pedido-color-fondo">Color de fondo</label>
+          <select id="pedido-color-fondo" name="color_fondo" required data-color-otro-select
+                  @if ($errors->has('color_fondo')) aria-invalid="true" @endif>
+            <option value="">Selecciona el color de fondo</option>
+            @foreach (\App\Models\Pedido::COLORES_FONDO as $fondo)
+              <option value="{{ $fondo }}" {{ old('color_fondo') === $fondo ? 'selected' : '' }}>{{ $fondo }}</option>
+            @endforeach
+            <option value="Otro" {{ old('color_fondo') === 'Otro' ? 'selected' : '' }}>Otro</option>
+          </select>
+          @error('color_fondo')<div class="field-error">{{ $message }}</div>@enderror
+        </div>
+        <div class="field" data-color-otro-field @if (old('color_fondo') !== 'Otro') hidden @endif>
+          <label for="pedido-color-fondo-otro" class="sr-only">Especificar color de fondo</label>
+          <input id="pedido-color-fondo-otro" type="text" name="color_fondo_otro" value="{{ old('color_fondo_otro') }}"
+                 maxlength="60" placeholder="Especificar color..." data-requerido-si-otro
+                 @if (old('color_fondo') === 'Otro') required @endif
+                 @if ($errors->has('color_fondo_otro')) aria-invalid="true" @endif>
+          @error('color_fondo_otro')<div class="field-error">{{ $message }}</div>@enderror
         </div>
         <div class="field">
           <label>Descripción</label>

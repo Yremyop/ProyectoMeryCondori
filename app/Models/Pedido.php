@@ -30,8 +30,11 @@ class Pedido extends Model
     protected $fillable = [
         'cliente_id', 'producto_base_id', 'diseno', 'tamano', 'colores', 'fecha_entrega', 'adelanto', 'total_pedido', 'estado', 'created_at',
         'entregado_at', 'venta_id', 'tipo_pedido', 'priorizado',
-        'aprobacion', 'aprobacion_motivo', 'aprobado_por', 'aprobado_at',
+        'aprobacion', 'aprobacion_motivo', 'aprobado_por', 'aprobado_at', 'color_fondo',
     ];
+
+    /** Colores de fondo que se ofrecen en el pedido personalizado; además se admite "Otro" escrito a mano. */
+    public const COLORES_FONDO = ['Blanco', 'Negro', 'Rojo', 'Azul Marino', 'Celeste', 'Verde', 'Dorado'];
 
     protected function casts(): array
     {

@@ -616,6 +616,7 @@ class ModulosTest extends TestCase
         $cliente = $this->cliente(['nombre' => 'Cliente Diseño Guardado']);
         $base = $this->productoGenerico(['nombre' => 'Base genérica']);
         $this->post(route('pedidos.personalizado.store'), [
+            'color_fondo' => 'Blanco',
             'cliente_id' => $cliente->id,
             'producto_base_id' => $base->id,
             'nombre_producto' => 'Parche personalizado',
@@ -942,6 +943,7 @@ class ModulosTest extends TestCase
         $base = $this->productoGenerico();
 
         $this->post(route('pedidos.personalizado.store'), [
+            'color_fondo' => 'Blanco',
             'cliente_nombre' => 'Otro nombre',
             'cliente_documento' => '1234567',
             'producto_base_id' => $base->id,
@@ -961,6 +963,7 @@ class ModulosTest extends TestCase
         $this->assertSame('Cliente Existente', $cliente->fresh()->nombre);
 
         $this->post(route('pedidos.personalizado.store'), [
+            'color_fondo' => 'Blanco',
             'cliente_nombre' => 'Cliente Nuevo Personalizado',
             'cliente_documento' => '98-76 543',
             'producto_base_id' => $base->id,
@@ -990,6 +993,7 @@ class ModulosTest extends TestCase
             ->assertSee('>Ninguna</option>', false);
 
         $this->post(route('pedidos.personalizado.store'), [
+            'color_fondo' => 'Blanco',
             'cliente_id' => $cliente->id,
             'producto_base_id' => 'ninguna',
             'nombre_producto' => 'Parche sin base',
@@ -1025,6 +1029,7 @@ class ModulosTest extends TestCase
         $base = $this->productoGenerico();
 
         $this->post(route('pedidos.personalizado.store'), [
+            'color_fondo' => 'Blanco',
             'cliente_id' => $cliente->id,
             'producto_base_id' => $base->id,
             'guardar_en_catalogo' => '1',
@@ -1058,6 +1063,7 @@ class ModulosTest extends TestCase
         $cliente = $this->cliente();
 
         $this->post(route('pedidos.personalizado.store'), [
+            'color_fondo' => 'Blanco',
             'cliente_id' => $cliente->id,
             'producto_base_id' => 'ninguna',
             'guardar_en_catalogo' => '0',
@@ -1116,6 +1122,7 @@ class ModulosTest extends TestCase
         ]);
 
         $this->post(route('pedidos.personalizado.store'), [
+            'color_fondo' => 'Blanco',
             'cliente_id' => $cliente->id,
             'producto_base_id' => 'ninguna',
             'guardar_en_catalogo' => '1',
@@ -1143,6 +1150,7 @@ class ModulosTest extends TestCase
             $cantidad = 2;
             $total = $cantidad * $precio;
             $this->post(route('pedidos.personalizado.store'), [
+            'color_fondo' => 'Blanco',
                 'cliente_id' => $cliente->id,
                 'producto_base_id' => $base->id,
                 'nombre_producto' => 'Parche ' . $tamano,
@@ -1180,6 +1188,7 @@ class ModulosTest extends TestCase
         $cliente = $this->cliente();
         $base = $this->productoGenerico();
         $this->post(route('pedidos.personalizado.store'), [
+            'color_fondo' => 'Blanco',
             'cliente_id' => $cliente->id,
             'producto_base_id' => $base->id,
             'nombre_producto' => 'Parche especial',
@@ -1205,6 +1214,7 @@ class ModulosTest extends TestCase
         Storage::disk('public')->assertExists('productos/' . $producto->imagen);
 
         $this->post(route('pedidos.personalizado.store'), [
+            'color_fondo' => 'Blanco',
             'cliente_id' => $cliente->id,
             'producto_base_id' => $base->id,
             'nombre_producto' => 'Sin precio',
@@ -1219,6 +1229,7 @@ class ModulosTest extends TestCase
         $this->assertSame(1, Pedido::count());
 
         $this->post(route('pedidos.personalizado.store'), [
+            'color_fondo' => 'Blanco',
             'cliente_id' => $cliente->id,
             'producto_base_id' => $base->id,
             'nombre_producto' => 'No listo sin stock',
@@ -1238,6 +1249,7 @@ class ModulosTest extends TestCase
         $cliente = $this->cliente();
         $base = $this->productoGenerico();
         $this->post(route('pedidos.personalizado.store'), [
+            'color_fondo' => 'Blanco',
             'cliente_id' => $cliente->id,
             'producto_base_id' => $base->id,
             'nombre_producto' => 'Parche de encargo',
@@ -1838,6 +1850,7 @@ class ModulosTest extends TestCase
     private function pedidoPersonalizado(array $extra = []): Pedido
     {
         $this->post(route('pedidos.personalizado.store'), $extra + [
+            'color_fondo' => 'Blanco',
             'cliente_id' => $this->cliente()->id,
             'producto_base_id' => 'ninguna',
             'guardar_en_catalogo' => '0',
@@ -1885,14 +1898,44 @@ class ModulosTest extends TestCase
         $this->assertTrue($primero->items->first()->producto->fresh()->activo);
     }
 
-    public function test_personalizado_exige_elegir_base_o_ninguna(): void
+    public function test_personalizado_sin_base_generica_queda_como_ninguna(): void
     {
-        $this->post(route('pedidos.personalizado.store'), [
-            'cliente_id' => $this->cliente()->id, 'producto_base_id' => '',
+        // La base genérica está oculta en el formulario: vacía o ausente se guarda como "Ninguna".
+        $this->get('/pedidos?registrar=personalizado')->assertOk()
+            ->assertSee('name="producto_base_id" data-producto-base', false);
+        $base = ['cliente_id' => $this->cliente()->id, 'color_fondo' => 'Blanco',
             'nombre_producto' => 'X', 'color' => 'Azul', 'descripcion' => 'd', 'cantidad' => 1, 'tamano' => 'Pequeño',
-            'fecha_entrega' => today()->addDay()->toDateString(), 'estado' => 'Pendiente', 'adelanto' => 2.5,
-        ])->assertSessionHasErrors('producto_base_id');
+            'fecha_entrega' => today()->addDay()->toDateString(), 'estado' => 'Pendiente', 'adelanto' => 2.5];
+        $this->post(route('pedidos.personalizado.store'), $base + ['producto_base_id' => ''])->assertSessionHasNoErrors();
+        $this->post(route('pedidos.personalizado.store'), $base)->assertSessionHasNoErrors();
+        $this->assertSame(2, Pedido::whereNull('producto_base_id')->count());
+        $this->post(route('pedidos.personalizado.store'), $base + ['producto_base_id' => 'abc'])->assertSessionHasErrors('producto_base_id');
+    }
+
+    public function test_personalizado_guarda_y_muestra_el_color_de_fondo(): void
+    {
+        $form = $this->get('/pedidos?registrar=personalizado')->assertOk()
+            ->assertSee('Color de fondo')->assertSee('placeholder="Especificar color..."', false);
+        foreach (['Blanco', 'Negro', 'Rojo', 'Azul Marino', 'Celeste', 'Verde', 'Dorado', 'Otro'] as $opcion) {
+            $form->assertSee('<option value="' . $opcion . '"', false);
+        }
+
+        $base = ['cliente_id' => $this->cliente()->id, 'nombre_producto' => 'Parche fondo', 'color' => 'Azul',
+            'descripcion' => 'd', 'cantidad' => 1, 'tamano' => 'Pequeño',
+            'fecha_entrega' => today()->addDay()->toDateString(), 'estado' => 'Pendiente', 'adelanto' => 2.5];
+        $this->post(route('pedidos.personalizado.store'), $base)->assertSessionHasErrors('color_fondo');
+        $this->post(route('pedidos.personalizado.store'), $base + ['color_fondo' => 'Fucsia'])->assertSessionHasErrors('color_fondo');
+        $this->post(route('pedidos.personalizado.store'), $base + ['color_fondo' => 'Otro'])->assertSessionHasErrors('color_fondo_otro');
+        $this->post(route('pedidos.personalizado.store'), $base + ['color_fondo' => 'Otro', 'color_fondo_otro' => '   '])->assertSessionHasErrors('color_fondo_otro');
         $this->assertSame(0, Pedido::count());
+
+        $this->post(route('pedidos.personalizado.store'), $base + ['color_fondo' => 'Azul Marino'])->assertSessionHasNoErrors();
+        $this->post(route('pedidos.personalizado.store'), $base + ['color_fondo' => 'Otro', 'color_fondo_otro' => ' Verde agua '])->assertSessionHasNoErrors();
+        $this->assertSame(['Azul Marino', 'Verde agua'], Pedido::orderBy('id')->pluck('color_fondo')->all());
+
+        $this->get('/pedidos')->assertSee('Fondo: Azul Marino')->assertSee('Fondo: Verde agua');
+        $this->actingAs($this->admin);
+        $this->get('/reportes?tipo=pedidos')->assertSee('Fondo: Verde agua');
     }
 
     public function test_pedido_definido_rechaza_un_producto_desactivado_despues_de_agregarlo_al_carrito(): void

@@ -776,17 +776,23 @@
     actualizar();
   }
 
+  /* Select con opción "Otro": muestra el campo de texto de su mismo formulario.
+     Si el campo tiene data-requerido-si-otro, solo es obligatorio mientras se ve. */
   function initColorOtro() {
-    var select = document.querySelector('[data-color-otro-select]');
-    var field = document.querySelector('[data-color-otro-field]');
-    if (!select || !field) return;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-color-otro-select]'), function (select) {
+      var field = (select.form || document).querySelector('[data-color-otro-field]');
+      if (!field) return;
+      var requerido = field.querySelector('[data-requerido-si-otro]');
 
-    function actualizar() {
-      field.hidden = select.value !== 'Otro';
-    }
+      function actualizar() {
+        var otro = select.value === 'Otro';
+        field.hidden = !otro;
+        if (requerido) requerido.required = otro;
+      }
 
-    select.addEventListener('change', actualizar);
-    actualizar();
+      select.addEventListener('change', actualizar);
+      actualizar();
+    });
   }
 
   function createConfirmModal(message, onConfirm) {

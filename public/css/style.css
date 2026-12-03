@@ -1148,3 +1148,6 @@ button.rail-item { background: none; border: 0; width: 100%; font: inherit; colo
 .login-olvido{display:block;margin:12px auto 0;background:none;border:0;color:var(--emerald);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:2px;}
 .login-olvido:hover{color:var(--emerald-dark);}
 .cuenta-card{max-width:520px;}
+
+/* Texto solo para lectores de pantalla */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}

@@ -94,7 +94,7 @@ class ReporteController extends Controller
                 Pedido::TIPOS[$p->tipo_pedido] ?? $p->tipo_pedido,
                 $p->priorizado ? 'Prioritario' : 'Normal',
                 implode(' · ', $p->items_lista) . ($p->tipo_pedido === 'personalizado'
-                    ? ' · Base genérica: ' . ($p->productoBase->nombre ?? 'Ninguna') . ' · ' . $p->tamano . ' · ' . $p->colores . ' · ' . $p->diseno
+                    ? ' · Base genérica: ' . ($p->productoBase->nombre ?? 'Ninguna') . ' · ' . $p->tamano . ' · ' . $p->colores . ($p->color_fondo ? ' · Fondo: ' . $p->color_fondo : '') . ' · ' . $p->diseno
                     : ''),
                 (float) ($p->total_pedido),
                 (float) ($p->adelanto),

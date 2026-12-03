@@ -211,6 +211,7 @@
               $pr = $pe->items->first()?->producto;
               $detalle = 'Pedido Nº ' . $pe->id . ' · Cliente: ' . ($pe->cliente->nombre ?? '—')
                   . ' · Cantidad: ' . ($pe->items->first()?->cantidad ?? 0) . ' · Tamaño: ' . $pe->tamano
+                  . ($pe->color_fondo ? ' · Color de fondo: ' . $pe->color_fondo : '')
                   . ' · Entrega: ' . fechaCorta($pe->fecha_entrega) . ' · Descripción: ' . $pe->diseno
                   . ' · Base genérica: ' . ($pe->productoBase->nombre ?? 'Ninguna')
                   . ' · ' . ($pr?->activo ? 'Ya figura en el catálogo' : 'Aún es un producto interno');

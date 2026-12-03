@@ -124,7 +124,7 @@
   <div class="venta-pedido-cliente">
     <strong>Producto personalizado</strong>
     <span>Base genérica: {{ $pedidoEdicion->productoBase->nombre ?? 'Ninguna' }}</span>
-    <span>Tamaño: {{ $pedidoEdicion->tamano }} · Color: {{ $pedidoEdicion->colores }}</span>
+    <span>Tamaño: {{ $pedidoEdicion->tamano }} · Color: {{ $pedidoEdicion->colores }}@if ($pedidoEdicion->color_fondo) · Color de fondo: {{ $pedidoEdicion->color_fondo }}@endif</span>
     <span>Diseño: {{ $pedidoEdicion->diseno }}</span>
   </div>
   @endif
@@ -200,7 +200,7 @@
       <div class="muted">NIT / documento: {{ $pedido->cliente->documento ?: '—' }}</div>
       <div class="muted">{{ $pedido->items->isNotEmpty() ? implode(' · ', $pedido->items_lista) : 'Sin productos' }}</div>
       @if ($pedido->tipo_pedido === 'personalizado')
-      <div class="muted">Personalizado · {{ $pedido->tamano }} · {{ $pedido->colores }}</div>
+      <div class="muted">Personalizado · {{ $pedido->tamano }} · {{ $pedido->colores }}@if ($pedido->color_fondo) · Fondo: {{ $pedido->color_fondo }}@endif</div>
       <div class="muted">{{ $pedido->diseno }}</div>
       @endif
       <div class="venta-pedido-card-bottom">

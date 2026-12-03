@@ -511,12 +511,12 @@ class AccesoTest extends TestCase
         $this->post('/login', ['usuario' => 'sandra.vendedor', 'password' => 'vendedor123'])->assertRedirect(route('dashboard'));
     }
 
-    public function test_login_solo_pide_usuario_y_contrasena_sin_aviso_de_olvido(): void
+    public function test_login_muestra_aviso_para_recuperar_la_clave_con_el_administrador(): void
     {
-        // El aviso "¿Olvidaste tu contraseña?" está oculto a pedido de la usuaria.
         $this->get('/login')->assertOk()
-            ->assertDontSee('¿Olvidaste tu contraseña?')
-            ->assertDontSee('olvido-modal')
+            ->assertSee('¿Olvidaste tu contraseña?')
+            ->assertSee('data-abrir-dialogo="olvido-modal"', false)
+            ->assertSee('Solicita al administrador el restablecimiento de tu clave')
             ->assertSee('<label for="usuario">Usuario</label>', false)
             ->assertDontSee('correo')
             ->assertDontSee('email');

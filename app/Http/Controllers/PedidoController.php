@@ -249,8 +249,9 @@ class PedidoController extends Controller
             'cliente_telefono' => ['nullable', 'regex:/^[67]\d{7}$/'],
             'cliente_email' => ['nullable', 'email', 'max:150'],
             'guardar_en_catalogo' => ['sometimes', 'boolean'],
+            // El campo está oculto en el formulario: vacío equivale a "Ninguna".
             'producto_base_id' => [
-                'required',
+                'nullable',
                 Rule::when(
                     $request->input('producto_base_id') === 'ninguna',
                     Rule::in(['ninguna']),
@@ -263,6 +264,8 @@ class PedidoController extends Controller
             'adelanto' => ['nullable', 'numeric', 'min:0'],
             'nombre_producto' => ['required', 'string', 'max:150'],
             'color' => ['required', Rule::in(Producto::COLORES)],
+            'color_fondo' => ['required', Rule::in([...Pedido::COLORES_FONDO, 'Otro'])],
+            'color_fondo_otro' => ['nullable', 'string', 'max:60', 'required_if:color_fondo,Otro'],
             'descripcion' => ['required', 'string', 'max:200'],
             'cantidad' => ['required', 'integer', 'min:1', 'max:100000'],
             'tamano' => ['required', Rule::in(['Pequeño', 'Mediano', 'Grande', 'Otro'])],
@@ -279,11 +282,20 @@ class PedidoController extends Controller
             'fecha_entrega.after_or_equal' => 'La fecha de entrega no puede ser anterior a la fecha del pedido.',
             'nombre_producto.required' => 'Ingresa el nombre del producto personalizado.',
             'precio_otro.required_if' => 'Indica el precio manual para el tamaño Otro.',
+            'color_fondo.required' => 'Elige el color de fondo.',
+            'color_fondo.in' => 'Elige un color de fondo de la lista o "Otro".',
+            'color_fondo_otro.required_if' => 'Especifica el color de fondo.',
         ]);
 
         $datos['producto_base_id'] = ($datos['producto_base_id'] ?? null) === 'ninguna'
             ? null
             : ($datos['producto_base_id'] ?? null);
+        $datos['color_fondo'] = $datos['color_fondo'] === 'Otro'
+            ? trim((string) $datos['color_fondo_otro'])
+            : $datos['color_fondo'];
+        if ($datos['color_fondo'] === '') {
+            return back()->withInput()->withErrors(['color_fondo_otro' => 'Especifica el color de fondo.']);
+        }
 
         if ($datos['estado'] === 'Listo') {
             return back()->withInput()->with('error', 'Un pedido personalizado queda Listo cuando el administrador lo aprueba.');
@@ -354,6 +366,7 @@ class PedidoController extends Controller
                 'diseno' => trim($datos['descripcion']),
                 'tamano' => $datos['tamano'],
                 'colores' => $datos['color'],
+                'color_fondo' => $datos['color_fondo'],
                 'fecha_entrega' => $datos['fecha_entrega'],
                 'adelanto' => $adelanto,
                 'total_pedido' => $total,
