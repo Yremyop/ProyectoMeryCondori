@@ -577,10 +577,10 @@ class AccesoTest extends TestCase
     public function test_comando_guarda_los_datos_de_recuperacion_sin_tocar_la_contrasena(): void
     {
         $admin = $this->admin(['password' => 'admin12345']);
-        $this->artisan('usuarios:recuperacion', ['usuario' => 'admin', '--correo' => 'correo@example.com', '--celular' => '6752-9333'])
+        $this->artisan('usuarios:recuperacion', ['usuario' => 'admin', '--correo' => 'correo@example.com', '--celular' => '7000-1234'])
             ->assertSuccessful();
         $admin->refresh();
-        $this->assertSame(['correo@example.com', '67529333'], [$admin->correo_recuperacion, $admin->celular_recuperacion]);
+        $this->assertSame(['correo@example.com', '70001234'], [$admin->correo_recuperacion, $admin->celular_recuperacion]);
         $this->assertTrue(Hash::check('admin12345', $admin->password));
 
         $this->artisan('usuarios:recuperacion', ['usuario' => 'admin', '--celular' => '12345'])->assertFailed();
@@ -588,10 +588,10 @@ class AccesoTest extends TestCase
         $this->artisan('usuarios:recuperacion', ['usuario' => 'no.existe', '--correo' => 'a@b.com'])->assertFailed();
 
         // El seeder toma los datos del .env (config auth.recuperacion_admin) para mery.admin.
-        config(['auth.recuperacion_admin' => ['correo' => 'mery@example.com', 'celular' => '67529333']]);
+        config(['auth.recuperacion_admin' => ['correo' => 'mery@example.com', 'celular' => '70001234']]);
         $this->seed(\Database\Seeders\UsuariosAccesoSeeder::class);
         $mery = Usuario::where('usuario', 'mery.admin')->first();
-        $this->assertSame(['mery@example.com', '67529333'], [$mery->correo_recuperacion, $mery->celular_recuperacion]);
+        $this->assertSame(['mery@example.com', '70001234'], [$mery->correo_recuperacion, $mery->celular_recuperacion]);
         $this->assertArrayNotHasKey('correo_recuperacion', $mery->toArray()); // no se expone al serializar
     }
 
