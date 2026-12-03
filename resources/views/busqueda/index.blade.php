@@ -77,7 +77,8 @@
             <td><span class="color-badge"><span class="color-dot color-{{ $p->color ?? 'Otro' }}"></span>{{ $p->color ?? 'Otro' }}</span></td>
             <td class="right">{{ dinero($p->precio) }}</td>
             <td class="right">
-              <span class="stock-badge {{ $p->stock_bajo ? 'stock-low' : 'stock-ok' }}">{{ $p->stock }}</span>
+              @if ($p->es_personalizado)<span class="muted">A pedido</span>
+              @else<span class="stock-badge {{ $p->stock_bajo ? 'stock-low' : 'stock-ok' }}">{{ $p->stock }}</span>@endif
             </td>
             <td class="nowrap"><div class="row-actions">
               <a class="btn btn-outline btn-small" href="{{ route('productos.edit', $p) }}">Abrir</a>

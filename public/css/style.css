@@ -411,6 +411,17 @@ td.nowrap,th.nowrap{white-space:nowrap;}
    de las columnas con la cabecera. El flex vive en un div interior. */
 td .row-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
 td .row-actions form{display:contents;}
+td .row-actions-linea{flex-wrap:nowrap;}
+.field .field-error{margin-top:5px;color:var(--wine);font-size:11.5px;}
+/* Campo de contraseña con botón de ver/ocultar */
+.campo-clave{position:relative;}
+.field .campo-clave input{padding-right:42px;}
+.campo-clave input::-ms-reveal{display:none;}
+.campo-clave-ojo{position:absolute;top:50%;right:4px;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:32px;height:28px;border:0;border-radius:var(--r-sm);background:none;color:var(--ink-muted);cursor:pointer;}
+.campo-clave-ojo:hover{color:var(--emerald);}
+.campo-clave-ojo svg:last-child,.campo-clave-ojo[aria-pressed="true"] svg:first-child{display:none;}
+.campo-clave-ojo[aria-pressed="true"] svg:last-child{display:block;}
+td .row-actions-linea select{width:auto;height:var(--h-sm);font-size:12px;}
 
 .table-scroll{max-height:420px;overflow-y:auto;}
 
@@ -532,6 +543,21 @@ input:focus,select:focus,textarea:focus{
 .venta-pedido-card-head{margin-bottom:8px;}
 .venta-pedido-card-head span,.venta-pedido-card .muted{font-size:12px;}
 .venta-pedido-card-bottom{margin-top:10px;flex-wrap:wrap;font-size:12px;}
+/* Ventas por pedido: grupos y color suave según el estado */
+.venta-pedidos-grupo{display:flex;align-items:center;gap:8px;margin:16px 0 8px;font-size:13px;font-weight:700;}
+.venta-pedidos-grupo span{min-width:22px;padding:1px 7px;border-radius:var(--r-pill);font-size:11px;text-align:center;}
+.venta-pedidos-grupo.grupo-listos{color:var(--emerald-dark);}
+.venta-pedidos-grupo.grupo-listos span{background:var(--emerald-soft);}
+.venta-pedidos-grupo.grupo-faltan{color:var(--wine);}
+.venta-pedidos-grupo.grupo-faltan span{background:var(--wine-soft);}
+.venta-pedidos-vacio{font-size:12px;color:var(--ink-soft);}
+.venta-pedido-card.venta-pedido-Listo{background:#F2FAF4;border-color:#A6D6BA;}
+.venta-pedido-card.venta-pedido-Pendiente{background:var(--wine-tint);border-color:#EDB5B1;}
+.venta-pedido-card.venta-pedido-EnProceso{background:var(--gold-tint);border-color:#F2CD82;}
+.venta-pedido-card .muted{color:var(--ink-soft);}
+.venta-pedido-entrega{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.venta-pedido-atrasado{color:var(--wine);font-weight:600;}
+.venta-pedido-card [aria-disabled="true"]{cursor:default;color:var(--ink-soft);border-color:var(--line);background:var(--surface);}
 .venta-pedido-back{display:inline-flex;margin-bottom:12px;}
 .venta-pedido-cliente{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0;font-size:12px;}
 .venta-pedido-remove{display:inline-flex;align-items:center;gap:6px;font-size:12px;}
@@ -1137,8 +1163,6 @@ button.rail-item { background: none; border: 0; width: 100%; font: inherit; colo
 .venta-modal-linea{grid-column:1/-1;font-size:12.5px;color:var(--ink-soft);font-variant-numeric:tabular-nums;}
 [data-venta-totales]{margin-top:14px;}
 
-.venta-solicitud-anulacion{display:flex;gap:6px;align-items:center;}
-.venta-solicitud-anulacion input{height:var(--h-sm);font-size:12px;min-width:150px;}
 
 .pedido-aprobacion{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:6px;}
 

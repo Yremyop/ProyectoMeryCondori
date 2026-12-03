@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Pedido;
 use App\Models\PedidoItem;
+use App\Models\PrecioHistorial;
 use App\Models\Producto;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 class ProductoController extends Controller
@@ -25,7 +27,46 @@ class ProductoController extends Controller
 
     public function show(Producto $producto)
     {
-        return view('productos.show', ['producto' => $producto]);
+        return view('productos.show', [
+            'producto' => $producto,
+            // Datos que se llenaron al registrar el pedido del producto personalizado.
+            'pedidoOrigen' => $producto->es_personalizado
+                ? PedidoItem::where('producto_id', $producto->id)
+                    ->whereHas('pedido', fn ($q) => $q->where('tipo_pedido', 'personalizado'))->latest('id')->first()?->pedido
+                : null,
+            'historial' => Gate::allows('catalogo.editar') ? $producto->historialPrecios()->with('usuario')->latest('id')->get() : collect(),
+        ]);
+    }
+
+    /** Solo Administrador: cambia el precio de venta y deja registrado quién y cuándo. */
+    public function cambiarPrecio(Request $request, Producto $producto)
+    {
+        // Validación manual: un error aquí no debe reabrir la ventana de producto del catálogo.
+        $validador = Validator::make($request->all(), ['precio' => ['required', 'numeric', 'min:0.01', 'max:99999999']], [
+            'precio.required' => 'Escribe el precio nuevo.',
+            'precio.numeric' => 'El precio debe ser un número.',
+            'precio.min' => 'El precio debe ser mayor a cero.',
+            'precio.max' => 'El precio es demasiado grande.',
+        ]);
+        if ($validador->fails()) {
+            return back()->with('error', $validador->errors()->first('precio'));
+        }
+        $nuevo = round((float) $request->input('precio'), 2);
+
+        $cambio = DB::transaction(function () use ($producto, $nuevo, $request) {
+            // Con bloqueo: el precio "anterior" que se registra debe ser el real, no el de la pantalla.
+            $bloqueado = Producto::lockForUpdate()->findOrFail($producto->id);
+            if (!PrecioHistorial::registrar($bloqueado->id, $bloqueado->precio, $nuevo, $request->user()->id)) {
+                return false;
+            }
+            $bloqueado->update(['precio' => $nuevo]);
+
+            return true;
+        });
+
+        return $cambio
+            ? back()->with('ok', "Precio de {$producto->nombre} actualizado a " . dinero($nuevo) . '.')
+            : back()->with('error', "{$producto->nombre} ya tiene ese precio: no se registró ningún cambio.");
     }
 
     private function vista(Request $request, ?Producto $editando)
@@ -34,12 +75,13 @@ class ProductoController extends Controller
         $categoria = (string) $request->query('categoria', '');
         $color = trim((string) $request->query('color', ''));
         $tipo = $request->query('tipo') === 'regular' ? 'catalogo' : $request->query('tipo'); // "regular" era el nombre anterior
-        $tipo = array_key_exists((string) $tipo, Producto::TIPOS) ? $tipo : '';
+        // Filtro: Todos, definido o personalizado. Cualquier otro valor (p. ej. un enlace antiguo con "generico") muestra todos.
+        $tipo = is_string($tipo) && array_key_exists($tipo, Producto::tiposElegibles()) ? $tipo : '';
         $orden = $request->query('orden') === 'desc' ? 'desc' : 'asc';
 
         return view('productos.index', [
             'productos' => Producto::activos()->filtrar($buscar, $categoria, $color, $orden)
-                ->when($tipo === 'generico', fn ($query) => $query->genericos())
+                ->with('ultimoCambioPrecio.usuario')
                 ->when($tipo === 'personalizado', fn ($query) => $query->personalizados())
                 ->when($tipo === 'catalogo', fn ($query) => $query->deCatalogo())
                 ->paginate(25)->withQueryString(),
@@ -47,7 +89,7 @@ class ProductoController extends Controller
             'pedidosPersonalizados' => $editando || $request->ajax() || Gate::denies('catalogo.registrar') ? collect()
                 : Pedido::where('tipo_pedido', 'personalizado')->abiertos()
                     ->with(['cliente', 'productoBase', 'items.producto'])->latest('id')->get(),
-            'tipos' => Producto::TIPOS,
+            'tipos' => Producto::tiposElegibles(),
             'colores' => $request->ajax() ? collect()
                 : Producto::activos()->whereRaw("TRIM(COALESCE(color, '')) <> ''")->distinct()->orderBy('color')->pluck('color'),
             'buscar' => $buscar, 'categoriaFiltro' => $categoria, 'colorFiltro' => $color, 'tipoFiltro' => $tipo, 'orden' => $orden,
@@ -61,7 +103,7 @@ class ProductoController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'tipo' => ['nullable', Rule::in(array_keys(Producto::TIPOS))],
+            'tipo' => ['nullable', Rule::in(array_keys(Producto::tiposElegibles()))],
             'pedido_origen_id' => [
                 'nullable', 'integer', 'prohibited_unless:tipo,personalizado',
                 Rule::exists('pedidos', 'id')->where('tipo_pedido', 'personalizado')->whereNotIn('estado', Pedido::FINALES),
@@ -75,11 +117,19 @@ class ProductoController extends Controller
             return $this->completarDesdePedido($request);
         }
 
-        $datos = $this->validar($request);
+        $precio = $this->validarPrecio($request) ?? 0.0;
+        $sinStock = $request->input('tipo') === 'personalizado';
+        $datos = $this->validar($request, null, $sinStock);
+        if ($sinStock) {
+            $datos += ['stock' => 0, 'stock_minimo' => 0];
+        }
         $datos += Producto::banderasDeTipo($request->input('tipo', 'catalogo'));
         $datos['codigo'] = Producto::siguienteCodigo($datos['categoria'], $datos['color']);
         $datos['imagen'] = $this->guardarImagen($request);
-        Producto::create($datos);
+        DB::transaction(function () use ($datos, $precio, $request) {
+            $producto = Producto::create($datos + ['precio' => $precio]);
+            PrecioHistorial::registrar($producto->id, 0, $precio, $request->user()->id); // quién fijó el precio inicial
+        });
 
         return redirect()->route('productos.index')->with('ok', 'Producto agregado correctamente.');
     }
@@ -98,14 +148,15 @@ class ProductoController extends Controller
 
         $request->merge($producto->only(['nombre', 'categoria', 'color']));
         $request->request->remove('otro_color');
-        $datos = $this->validar($request, $producto->color);
+        $precio = $this->validarPrecio($request, $producto->precio);
+        $datos = $this->validar($request, $producto->color, true);
         $datos['activo'] = true; // completarlo lo publica en el catálogo
         $anterior = $producto->imagen;
         if ($imagen = $this->guardarImagen($request)) {
             $datos['imagen'] = $imagen;
         }
-        $promovidos = DB::transaction(function () use ($producto, $datos) {
-            $producto->update($datos);
+        $promovidos = DB::transaction(function () use ($producto, $datos, $precio, $request) {
+            $producto->update($this->conPrecio($producto, $datos, $precio, $request->user()->id));
 
             return Pedido::promoverListos([$producto->id]);
         });
@@ -129,17 +180,18 @@ class ProductoController extends Controller
             $request->merge($fijos);
             $request->request->remove('otro_color');
         }
-        $request->validate(['tipo' => ['nullable', Rule::in(array_keys(Producto::TIPOS))]]);
-        $datos = $this->validar($request, $producto->color);
+        $request->validate(['tipo' => ['nullable', Rule::in(array_keys(Producto::tiposElegibles($producto)))]]);
+        $precio = $this->validarPrecio($request, $producto->precio); // vacío o ausente: se conserva
+        $datos = $this->validar($request, $producto->color, $request->input('tipo', $producto->tipo_clave) === 'personalizado');
         // Sin "tipo" en la petición se conserva el tipo actual.
         $datos += Producto::banderasDeTipo($request->input('tipo', $producto->tipo_clave));
         $anterior = $producto->imagen;
         if ($imagen = $this->guardarImagen($request)) {
             $datos['imagen'] = $imagen;
         }
-        $promovidos = DB::transaction(function () use ($producto, $datos) {
-            $subeStock = $datos['stock'] > $producto->stock;
-            $producto->update($datos);
+        $promovidos = DB::transaction(function () use ($producto, $datos, $precio, $request) {
+            $subeStock = isset($datos['stock']) && $datos['stock'] > $producto->stock;
+            $producto->update($this->conPrecio($producto, $datos, $precio, $request->user()->id));
 
             return $subeStock ? Pedido::promoverListos([$producto->id]) : [];
         });
@@ -169,7 +221,33 @@ class ProductoController extends Controller
         return redirect()->route('productos.index')->with('ok', 'Producto desactivado correctamente.');
     }
 
-    private function validar(Request $request, ?string $colorActual = null): array
+    /** Precio enviado en el formulario (null si vino vacío). Un producto que ya tiene precio no puede quedar en cero. */
+    private function validarPrecio(Request $request, float $actual = 0): ?float
+    {
+        $request->validate(['precio' => ['nullable', 'numeric', 'min:' . ($actual > 0 ? '0.01' : '0'), 'max:99999999']], [
+            'precio.numeric' => 'El precio debe ser un número.',
+            'precio.min' => $actual > 0 ? 'El precio debe ser mayor a cero.' : 'El precio no puede ser negativo.',
+            'precio.max' => 'El precio es demasiado grande.',
+        ]);
+
+        return $request->filled('precio') ? round((float) $request->input('precio'), 2) : null;
+    }
+
+    /** Agrega el precio a los datos a guardar solo si cambia, y deja constancia de quién lo cambió. Va dentro de una transacción. */
+    private function conPrecio(Producto $producto, array $datos, ?float $precio, int $usuarioId): array
+    {
+        if ($precio !== null) {
+            // Con bloqueo: el precio "anterior" que se registra debe ser el real.
+            $anterior = (float) Producto::whereKey($producto->id)->lockForUpdate()->value('precio');
+            if (PrecioHistorial::registrar($producto->id, $anterior, $precio, $usuarioId)) {
+                $datos['precio'] = $precio;
+            }
+        }
+
+        return $datos;
+    }
+
+    private function validar(Request $request, ?string $colorActual = null, bool $sinStock = false): array
     {
         $coloresPermitidos = Producto::COLORES;
         if ($colorActual !== null && !in_array($colorActual, $coloresPermitidos, true)) {
@@ -181,8 +259,9 @@ class ProductoController extends Controller
             'categoria' => ['required', Rule::in(Producto::CATEGORIAS)],
             'color' => ['required', Rule::in($coloresPermitidos)],
             'otro_color' => ['nullable', 'string', 'max:40'],
-            'stock' => ['required', 'integer', 'min:0'],
-            'stock_minimo' => ['required', 'integer', 'min:0'],
+            // Un personalizado no maneja stock: lo que llegue se ignora.
+            'stock' => $sinStock ? ['exclude'] : ['required', 'integer', 'min:0'],
+            'stock_minimo' => $sinStock ? ['exclude'] : ['required', 'integer', 'min:0'],
             'imagen' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 

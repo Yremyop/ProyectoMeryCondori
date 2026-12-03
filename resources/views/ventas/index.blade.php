@@ -190,17 +190,26 @@
   @if ($pedidos->isEmpty())
   <div class="empty" style="padding:18px 10px;">No hay pedidos abiertos registrados.</div>
   @else
+  @php [$listos, $faltan] = $pedidos->partition(fn ($p) => $p->estado === 'Listo'); @endphp
+  @foreach ([['listos', 'Listos para vender', $listos, 'Ningún pedido está listo todavía.'], ['faltan', 'Aún no están listos', $faltan, 'No queda ningún pedido por preparar.']] as [$clave, $titulo, $grupo, $vacio])
+  <h4 class="venta-pedidos-grupo grupo-{{ $clave }}">{{ $titulo }} <span>{{ $grupo->count() }}</span></h4>
   <div class="venta-pedidos-list">
-    @foreach ($pedidos as $pedido)
-    <article class="venta-pedido-card">
+    @if ($grupo->isEmpty())
+    <div class="venta-pedidos-vacio">{{ $vacio }}</div>
+    @endif
+    @foreach ($grupo as $pedido)
+    <article class="venta-pedido-card venta-pedido-{{ $pedido->estado }}">
       <div class="venta-pedido-card-head">
         <strong>Pedido Nº {{ $pedido->id }} · {{ $pedido->cliente->nombre ?? 'Cliente' }}</strong>
-        <span>{{ fechaCorta($pedido->fecha_entrega) }}</span>
+        <span class="venta-pedido-entrega">
+          <span class="estado-tag estado-{{ $pedido->estado }}">{{ $estadosPedido[$pedido->estado] ?? $pedido->estado }}</span>
+          <span @class(['venta-pedido-atrasado' => $pedido->atrasado])>Entrega: {{ fechaCorta($pedido->fecha_entrega) }}{{ $pedido->atrasado ? ' · atrasado' : '' }}</span>
+        </span>
       </div>
       <div class="muted">NIT / documento: {{ $pedido->cliente->documento ?: '—' }}</div>
       <div class="muted">{{ $pedido->items->isNotEmpty() ? implode(' · ', $pedido->items_lista) : 'Sin productos' }}</div>
       @if ($pedido->tipo_pedido === 'personalizado')
-      <div class="muted">Personalizado · {{ $pedido->tamano }} · {{ $pedido->colores }}@if ($pedido->color_fondo) · Fondo: {{ $pedido->color_fondo }}@endif</div>
+      <div class="muted">Producto personalizado · {{ $pedido->tamano }} · {{ $pedido->colores }}@if ($pedido->color_fondo) · Fondo: {{ $pedido->color_fondo }}@endif</div>
       <div class="muted">{{ $pedido->diseno }}</div>
       @endif
       <div class="venta-pedido-card-bottom">
@@ -221,7 +230,8 @@
         </span>
         @if ($pedido->estado === 'Listo')
         <a class="btn btn-outline btn-small"
-           href="{{ route('ventas.index', ['modal_venta' => 'pedido', 'editar_pedido_id' => $pedido->id]) }}">Vender</a>
+           href="{{ route('ventas.index', ['modal_venta' => 'pedido', 'editar_pedido_id' => $pedido->id]) }}"
+           target="_blank" rel="noopener noreferrer" title="Se abre en una pestaña nueva">Vender</a>
         @else
         <span class="btn btn-outline btn-small" aria-disabled="true">Aún no está listo</span>
         @endif
@@ -229,6 +239,7 @@
     </article>
     @endforeach
   </div>
+  @endforeach
   @endif
   @endif
 </dialog>
@@ -273,7 +284,7 @@
           </td>
           <td class="muted">{{ $v->forma_pago }}</td>
           <td class="nowrap">
-            <div class="row-actions">
+            <div class="row-actions row-actions-linea">
               <a class="btn btn-outline btn-small" href="{{ route('facturas.show', $v) }}">{{ icono('documento', 14) }} Factura</a>
               @if ($v->anulacion_pendiente)
                 <span class="chip chip-warn">Anulación solicitada</span>
@@ -290,13 +301,10 @@
                 </form>
                 @endcan
               @elseif (Gate::allows('ventas.editar') && !$v->anulada)
-                <form method="POST" action="{{ route('ventas.anulacion.solicitar', $v) }}" class="venta-solicitud-anulacion">
-                  @csrf
-                  <input type="text" name="motivo" required maxlength="255" placeholder="Motivo de la anulación"
-                         aria-label="Motivo para anular la venta Nº {{ $v->id }}">
-                  <button type="submit" class="btn btn-wine btn-small"
-                          data-confirm="¿Solicitar al administrador la anulación de la venta Nº {{ $v->id }}?">Solicitar anulación</button>
-                </form>
+                {{-- El motivo se escribe en el modal "anulacion-modal" (al pie de la vista), que envía a esta misma ruta. --}}
+                <button type="button" class="btn btn-wine btn-small" data-abrir-dialogo="anulacion-modal"
+                        data-accion="{{ route('ventas.anulacion.solicitar', $v) }}"
+                        data-etiqueta="Nº {{ $v->id }} · {{ $v->cliente->nombre ?? 'Cliente' }} · {{ dinero($v->total) }}">Solicitar anulación</button>
               @endif
             </div>
             @if ($v->anulacion_pendiente)
@@ -312,4 +320,26 @@
   </div>
   {{ $historial->links('partials.paginacion') }}
 </div>
+
+@if (Gate::allows('ventas.editar'))
+<dialog class="app-dialog" id="anulacion-modal" aria-labelledby="anulacion-titulo">
+  <div class="app-dialog-head">
+    <h3 id="anulacion-titulo">Solicitar anulación</h3>
+    <button type="button" class="app-dialog-close" data-cerrar-dialogo aria-label="Cerrar ventana" title="Cerrar">&times;</button>
+  </div>
+  {{-- La acción la pone app.js con el data-accion del botón de cada fila (ruta ventas.anulacion.solicitar). --}}
+  <form method="POST" action="">
+    @csrf
+    <p class="hint" style="margin:0 0 12px;">Venta <strong data-dialogo-etiqueta></strong>. El administrador revisará la solicitud y decidirá si la anula.</p>
+    <div class="field">
+      <label for="anulacion-motivo">Motivo de la anulación</label>
+      <textarea id="anulacion-motivo" name="motivo" rows="3" maxlength="255" required placeholder="Ej.: el cliente devolvió el producto"></textarea>
+    </div>
+    <div class="confirm-actions">
+      <button type="button" class="btn btn-outline" data-cerrar-dialogo>Cancelar</button>
+      <button type="submit" class="btn btn-wine">Confirmar anulación</button>
+    </div>
+  </form>
+</dialog>
+@endif
 @endsection

@@ -17,7 +17,7 @@
           <th>Nº</th>
           <th>Cliente</th>
           <th>Tipo</th>
-          <th>Prioridad</th>
+          <th hidden>Prioridad</th>
           <th>Productos solicitados</th>
           <th class="nowrap">Pedido</th>
           <th class="nowrap">Entrega</th>
@@ -34,7 +34,7 @@
           <td class="num muted">{{ $p->id }}</td>
           <td><strong>{{ $p->cliente->nombre ?? '—' }}</strong></td>
           <td><span class="chip chip-soft">{{ $tiposPedido[$p->tipo_pedido] ?? $p->tipo_pedido }}</span></td>
-          <td>
+          <td hidden>
             <span class="chip {{ $p->priorizado ? 'chip-warn' : 'chip-soft' }}">{{ $p->priorizado ? 'Prioritario' : 'Normal' }}</span>
           </td>
           <td>
@@ -94,7 +94,7 @@
           </td>
         </tr>
         @empty
-        <tr class="table-empty"><td colspan="11">Aún no hay pedidos registrados.</td></tr>
+        <tr class="table-empty"><td colspan="10">Aún no hay pedidos registrados.</td></tr>
         @endforelse
       </tbody>
     </table>
@@ -105,7 +105,7 @@
   @if ($registro)
   <dialog class="app-dialog" id="pedido-modal" aria-labelledby="pedido-modal-title" data-open-on-load>
     <div class="app-dialog-head">
-      <h3 id="pedido-modal-title">{{ $registro === 'definido' ? 'Pedido de producto' : 'Pedido personalizado' }}</h3>
+      <h3 id="pedido-modal-title">{{ $registro === 'definido' ? 'Pedido de producto definido' : 'Pedido de producto personalizado' }}</h3>
       <a class="app-dialog-close" href="{{ route('pedidos.index') }}" aria-label="Cerrar ventana" title="Cerrar">&times;</a>
     </div>
     @if ($registro === 'definido')
@@ -214,15 +214,15 @@
             <input type="checkbox" name="priorizado" value="1" {{ old('priorizado') ? 'checked' : '' }}>
             Marcar como prioritario
           </label>
-          <div class="hint">Si comparten fecha de registro, los prioritarios aparecen primero.</div>
+          <div class="hint">Si comparten fecha de entrega, los prioritarios aparecen primero.</div>
         </div>
       </div>
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary btn-block" data-confirm="¿Registrar el pedido definido por {{ dinero($totalCarrito) }}? Revisa cantidades, fecha de entrega y adelanto.">Confirmar pedido definido</button>
+        <button type="submit" class="btn btn-primary btn-block" data-confirm="¿Registrar el pedido de producto definido por {{ dinero($totalCarrito) }}? Revisa cantidades, fecha de entrega y adelanto.">Confirmar pedido de producto definido</button>
       </div>
     </form>
     @elseif ($registro === 'personalizado')
-      <div class="field"><div class="hint">Indica el nombre, los colores y el diseño. Se crea un producto específico con stock inicial cero; el administrador debe aprobar el pedido y, al aprobarlo, queda Listo para vender. Los personalizados se fabrican a pedido: no usan stock del inventario.</div></div>
+      <div class="field"><div class="hint">Indica el nombre, los colores y el diseño. Queda registrado en el catálogo como producto personalizado, sin stock; el administrador debe aprobar el pedido y, al aprobarlo, queda Listo para vender. Los personalizados se fabrican a pedido: no usan stock del inventario.</div></div>
       <form method="POST" action="{{ route('pedidos.personalizado.store') }}" enctype="multipart/form-data" data-pedido-personalizado>
         @csrf
         <input type="hidden" name="estado" value="Pendiente">
@@ -310,15 +310,6 @@
           <input type="number" name="precio_otro" value="{{ old('precio_otro') }}" min="0.01" max="99999999" step="0.01" data-precio-manual>
         </div>
         <div class="field">
-          <input type="hidden" name="guardar_en_catalogo" value="0">
-          <label class="checkbox-field">
-            <input type="checkbox" name="guardar_en_catalogo" value="1"
-                   {{ (string) old('guardar_en_catalogo', '1') === '1' ? 'checked' : '' }}>
-            Guardar también como producto nuevo en el catálogo
-          </label>
-          <div class="hint">Usa el nombre, color y precio de este pedido. Si lo desmarcas, el producto queda interno hasta registrar su ingreso de producción en Inventario; si ya existe uno igual, se reutiliza.</div>
-        </div>
-        <div class="field">
           <label>Imagen de referencia (opcional)</label>
           <input type="file" name="imagen" accept=".jpg,.jpeg,.png,.webp">
           <div class="hint">JPG, PNG o WebP; máximo 2 MB. Puedes dejarlo vacío.</div>
@@ -335,11 +326,32 @@
           </div>
         </div>
         <div class="form-actions">
-          <button type="submit" class="btn btn-primary btn-block" data-confirm="¿Registrar este pedido personalizado y crear su producto con stock inicial cero?">Confirmar pedido personalizado</button>
+          <button type="submit" class="btn btn-primary btn-block" data-confirm="¿Registrar este pedido de producto personalizado y guardarlo en el catálogo?">Confirmar pedido de producto personalizado</button>
         </div>
       </form>
     @endif
   </dialog>
   @endif
 
+@can('pedidos.aprobar')
+<dialog class="app-dialog" id="observar-modal" aria-labelledby="observar-titulo">
+  <div class="app-dialog-head">
+    <h3 id="observar-titulo">No aprobar pedido</h3>
+    <button type="button" class="app-dialog-close" data-cerrar-dialogo aria-label="Cerrar ventana" title="Cerrar">&times;</button>
+  </div>
+  {{-- La acción la pone app.js con el data-accion del botón de cada fila (ruta pedidos.observar). --}}
+  <form method="POST" action="">
+    @csrf
+    <p class="hint" style="margin:0 0 12px;">Pedido <strong data-dialogo-etiqueta></strong>. Vuelve al vendedor con este motivo para que lo corrija y lo reenvíe.</p>
+    <div class="field">
+      <label for="observar-motivo">Motivo de la no aprobación</label>
+      <textarea id="observar-motivo" name="motivo" rows="3" maxlength="255" required placeholder="Ej.: falta confirmar el color de fondo"></textarea>
+    </div>
+    <div class="confirm-actions">
+      <button type="button" class="btn btn-outline" data-cerrar-dialogo>Cancelar</button>
+      <button type="submit" class="btn btn-wine">Confirmar no aprobación</button>
+    </div>
+  </form>
+</dialog>
+@endcan
 @endsection

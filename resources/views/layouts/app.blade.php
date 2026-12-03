@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=32">
+<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=37">
 </head>
 <body class="@yield('body-class')">
 @php
@@ -120,20 +120,25 @@
           @endcan
         @elseif ($activo === 'ventas')
           @can('ventas.registrar')
-          <a class="btn btn-primary btn-small" href="{{ route('ventas.index', ['modal_venta' => 'directa']) }}">
+          <a class="btn btn-primary btn-small" href="{{ route('ventas.index', ['modal_venta' => 'directa']) }}" target="_blank" rel="noopener noreferrer" title="Se abre en una pestaña nueva">
             {{ icono('ventas', 15) }}<span>Venta directa</span>
           </a>
           <a class="btn btn-outline btn-small" href="{{ route('ventas.index', ['modal_venta' => 'pedido']) }}">
             {{ icono('caja', 15) }}<span>Ventas por pedido</span>
           </a>
           @endcan
+        @elseif ($activo === 'usuarios')
+          @can('usuarios.registrar')
+          <button type="button" class="btn btn-primary btn-small" data-abrir-dialogo="usuario-modal"
+                  aria-haspopup="dialog" aria-controls="usuario-modal">+ Nuevo usuario</button>
+          @endcan
         @elseif ($activo === 'pedidos')
           @can('pedidos.registrar')
           <a class="btn btn-primary btn-small" href="{{ route('pedidos.index', ['registrar' => 'definido']) }}">
-            {{ icono('caja', 15) }}<span>Pedido productos</span>
+            {{ icono('caja', 15) }}<span>Producto definido</span>
           </a>
           <a class="btn btn-outline btn-small" href="{{ route('pedidos.index', ['registrar' => 'personalizado']) }}">
-            {{ icono('ventas', 15) }}<span>Pedidos personalizados</span>
+            {{ icono('ventas', 15) }}<span>Producto personalizado</span>
           </a>
           @endcan
         @endif
@@ -157,6 +162,6 @@
     </main>
   </div>
 </div>
-<script src="{{ asset('js/app.js') }}?v=29" defer></script>
+<script src="{{ asset('js/app.js') }}?v=36" defer></script>
 </body>
 </html>

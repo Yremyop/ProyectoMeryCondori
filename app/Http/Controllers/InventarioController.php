@@ -23,7 +23,7 @@ class InventarioController extends Controller
         $estado = in_array($estado, ['ok', 'sin stock'], true) ? $estado : '';
 
         return view('inventario.index', [
-            'productos' => Producto::activos()->filtrar($buscar, $categoria, $color, $orden)
+            'productos' => Producto::activos()->conStock()->filtrar($buscar, $categoria, $color, $orden)
                 ->when($estado === 'ok', fn ($query) => $query->where('stock', '>', 0))
                 ->when($estado === 'sin stock', fn ($query) => $query->where('stock', '<=', 0))
                 ->paginate(25)->withQueryString(),
@@ -43,6 +43,9 @@ class InventarioController extends Controller
 
     public function ajustar(Request $request, Producto $producto)
     {
+        if ($producto->es_personalizado) {
+            return back()->with('error', "{$producto->nombre} es un producto personalizado: no maneja stock. Su precio se cambia desde el Catálogo.");
+        }
         $datos = $request->validate([
             'stock' => ['required', 'integer', 'min:0', 'max:100000'],
             'precio' => ['required', 'numeric', 'min:0', 'max:99999999'],
@@ -61,12 +64,7 @@ class InventarioController extends Controller
             $anterior = $producto->precio;
             $stockAnterior = $producto->stock;
             $producto->update($datos);
-            if (round($anterior, 2) !== round((float) $datos['precio'], 2)) {
-                PrecioHistorial::create([
-                    'producto_id' => $producto->id, 'usuario_id' => $request->user()->id,
-                    'precio_anterior' => $anterior, 'precio_nuevo' => $datos['precio'],
-                ]);
-            }
+            PrecioHistorial::registrar($producto->id, $anterior, (float) $datos['precio'], $request->user()->id);
             if ($stockAnterior !== (int) $datos['stock']) {
                 LogSeguridad::registrar('ajuste_stock', "{$request->user()->usuario}: {$producto->codigo} stock {$stockAnterior} → {$datos['stock']}");
             }

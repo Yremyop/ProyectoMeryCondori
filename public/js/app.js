@@ -27,8 +27,10 @@
     initFiltroSelect();
     initProductoBasePedido();
     initPedidoPersonalizado();
+    initDialogosPorAtributo(); // antes que el aviso: así los mensajes quedan por encima de la ventana reabierta
+    initNuevoUsuario();
+    initVerClave();
     initFeedbackModal();
-    initDialogosPorAtributo();
     initSemanasDelMes();
   });
 
@@ -494,12 +496,39 @@
     });
 
     var tipo = dialog.querySelector('[data-producto-tipo]');
+
+    // Un producto personalizado no maneja stock: se ocultan y no se envían esos campos (alta y edición).
+    var camposStock = dialog.querySelector('[data-campos-stock]');
+    if (tipo && camposStock) {
+      var alternarStock = function () {
+        var sinStock = tipo.value === 'personalizado';
+        camposStock.hidden = sinStock;
+        dialog.querySelector('[data-sin-stock]').hidden = !sinStock;
+        Array.prototype.forEach.call(camposStock.querySelectorAll('input'), function (c) { c.disabled = sinStock; });
+      };
+      tipo.addEventListener('change', alternarStock);
+      alternarStock();
+    }
+
     var origenCampo = dialog.querySelector('[data-origen-pedido]');
     var origen = dialog.querySelector('[data-origen-select]');
     if (tipo && origenCampo && origen) {
       var detalle = dialog.querySelector('[data-origen-detalle]');
+      var imagenPedido = dialog.querySelector('[data-origen-imagen]');
       var campo = function (nombre) { return dialog.querySelector('[name="' + nombre + '"]'); };
-      var sincronizar = function () {
+      var BLOQUEADOS = ['nombre', 'categoria', 'color', 'otro_color']; // los decide el pedido: el servidor los toma de su producto
+      var RELLENADOS = ['nombre', 'categoria', 'color', 'precio'];
+      var antes = null;          // lo que había en el formulario antes de cargar un pedido
+      var categoriaPrevia = null; // categoría anterior a elegir "Producto personalizado"
+
+      var poner = function (el, valor) {
+        if (el.tagName === 'SELECT' && !Array.prototype.some.call(el.options, function (o) { return o.value === valor; })) {
+          el.add(new Option(valor, valor));
+        }
+        el.value = valor;
+        el.dispatchEvent(new Event('change'));
+      };
+      var sincronizar = function (alAbrir) {
         var personalizado = tipo.value === 'personalizado';
         origenCampo.hidden = !personalizado;
         if (!personalizado) origen.value = '';
@@ -507,22 +536,49 @@
         var usa = personalizado && !!opcion && opcion.value !== '';
         detalle.hidden = !usa;
         detalle.textContent = usa ? opcion.getAttribute('data-detalle') : '';
-        // Nombre, categoría y color son los del pedido: el servidor los toma del producto.
-        ['nombre', 'categoria', 'color', 'otro_color'].forEach(function (n) { if (campo(n)) campo(n).disabled = usa; });
+        BLOQUEADOS.forEach(function (n) { if (campo(n)) campo(n).disabled = usa; });
+
         if (usa) {
-          ['nombre', 'categoria', 'color', 'stock', 'stock_minimo'].forEach(function (n) {
+          if (!antes) {
+            antes = {};
+            RELLENADOS.forEach(function (n) { if (campo(n)) antes[n] = campo(n).value; });
+          }
+          RELLENADOS.forEach(function (n) {
             var el = campo(n);
             var valor = opcion.getAttribute('data-' + n.replace('_', '-'));
-            if (el && valor !== null) {
-              el.value = valor;
-              el.dispatchEvent(new Event('change'));
-            }
+            if (!el || valor === null) return;
+            // Al reabrir tras un error se respeta lo que ya se había escrito en los campos editables.
+            if (alAbrir && BLOQUEADOS.indexOf(n) < 0 && el.value !== '') return;
+            poner(el, valor);
           });
+        } else if (antes) {
+          Object.keys(antes).forEach(function (n) { poner(campo(n), antes[n]); });
+          antes = null;
         }
+
+        // La imagen no se puede cargar en un campo de archivo: se muestra la registrada, que se conserva al guardar.
+        var url = usa ? opcion.getAttribute('data-imagen') : '';
+        imagenPedido.hidden = !url;
+        if (url) imagenPedido.querySelector('img').src = url;
       };
-      tipo.addEventListener('change', sincronizar);
-      origen.addEventListener('change', sincronizar);
-      sincronizar();
+
+      tipo.addEventListener('change', function () {
+        var categoria = campo('categoria');
+        if (tipo.value === 'personalizado') {
+          categoriaPrevia = categoria.value;
+          poner(categoria, tipo.getAttribute('data-categoria-personalizada'));
+          sincronizar();
+        } else {
+          sincronizar();
+          if (categoriaPrevia !== null) poner(categoria, categoriaPrevia);
+          categoriaPrevia = null;
+        }
+      });
+      origen.addEventListener('change', function () {
+        if (campo('imagen')) campo('imagen').value = ''; // un archivo elegido para otro pedido no debe viajar con este
+        sincronizar();
+      });
+      sincronizar(true);
     }
 
     if (dialog.hasAttribute('data-open-on-load')) dialog.showModal();
@@ -834,6 +890,25 @@
 
   /** data-abrir-dialogo="id" abre ese diálogo; data-accion fija el action de su formulario y data-etiqueta el texto de [data-dialogo-etiqueta]. */
   function initDialogosPorAtributo() {
+    Array.prototype.forEach.call(document.querySelectorAll('dialog[data-limpiar-al-cerrar]'), function (dialogo) {
+      dialogo.addEventListener('close', function () {
+        var form = dialogo.querySelector('form');
+        // reset() volvería a los valores devueltos tras un error: primero se borran esos valores por defecto.
+        Array.prototype.forEach.call(form.querySelectorAll('input:not([type=hidden])'), function (c) { c.defaultValue = ''; });
+        Array.prototype.forEach.call(form.querySelectorAll('option'), function (o) { o.defaultSelected = false; });
+        form.reset();
+      });
+      if (dialogo.hasAttribute('data-open-on-load')) dialogo.showModal();
+    });
+
+    // El relleno interior de la ventana también tiene como target el <dialog>: solo cuenta lo pulsado fuera de su caja.
+    var pulsadoFuera = false;
+    document.addEventListener('mousedown', function (event) {
+      if (!event.target.matches('dialog[open]')) { pulsadoFuera = false; return; }
+      var r = event.target.getBoundingClientRect();
+      pulsadoFuera = event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom;
+    });
+
     document.addEventListener('click', function (event) {
       var abrir = event.target.closest('[data-abrir-dialogo]');
       if (abrir) {
@@ -852,9 +927,104 @@
         cerrar.closest('dialog').close();
         return;
       }
-      if (event.target.matches('dialog[open]') && event.target.id && document.querySelector('[data-abrir-dialogo="' + event.target.id + '"]')) {
+      if (pulsadoFuera && event.target.matches('dialog[open]') && event.target.id && document.querySelector('[data-abrir-dialogo="' + event.target.id + '"]')) {
         event.target.close();
       }
+    });
+  }
+
+  /* Alta de usuario: sugiere usuario y contraseña a partir del nombre, exige nombre y apellido
+     y comprueba la confirmación. Lo que el administrador escribe a mano ya no se sobrescribe. */
+  function initNuevoUsuario() {
+    var dialogo = document.getElementById('usuario-modal');
+    if (!dialogo) return;
+    var campos = dialogo.querySelector('form').elements;
+    var nombre = campos.nombre, usuario = campos.usuario, clave = campos.password, repetir = campos.password_confirmation;
+    var clavePropia = campos._clave_propia; // viaja en el formulario: tras un error no se pisa una clave escrita a mano
+    var errorNombre = dialogo.querySelector('[data-error-nombre]');
+    var errorClave = dialogo.querySelector('[data-error-clave]');
+    var ojos = dialogo.querySelectorAll('[data-ver-clave]');
+
+    // Primer nombre y primer apellido, sin tildes. Con 4 o más palabras el primer apellido es el penúltimo.
+    function partes() {
+      var p = nombre.value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        .replace(/\b(de la|de las|de los|del|de) +/g, function (particula) { return particula.replace(/ /g, ''); })
+        .split(/\s+/).map(function (x) { return x.replace(/[^a-z0-9]/g, ''); }).filter(Boolean);
+      return p.length < 2 ? null : { nombre: p[0], apellido: p[p.length >= 4 ? p.length - 2 : 1] };
+    }
+    function sugerirUsuario() {
+      var p = partes();
+      return p ? (p.nombre + '.' + p.apellido).slice(0, 50) : '';
+    }
+    function sugerirClave() {
+      var p = partes();
+      if (!p) return '';
+      var sugerida = p.apellido + '.' + new Date().getFullYear();
+      return sugerida.length < 8 ? p.nombre + '.' + sugerida : sugerida; // apellidos de 1 o 2 letras: se antepone el nombre
+    }
+    var rol = campos.rol, correo = campos.correo_recuperacion;
+    function exigirCorreo() { correo.required = rol.value === 'Administrador'; } // opcional para vendedores
+    rol.addEventListener('change', exigirCorreo);
+    exigirCorreo();
+
+    function validar() {
+      var nombreOk = /^\S+( \S+)+$/.test(nombre.value.trim());
+      nombre.setCustomValidity(nombre.value && !nombreOk ? errorNombre.textContent : '');
+      repetir.setCustomValidity(repetir.value !== clave.value ? errorClave.textContent : '');
+      if (nombreOk) errorNombre.hidden = true;
+      if (repetir.value === clave.value) errorClave.hidden = true;
+    }
+    function mostrarErrores() {
+      errorNombre.hidden = !(nombre.value && nombre.validity.customError);
+      errorClave.hidden = !(repetir.value && repetir.validity.customError);
+    }
+
+    var usuarioPropio = false;
+    nombre.addEventListener('input', function () {
+      if (!usuarioPropio) usuario.value = sugerirUsuario();
+      if (clavePropia.value !== '1') clave.value = repetir.value = sugerirClave();
+      validar();
+    });
+    usuario.addEventListener('input', function () { usuarioPropio = usuario.value !== ''; });
+    clave.addEventListener('input', function () {
+      if (clavePropia.value !== '1') repetir.value = ''; // era la copia sugerida: hay que confirmar la propia
+      clavePropia.value = clave.value ? '1' : '';
+      validar();
+    });
+    repetir.addEventListener('input', validar);
+    [nombre, repetir].forEach(function (c) {
+      c.addEventListener('change', mostrarErrores);
+      c.addEventListener('invalid', mostrarErrores);
+    });
+
+    dialogo.addEventListener('close', function () {
+      usuarioPropio = false;
+      clavePropia.value = '';
+      Array.prototype.forEach.call(ojos, function (boton) { verClave(boton, false); });
+      validar();
+      exigirCorreo(); // el formulario ya se reinició: vuelve el rol por defecto
+      errorNombre.hidden = errorClave.hidden = true;
+    });
+
+    // Ventana reabierta tras un error: la contraseña no vuelve del servidor; si era la sugerida, se repone.
+    if (nombre.value) {
+      usuarioPropio = usuario.value !== '' && usuario.value !== sugerirUsuario();
+      if (clavePropia.value !== '1') clave.value = repetir.value = sugerirClave();
+      validar();
+      mostrarErrores();
+    }
+  }
+
+  /* Botón de "ojito": data-ver-clave="id del campo" alterna entre contraseña oculta y visible. */
+  function verClave(boton, ver) {
+    document.getElementById(boton.getAttribute('data-ver-clave')).type = ver ? 'text' : 'password';
+    boton.setAttribute('aria-pressed', ver ? 'true' : 'false');
+  }
+
+  function initVerClave() {
+    document.addEventListener('click', function (event) {
+      var boton = event.target.closest('[data-ver-clave]');
+      if (boton) verClave(boton, boton.getAttribute('aria-pressed') !== 'true');
     });
   }
 

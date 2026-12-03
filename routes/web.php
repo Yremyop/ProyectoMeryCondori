@@ -45,6 +45,7 @@ Route::middleware(['auth', 'activo', 'throttle:app'])->group(function () {
     Route::resource('productos', ProductoController::class)->only(['index', 'show'])->middleware('permiso:catalogo.ver');
     Route::resource('productos', ProductoController::class)->only(['store'])->middleware('permiso:catalogo.registrar');
     Route::resource('productos', ProductoController::class)->only(['edit', 'update', 'destroy'])->middleware('permiso:catalogo.editar');
+    Route::post('/productos/{producto}/precio', [ProductoController::class, 'cambiarPrecio'])->middleware('permiso:catalogo.editar')->name('productos.precio');
 
     // --- Clientes ---
     Route::resource('clientes', ClienteController::class)->only(['index'])->middleware('permiso:clientes.ver');
@@ -103,6 +104,7 @@ Route::middleware(['auth', 'activo', 'throttle:app'])->group(function () {
     Route::get('/usuarios', [UsuarioController::class, 'index'])->middleware('permiso:usuarios.ver')->name('usuarios.index');
     Route::post('/usuarios', [UsuarioController::class, 'store'])->middleware('permiso:usuarios.registrar')->name('usuarios.store');
     Route::middleware('permiso:usuarios.editar')->group(function () {
+        Route::patch('/usuarios/{usuario}/correo', [UsuarioController::class, 'actualizarCorreo'])->name('usuarios.correo');
         Route::post('/usuarios/{usuario}/password', [UsuarioController::class, 'restablecerPassword'])->name('usuarios.password');
         Route::patch('/usuarios/{usuario}/estado', [UsuarioController::class, 'cambiarEstado'])->name('usuarios.estado');
         Route::patch('/usuarios/{usuario}/rol', [UsuarioController::class, 'cambiarRol'])->name('usuarios.rol');

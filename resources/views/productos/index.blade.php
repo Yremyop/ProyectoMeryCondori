@@ -80,6 +80,7 @@
               <th>Categoría</th>
               <th>Color</th>
               <th>Tipo</th>
+              <th class="right">Precio</th>
               <th class="nowrap">Acciones</th>
             </tr>
           </thead>
@@ -103,8 +104,14 @@
               <td>
                 <span class="chip {{ ['generico' => 'chip-warn', 'personalizado' => 'chip-quiet', 'catalogo' => 'chip-soft'][$p->tipo_clave] }}">{{ $p->tipo_producto }}</span>
               </td>
+              <td class="right">
+                <strong class="nowrap">{{ dinero($p->precio) }}</strong>
+                @if ($esAdmin && $p->ultimoCambioPrecio)
+                  <div class="muted" style="font-size:11px;">{{ $p->ultimoCambioPrecio->usuario->nombre ?? '—' }}<br><span class="nowrap">{{ $p->ultimoCambioPrecio->created_at->format('d/m/Y H:i') }}</span></div>
+                @endif
+              </td>
               <td class="nowrap">
-                <div class="row-actions">
+                <div class="row-actions row-actions-linea">
                   <a class="btn btn-outline btn-small" href="{{ route('productos.show', $p) }}">Ver</a>
                   @if ($puedeGestionar)
                   <a class="btn btn-outline btn-small" href="{{ route('productos.edit', $p) }}">Editar</a>
@@ -120,7 +127,7 @@
               </td>
             </tr>
           @empty
-            <tr class="table-empty"><td colspan="7">No hay productos que coincidan con los filtros.</td></tr>
+            <tr class="table-empty"><td colspan="8">No hay productos que coincidan con los filtros.</td></tr>
           @endforelse
           </tbody>
         </table>
@@ -188,17 +195,24 @@
                  maxlength="40" placeholder="Ej. Turquesa" @disabled($bloqueado)>
           <div class="hint">Opcional. Si lo dejas vacío, se guardará como “Otro”.</div>
         </div>
-        <div class="hint">El precio lo asigna el administrador en Inventario.</div>
+      </div>
+
+      <div class="field">
+        <label for="producto-precio">Precio (Bs)</label>
+        <input id="producto-precio" type="number" name="precio" value="{{ old('precio', $editando ? number_format($editando->precio, 2, '.', '') : '') }}"
+               min="{{ $editando && $editando->precio > 0 ? '0.01' : '0' }}" max="99999999" step="0.01" placeholder="0.00" {{ $editando ? '' : 'required' }}>
+        @if ($editando)<div class="hint">Si no lo cambias, se conserva. Cada cambio queda registrado con tu usuario y la fecha; las ventas y pedidos ya registrados mantienen su precio.</div>@endif
+        @error('precio')<div class="field-error">{{ $message }}</div>@enderror
       </div>
 
       <div class="field">
         <label>Tipo de producto</label>
-        <select name="tipo" data-producto-tipo>
-          @foreach ($tipos as $clave => $etiqueta)
-          <option value="{{ $clave }}" {{ old('tipo', $editando->tipo_clave ?? 'catalogo') === $clave ? 'selected' : '' }}>{{ $etiqueta }}</option>
+        <select name="tipo" data-producto-tipo data-categoria-personalizada="{{ \App\Models\Producto::CATEGORIA_PERSONALIZADA }}">
+          @foreach (\App\Models\Producto::tiposElegibles($editando) as $clave => $etiqueta)
+          <option value="{{ $clave }}" {{ old('tipo', $editando->tipo_clave ?? 'catalogo') === $clave ? 'selected' : '' }}>{{ $etiqueta }}{{ $clave === 'generico' ? ' (actual)' : '' }}</option>
           @endforeach
         </select>
-        <div class="hint">Catálogo: se vende tal cual. Genérico: base adaptable para pedidos personalizados. Personalizado: se completa a partir de un pedido personalizado.</div>
+        <div class="hint">Definido: se vende tal cual. Personalizado: se completa a partir de un pedido de producto personalizado.</div>
       </div>
 
       @unless ($editando)
@@ -219,7 +233,7 @@
             @continue(!$pr)
             <option value="{{ $pe->id }}" {{ (string) old('pedido_origen_id') === (string) $pe->id ? 'selected' : '' }}
                     data-nombre="{{ $pr->nombre }}" data-categoria="{{ $pr->categoria }}" data-color="{{ $pr->color }}"
-                    data-stock="{{ $pr->stock }}" data-stock-minimo="{{ $pr->stock_minimo }}" data-detalle="{{ $detalle }}">
+                    data-precio="{{ number_format($pr->precio, 2, '.', '') }}" data-imagen="{{ $pr->imagen && $pr->imagen !== 'sin-imagen.png' ? $pr->imagen_url : '' }}" data-detalle="{{ $detalle }}">
               Pedido Nº {{ $pe->id }} · {{ $pr->nombre }} ({{ $pr->color }}) · {{ $pe->cliente->nombre ?? '—' }}
             </option>
           @endforeach
@@ -234,6 +248,7 @@
         </div>
       </div>
       @endunless
+      <div data-campos-stock>
       @if ($esAdmin)
       <div class="form-row">
         <div class="field">
@@ -252,10 +267,18 @@
         <div class="hint">El stock se registra desde Inventario mediante entradas.</div>
       </div>
       @endif
+      </div>
+      <div class="field" data-sin-stock hidden><div class="hint">Producto personalizado: se fabrica a pedido. Queda registrado en el catálogo sin stock ni cantidades.</div></div>
 
       <div class="field">
         <label>Imagen del producto</label>
         <input type="file" name="imagen" accept=".jpg,.jpeg,.png,.webp">
+        @unless ($editando)
+        <div data-origen-imagen hidden>
+          <img alt="Imagen registrada en el pedido" style="width:88px;height:88px;object-fit:cover;border-radius:var(--r-sm);border:1px solid var(--line-soft);margin-top:8px;">
+          <div class="hint">Imagen registrada en el pedido: se conserva. Elige un archivo solo si quieres reemplazarla.</div>
+        </div>
+        @endunless
         @if ($editando && $editando->imagen)
           <img src="{{ $editando->imagen_url }}" alt="{{ old('nombre', $editando->nombre ?? '') }}"
                style="width:88px;height:88px;object-fit:cover;border-radius:var(--r-sm);border:1px solid var(--line-soft);margin-top:8px;">

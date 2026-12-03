@@ -9,12 +9,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
 
 /**
- * Recuperación de contraseña por correo, solo para el Administrador (los demás usuarios se la piden a él).
+ * Recuperación de contraseña por correo para las cuentas activas que lo tengan (las demás se la piden al administrador).
  * La respuesta es la misma exista o no el usuario, para no revelar qué cuentas existen.
  */
 class RecuperarPasswordController extends Controller
 {
-    private const RESPUESTA = 'Si el usuario es administrador y tiene un correo de recuperación, le enviamos un enlace para crear una nueva contraseña. Revisa tu bandeja de entrada y la carpeta de spam.';
+    private const RESPUESTA = 'Si el usuario tiene un correo de recuperación registrado, le enviamos un enlace para crear una nueva contraseña. Revisa tu bandeja de entrada y la carpeta de spam.';
 
     public function enviar(Request $request)
     {
@@ -34,7 +34,7 @@ class RecuperarPasswordController extends Controller
             }
             LogSeguridad::registrar('recuperacion_solicitada', "Enlace de recuperación para $nombre ($estado) desde " . $request->ip());
         } else {
-            LogSeguridad::registrar('recuperacion_rechazada', "Recuperación pedida para $nombre (no es administrador o no tiene correo) desde " . $request->ip());
+            LogSeguridad::registrar('recuperacion_rechazada', "Recuperación pedida para $nombre (cuenta inexistente, inactiva o sin correo) desde " . $request->ip());
         }
 
         return back()->with('ok', self::RESPUESTA);
@@ -61,7 +61,7 @@ class RecuperarPasswordController extends Controller
         $estado = Password::reset(
             ['usuario' => $nombre, 'token' => $datos['token'], 'password' => $datos['password']],
             function (Usuario $usuario, string $password) {
-                // Doble control: aunque el token sea válido, solo un administrador activo se restablece aquí.
+                // Doble control: aunque el token sea válido, la cuenta debe seguir activa y con correo.
                 abort_unless($usuario->puedeRecuperarPorCorreo(), 403);
                 $usuario->forceFill(['password' => $password])->save();
             }

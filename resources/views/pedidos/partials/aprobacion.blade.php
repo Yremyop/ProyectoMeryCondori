@@ -26,13 +26,10 @@
     </form>
     @endif
     @if ($p->aprobacion === 'pendiente')
-    <form method="POST" action="{{ route('pedidos.observar', $p) }}" class="venta-solicitud-anulacion">
-      @csrf
-      <input type="text" name="motivo" required maxlength="255" placeholder="Motivo para el vendedor"
-             aria-label="Motivo para no aprobar el pedido Nº {{ $p->id }}">
-      <button type="submit" class="btn btn-wine btn-small"
-              data-confirm="¿No aprobar el pedido Nº {{ $p->id }} y devolverlo al vendedor con este motivo?">No aprobar</button>
-    </form>
+    {{-- El motivo se escribe en la ventana "observar-modal" (al pie de Pedidos), que envía a esta misma ruta. --}}
+    <button type="button" class="btn btn-wine btn-small" data-abrir-dialogo="observar-modal"
+            data-accion="{{ route('pedidos.observar', $p) }}"
+            data-etiqueta="Nº {{ $p->id }} · {{ $p->cliente->nombre ?? 'Cliente' }}">No aprobar</button>
     @endif
   @endcan
 </div>

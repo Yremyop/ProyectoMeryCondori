@@ -37,10 +37,15 @@ class VentaController extends Controller
             'modalVenta' => $modalVenta,
             'carrito' => $carrito,
             'totalCarrito' => collect($carrito)->sum(fn ($l) => $l['cantidad'] * $l['precio']),
-            'productos' => Producto::activos()->orderBy('nombre')->get(),
+            'productos' => Producto::activos()->conStock()->orderBy('nombre')->get(),
             'clientes' => Cliente::orderBy('nombre')->get(),
             'pedidos' => $modo === 'pedido'
-                ? Pedido::with(['cliente', 'productoBase', 'items'])->whereIn('estado', Pedido::MANUALES)->latest('id')->get() : collect(),
+                // Primero los Listos y después los que faltan; dentro de cada grupo, la entrega más próxima (o atrasada) arriba.
+                ? Pedido::with(['cliente', 'productoBase', 'items'])->whereIn('estado', Pedido::MANUALES)
+                    ->orderByRaw("CASE WHEN estado = 'Listo' THEN 0 ELSE 1 END")
+                    ->orderByRaw('fecha_entrega IS NULL')->orderBy('fecha_entrega')
+                    ->orderByDesc('priorizado')->orderBy('id')->get()
+                : collect(),
             'estadosPedido' => Pedido::ESTADOS,
             'pedidoEdicion' => $pedidoEdicion,
             'historial' => Venta::with(['cliente', 'usuario', 'pedido', 'solicitante', 'detalles.producto'])->latest('id')->paginate(25)->withQueryString(),
@@ -54,7 +59,7 @@ class VentaController extends Controller
             'cantidad' => ['required', 'integer', 'min:1'],
         ]);
 
-        $producto = Producto::activos()->find($datos['producto_id']);
+        $producto = Producto::activos()->conStock()->find($datos['producto_id']);
         if (!$producto) {
             return back()->with('error', 'Producto no válido.');
         }
@@ -364,7 +369,7 @@ class VentaController extends Controller
             'cantidad' => ['required', 'integer', 'min:1'],
         ]);
 
-        $producto = Producto::activos()->find($datos['producto_id']);
+        $producto = Producto::activos()->conStock()->find($datos['producto_id']);
         if (!$producto) {
             return back()->with('error', 'Producto no válido.');
         }

@@ -158,8 +158,8 @@ class AccesoTest extends TestCase
         $this->actingAs($this->vendedor());
 
         $this->get('/')->assertOk()
-            ->assertDontSee('Pedido productos')
-            ->assertDontSee('Pedidos personalizados')
+            ->assertDontSee('<span>Producto definido</span>', false)
+            ->assertDontSee('<span>Producto personalizado</span>', false)
             ->assertDontSee('Venta directa')
             ->assertDontSee('Ventas por pedido');
 
@@ -171,19 +171,19 @@ class AccesoTest extends TestCase
             ->assertSee('Guardar y emitir factura')
             ->assertSee('Venta directa')
             ->assertSee('Ventas por pedido')
-            ->assertDontSee('Pedido productos')
-            ->assertDontSee('Pedidos personalizados');
+            ->assertDontSee('<span>Producto definido</span>', false)
+            ->assertDontSee('<span>Producto personalizado</span>', false);
 
         $this->get('/ventas?modal_venta=pedido')->assertOk()
             ->assertSee('<dialog class="app-dialog venta-pedido-dialog" id="venta-pedido-modal"', false)
             ->assertSee('data-open-on-load', false)
             ->assertSee('Ventas por pedido')
-            ->assertDontSee('Pedido productos')
-            ->assertDontSee('Pedidos personalizados');
+            ->assertDontSee('<span>Producto definido</span>', false)
+            ->assertDontSee('<span>Producto personalizado</span>', false);
 
         $this->get('/pedidos')->assertOk()
-            ->assertSee('Pedido productos')
-            ->assertSee('Pedidos personalizados')
+            ->assertSee('<span>Producto definido</span>', false)
+            ->assertSee('<span>Producto personalizado</span>', false)
             ->assertSee(route('pedidos.index', ['registrar' => 'definido']), false)
             ->assertSee(route('pedidos.index', ['registrar' => 'personalizado']), false)
             ->assertDontSee('Venta directa')
@@ -200,8 +200,8 @@ class AccesoTest extends TestCase
             ->assertSee('Ventas por pedido')
             ->assertSee(route('ventas.index', ['modal_venta' => 'directa']), false)
             ->assertSee(route('ventas.index', ['modal_venta' => 'pedido']), false)
-            ->assertDontSee('Pedido productos')
-            ->assertDontSee('Pedidos personalizados')
+            ->assertDontSee('<span>Producto definido</span>', false)
+            ->assertDontSee('<span>Producto personalizado</span>', false)
             ->assertDontSee('Agregar productos')
             ->assertDontSee('Carrito de venta')
             ->assertDontSee('Añadir al carrito')
@@ -242,7 +242,7 @@ class AccesoTest extends TestCase
             ['get', '/clientes', [$A, $V]], ['post', '/clientes', [$V]],
             ['get', "/clientes/{$c->id}/edit", [$V]], ['put', "/clientes/{$c->id}", [$V]],
             ['get', '/inventario', [$A, $V]], ['post', '/inventario/ingresos', [$A]],
-            ['post', "/inventario/{$p->id}/ingresos", [$A]], ['post', "/inventario/{$p->id}/ajustar", [$A]],
+            ['post', "/inventario/{$p->id}/ingresos", [$A]], ['post', "/inventario/{$p->id}/ajustar", [$A]], ['post', "/productos/{$p->id}/precio", [$A]],
             ['get', '/pedidos', [$A, $V]], ['post', '/pedidos', [$V]], ['post', '/pedidos/personalizado', [$V]],
             ['post', '/pedidos/carrito', [$V]], ['patch', "/pedidos/{$pedido->id}/estado", [$V]],
             ['get', '/ventas', [$A, $V]], ['get', '/ventas/historial.pdf', [$A, $V]],
@@ -250,7 +250,7 @@ class AccesoTest extends TestCase
             ['post', '/ventas', [$V]], ['post', '/ventas/carrito', [$V]], ['post', "/ventas/pedido/{$pedido->id}", [$V]],
             ['get', '/reportes', [$A]],
             ['get', '/usuarios', [$A]], ['post', '/usuarios', [$A]],
-            ['patch', "/usuarios/{$otro->id}/estado", [$A]], ['patch', "/usuarios/{$otro->id}/rol", [$A]],
+            ['patch', "/usuarios/{$otro->id}/estado", [$A]], ['patch', "/usuarios/{$otro->id}/rol", [$A]], ['patch', "/usuarios/{$otro->id}/correo", [$A]],
             // Acciones destructivas al final: no afectan a las rutas anteriores.
             ['post', "/ventas/{$venta->id}/solicitar-anulacion", [$V]], ['post', "/ventas/{$venta->id}/rechazar-anulacion", [$A]],
             ['post', "/ventas/{$venta->id}/anular", [$A]],
@@ -278,7 +278,7 @@ class AccesoTest extends TestCase
         $this->actingAs($this->admin());
         $this->get('/')->assertOk()->assertSee('Reportes')->assertSee('Usuarios')->assertDontSee('Nueva venta')->assertDontSee('Nuevo cliente');
         $this->get('/clientes')->assertOk()->assertDontSee('Nuevo Cliente')->assertDontSee('Eliminar')->assertDontSee('Editar');
-        $this->get('/pedidos?registrar=definido')->assertOk()->assertDontSee('Pedido productos')->assertDontSee('id="pedido-modal"', false);
+        $this->get('/pedidos?registrar=definido')->assertOk()->assertDontSee('<span>Producto definido</span>', false)->assertDontSee('id="pedido-modal"', false);
         $this->get('/ventas?modal_venta=directa')->assertOk()->assertDontSee('id="venta-directa-modal"', false)->assertDontSee('Venta directa');
         $this->get('/productos')->assertOk()->assertSee('Nuevo producto');
         $this->get('/inventario')->assertOk()->assertSee('Ingresar productos');
@@ -287,7 +287,7 @@ class AccesoTest extends TestCase
         $this->get('/')->assertOk()->assertDontSee('Reportes')->assertDontSee('Usuarios')->assertSee('Nueva venta');
         $this->get('/productos')->assertOk()->assertDontSee('Nuevo producto')->assertDontSee('Editar');
         $this->get('/inventario')->assertOk()->assertDontSee('Ingresar productos');
-        $this->get('/pedidos')->assertOk()->assertSee('Pedido productos');
+        $this->get('/pedidos')->assertOk()->assertSee('<span>Producto definido</span>', false);
         $this->get('/ventas')->assertOk()->assertSee('Venta directa');
     }
 
@@ -523,6 +523,13 @@ class AccesoTest extends TestCase
             ->assertDontSee('name="email"', false);
     }
 
+    public function test_el_login_permite_mostrar_u_ocultar_la_contrasena(): void
+    {
+        $this->get('/login')->assertOk()
+            ->assertSee('<input type="password" id="password" name="password"', false)
+            ->assertSee('<button type="button" class="campo-clave-ojo" data-ver-clave="password"', false);
+    }
+
     // ---------- Recuperación de contraseña del Administrador por correo ----------
     public function test_el_administrador_recupera_su_contrasena_con_un_enlace_a_su_correo(): void
     {
@@ -559,19 +566,66 @@ class AccesoTest extends TestCase
         $this->post('/login', ['usuario' => 'admin', 'password' => 'clave-nueva-9'])->assertRedirect(route('dashboard'));
     }
 
-    public function test_la_recuperacion_por_correo_no_aplica_a_vendedores_ni_revela_usuarios(): void
+    public function test_la_recuperacion_aplica_a_quien_tiene_correo_y_no_revela_usuarios(): void
     {
         \Illuminate\Support\Facades\Notification::fake();
-        $this->vendedor(['correo_recuperacion' => 'vendedor@example.com']);
-        $this->admin(); // administrador sin correo de recuperación
+        $conCorreo = $this->vendedor(['correo_recuperacion' => 'vendedor@example.com']);
+        $sinCorreo = $this->admin();
+        $inactivo = $this->vendedor(['usuario' => 'baja', 'estado' => 'Inactivo', 'correo_recuperacion' => 'baja@example.com']);
 
         $respuestas = [];
-        foreach (['vend', 'admin', 'no.existe'] as $usuario) {
+        foreach (['vend', 'admin', 'baja', 'no.existe'] as $usuario) {
             $respuestas[] = $this->post(route('password.email'), ['usuario_recuperacion' => $usuario])->assertSessionHas('ok')->getSession()->get('ok');
         }
         $this->assertCount(1, array_unique($respuestas)); // misma respuesta: no revela qué cuentas existen
-        \Illuminate\Support\Facades\Notification::assertNothingSent();
+        \Illuminate\Support\Facades\Notification::assertSentTo($conCorreo, \App\Notifications\RestablecerPassword::class);
+        \Illuminate\Support\Facades\Notification::assertNotSentTo([$sinCorreo, $inactivo], \App\Notifications\RestablecerPassword::class);
         $this->post(route('password.email'), [])->assertSessionHasErrors('usuario_recuperacion');
+    }
+
+    public function test_el_correo_es_obligatorio_para_administradores_y_opcional_para_vendedores(): void
+    {
+        $admin = $this->admin(['password' => 'admin12345']);
+        $this->actingAs($admin);
+        $this->get('/usuarios')->assertOk()->assertSee('Falta correo')->assertSee('id="nuevo-correo"', false);
+
+        $datos = ['nombre' => 'Luis Rojas', 'usuario' => 'luis.rojas', 'password' => 'rojas.2026', 'password_confirmation' => 'rojas.2026', 'rol' => 'Administrador'];
+        $this->post('/usuarios', $datos)->assertSessionHasErrors('correo_recuperacion');
+        $this->post('/usuarios', $datos + ['correo_recuperacion' => 'no-es-correo'])->assertSessionHasErrors('correo_recuperacion');
+        $this->post('/usuarios', $datos + ['correo_recuperacion' => ' Luis@Example.com '])->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('usuarios', ['usuario' => 'luis.rojas', 'correo_recuperacion' => 'luis@example.com']);
+        $this->post('/usuarios', ['usuario' => 'otro.rojas', 'correo_recuperacion' => 'luis@example.com'] + $datos)->assertSessionHasErrors('correo_recuperacion');
+        $this->post('/usuarios', ['usuario' => 'ana.rojas', 'rol' => 'Vendedor'] + $datos)->assertSessionHasNoErrors();
+        $ana = Usuario::where('usuario', 'ana.rojas')->first();
+        $this->assertNull($ana->correo_recuperacion);
+
+        // No puede pasar a Administrador sin correo.
+        $this->patch(route('usuarios.rol', $ana), ['rol' => 'Administrador'])->assertSessionHas('error');
+        $this->assertSame('Vendedor', $ana->fresh()->rol);
+        $this->patch(route('usuarios.correo', $ana), ['correo_recuperacion' => 'ana@example.com'])->assertSessionHas('ok');
+        $this->patch(route('usuarios.rol', $ana), ['rol' => 'Administrador'])->assertSessionHas('ok');
+        // Ya siendo administradora no puede quedarse sin correo.
+        $this->patch(route('usuarios.correo', $ana), ['correo_recuperacion' => ''])->assertSessionHasErrors('correo_recuperacion');
+
+        // El correo propio exige la contraseña actual.
+        $this->patch(route('usuarios.correo', $admin), ['correo_recuperacion' => 'mio@example.com'])->assertSessionHasErrors('password_actual');
+        $this->patch(route('usuarios.correo', $admin), ['correo_recuperacion' => 'mio@example.com', 'password_actual' => 'equivocada'])->assertSessionHasErrors('password_actual');
+        $this->assertNull($admin->fresh()->correo_recuperacion);
+        $this->patch(route('usuarios.correo', $admin), ['correo_recuperacion' => 'mio@example.com', 'password_actual' => 'admin12345'])->assertSessionHas('ok');
+        $this->assertSame('mio@example.com', $admin->fresh()->correo_recuperacion);
+        $this->assertDatabaseHas('log_seguridad', ['tipo_evento' => 'correo_recuperacion_actualizado']);
+    }
+
+    public function test_la_migracion_completa_el_correo_de_mery_desde_el_env_sin_pisar_datos(): void
+    {
+        $mery = $this->admin(['usuario' => 'mery.admin']);
+        $migracion = require database_path('migrations/2026_12_06_000001_correo_recuperacion_admin_principal.php');
+        config(['auth.recuperacion_admin' => ['correo' => 'mery@example.com', 'celular' => '70001234']]);
+        $migracion->up();
+        $this->assertSame(['mery@example.com', '70001234'], [$mery->fresh()->correo_recuperacion, $mery->fresh()->celular_recuperacion]);
+        config(['auth.recuperacion_admin' => ['correo' => 'otro@example.com', 'celular' => null]]);
+        $migracion->up();
+        $this->assertSame('mery@example.com', $mery->fresh()->correo_recuperacion);
     }
 
     public function test_comando_guarda_los_datos_de_recuperacion_sin_tocar_la_contrasena(): void
@@ -640,7 +694,7 @@ class AccesoTest extends TestCase
     public function test_el_nombre_de_usuario_acepta_punto_y_rechaza_correos(): void
     {
         $this->actingAs($this->admin());
-        $base = ['nombre' => 'Nuevo', 'password' => 'clave-larga-1', 'rol' => 'Vendedor'];
+        $base = ['nombre' => 'Nuevo Vendedor', 'password' => 'clave-larga-1', 'password_confirmation' => 'clave-larga-1', 'rol' => 'Vendedor'];
 
         $this->post('/usuarios', $base + ['usuario' => 'nuevo@correo.com'])->assertSessionHasErrors('usuario');
         $this->post('/usuarios', $base + ['usuario' => 'juan.vendedor'])->assertSessionHasNoErrors();

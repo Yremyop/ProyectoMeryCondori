@@ -14,6 +14,8 @@ class Producto extends Model
         'Emblema Conquistadores', 'Parches Personalizados',
     ];
 
+    public const CATEGORIA_PERSONALIZADA = 'Parches Personalizados';
+
     public const COLORES = [
         'Rojo', 'Azul', 'Verde', 'Amarillo', 'Negro', 'Blanco',
         'violeta', 'ADRA', 'cafe', 'Guindo', 'Celeste', 'Otro',
@@ -21,7 +23,7 @@ class Producto extends Model
 
     /** Tipos de producto: clave => etiqueta. Se guardan en las banderas es_generico / es_personalizado. */
     public const TIPOS = [
-        'catalogo' => 'Producto de catálogo',
+        'catalogo' => 'Producto definido',
         'generico' => 'Producto genérico',
         'personalizado' => 'Producto personalizado',
     ];
@@ -35,6 +37,10 @@ class Producto extends Model
     protected $fillable = [
         'codigo', 'nombre', 'categoria', 'color', 'precio', 'stock', 'stock_minimo', 'imagen', 'activo', 'es_generico', 'es_personalizado',
     ];
+
+    public function historialPrecios() { return $this->hasMany(PrecioHistorial::class); }
+
+    public function ultimoCambioPrecio() { return $this->hasOne(PrecioHistorial::class)->latestOfMany(); }
 
     protected function casts(): array
     {
@@ -55,18 +61,19 @@ class Producto extends Model
 
     public function scopeActivos($q) { return $q->where('activo', true); }
 
+    /** Los personalizados se fabrican a pedido: solo se registran en el catálogo, sin stock ni cantidades. */
+    public function scopeConStock($q) { return $q->where('es_personalizado', false); }
+
     public function scopeDisponiblesParaIngreso($q)
     {
-        $productosPersonalizadosPendientes = PedidoItem::query()
-            ->select('producto_id')
-            ->whereNotNull('producto_id')
-            ->whereHas('pedido', fn ($pedido) => $pedido
-                ->where('tipo_pedido', 'personalizado')
-                ->whereNotIn('estado', Pedido::FINALES));
+        // Excepción para datos anteriores: un personalizado incluido en un pedido de producto definido abierto
+        // necesita stock para poder entregarse.
+        $enPedidoDefinido = PedidoItem::query()->select('producto_id')->whereNotNull('producto_id')
+            ->whereHas('pedido', fn ($pedido) => $pedido->where('tipo_pedido', 'definido')->whereNotIn('estado', Pedido::FINALES));
 
-        return $q->where(fn ($query) => $query
-            ->where('activo', true)
-            ->orWhereIn('id', $productosPersonalizadosPendientes));
+        return $q->where('activo', true)->where(fn ($query) => $query
+            ->where('es_personalizado', false)
+            ->orWhereIn('id', $enPedidoDefinido));
     }
 
     /** producto_id => unidades en reserva (pedidos Listo) de todos los productos, en una sola consulta. */
@@ -143,6 +150,12 @@ class Producto extends Model
     public function scopeDeCatalogo($q) { return $q->where('es_generico', false)->where('es_personalizado', false); }
 
     /** Banderas de la tabla para una clave de TIPOS. */
+    /** Tipos que se pueden elegir al guardar. "Genérico" se retiró: solo lo mantiene un producto que ya lo era. */
+    public static function tiposElegibles(?self $producto = null): array
+    {
+        return $producto?->es_generico ? self::TIPOS : array_diff_key(self::TIPOS, ['generico' => true]);
+    }
+
     public static function banderasDeTipo(string $tipo): array
     {
         return ['es_generico' => $tipo === 'generico', 'es_personalizado' => $tipo === 'personalizado'];

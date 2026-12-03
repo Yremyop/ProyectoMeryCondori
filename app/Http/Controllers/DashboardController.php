@@ -31,8 +31,8 @@ class DashboardController extends Controller
             ->where('fecha', '<', $hoy->copy()->startOfMonth()->toDateString())->sum('total');
         $variacionMes = $ventasMesPrevio > 0 ? (int) round((($ventasMes - $ventasMesPrevio) / $ventasMesPrevio) * 100) : null;
 
-        $productosDisponibles = Producto::activos()->where('stock', '>', 0)->count();
-        $productosSinStock = Producto::activos()->where('stock', '<=', 0)->count();
+        $productosDisponibles = Producto::activos()->conStock()->where('stock', '>', 0)->count();
+        $productosSinStock = Producto::activos()->conStock()->where('stock', '<=', 0)->count();
 
         $estados = Arr::except(Pedido::ESTADOS, 'Cancelado');
         $conteo = Pedido::select('estado', DB::raw('COUNT(*) as n'))->groupBy('estado')->pluck('n', 'estado');
@@ -44,7 +44,7 @@ class DashboardController extends Controller
                 ->orderBy('fecha_entrega')->orderByDesc('id')->limit(2)->get();
         }
 
-        $productosBajos = Producto::activos()->stockBajo()->orderByRaw('(stock_minimo - stock) DESC')->limit(4)->get();
+        $productosBajos = Producto::activos()->conStock()->stockBajo()->orderByRaw('(stock_minimo - stock) DESC')->limit(4)->get();
         $porVencer = Pedido::with('cliente')->abiertos()
             ->whereDate('fecha_entrega', '<=', $hoy->copy()->addDays(7))->orderBy('fecha_entrega')->get();
         $conSaldo = Pedido::with('cliente')->whereNotIn('estado', Pedido::FINALES)
@@ -70,7 +70,7 @@ class DashboardController extends Controller
             'ultimasVentas' => Venta::vigentes()->with(['cliente', 'usuario'])->latest('id')->limit(6)->get(),
             'ventasTotales' => Venta::vigentes()->count(),
             'productosBajos' => $productosBajos,
-            'stockBajoTotal' => Producto::activos()->stockBajo()->count(),
+            'stockBajoTotal' => Producto::activos()->conStock()->stockBajo()->count(),
             'porVencer' => $porVencer,
             'conSaldo' => $conSaldo,
             'saldoTotal' => $conSaldo->sum(fn ($p) => $p->saldo),

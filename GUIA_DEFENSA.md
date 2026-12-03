@@ -234,7 +234,7 @@ El descuento de stock al vender y el alta del producto de un pedido personalizad
 ### 6.2 Login (`LoginController`)
 
 - Nombre de usuario + contraseña (sin correo); solo entra si `estado = Activo` y su rol está habilitado.
-- "¿Olvidaste tu contraseña?" abre un aviso: el Administrador la restablece desde *Usuarios*. Cada usuario cambia la suya en *Cambiar contraseña* (actual, nueva y confirmación).
+- "¿Olvidaste tu contraseña?" envía un enlace de un solo uso (60 min) al correo de la cuenta. El correo es obligatorio para Administradores y opcional para Vendedores; sin correo, el Administrador restablece la clave desde *Usuarios*.
 - **5 intentos fallidos** seguidos para el par *usuario|IP* → bloqueo de **10 minutos** (`RateLimiter`).
 - Además, máximo **7 peticiones de login por minuto por IP** (`throttle:login`).
 - Mensaje **genérico** ("Usuario o contraseña incorrectos"): no revela si el usuario existe.
@@ -280,7 +280,7 @@ Estados: **Pendiente → En proceso → Listo → Entregado**, y **Cancelado**.
 
 - La pantalla inicial muestra botones separados para abrir el registro de productos definidos o el formulario personalizado; los formularios no aparecen hasta elegir una opción.
 - El listado se ordena por fecha de registro descendente (más recientes primero); en igualdad de fecha, los prioritarios aparecen antes.
-- El pedido definido permite pedir cualquier producto activo del catálogo, incluso sin stock o con stock insuficiente; puede marcarse prioritario.
+- El pedido de producto definido permite pedir cualquier producto activo del catálogo, incluso sin stock o con stock insuficiente; puede marcarse prioritario.
 - El pedido personalizado parte de un producto genérico del catálogo, vinculado al pedido como referencia adaptable. El producto específico creado usa precio fijo por tamaño (5/7/10 Bs) o manual solo para “Otro”, imagen opcional y stock inicial 0. Se registra su ingreso de inventario antes de marcarlo como Listo.
 - **Adelanto mínimo del 50 %** del total (redondeado hacia arriba al centavo) y nunca mayor al total.
 - Fecha de entrega ≥ fecha del pedido.
@@ -445,7 +445,7 @@ Conócelas **antes** de que te las digan; reconocerlas con una propuesta suma pu
 | En PHP el dinero se maneja como `float` y se redondea a 2 decimales (en la base es DECIMAL exacto). | Cantidades pequeñas; `round(…, 2)` en cada cálculo. | Trabajar en centavos (enteros) o con BCMath. |
 | Catálogo y clientes se listan sin paginar (517 productos). | Filtros por categoría/color lo hacen manejable. | Paginación como en inventario. |
 | Hosting gratuito sin backups ni SLA. | Costo cero. | Hosting pagado + `mysqldump` programado. |
-| Sin recuperación de contraseña por correo. | El sistema no maneja correos de usuarios: el usuario cambia su clave desde su perfil y, si la olvida, el Administrador le asigna una nueva (queda en la bitácora). | Cambio obligatorio de la clave asignada en el siguiente ingreso. |
+| El envío de correos de recuperación necesita configurar `MAIL_*` en el `.env`. | Depende de una cuenta de correo con contraseña de aplicación; no se guarda en el repositorio. | Servicio de correo transaccional en producción. |
 | Las pruebas usan SQLite: el bloqueo `FOR UPDATE` no se prueba de verdad. | Rapidez de las pruebas. | Correr la suite también contra MySQL. |
 | La CSP permite `'unsafe-inline'` en estilos. | Las vistas tienen estilos en línea (`style="..."`). | Mover estilos a `style.css` y quitar `unsafe-inline`. |
 

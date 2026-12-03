@@ -10,7 +10,7 @@ class Pedido extends Model
 
     public const TIPOS = [
         'definido' => 'Producto definido',
-        'personalizado' => 'Personalizado',
+        'personalizado' => 'Producto personalizado',
     ];
 
     public const ESTADOS = [

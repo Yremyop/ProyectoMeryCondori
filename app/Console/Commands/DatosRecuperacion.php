@@ -42,9 +42,6 @@ class DatosRecuperacion extends Command
 
         $usuario->update($datos);
         $this->info("Datos de recuperación guardados para {$usuario->usuario}.");
-        if (!$usuario->esAdmin()) {
-            $this->warn('Ojo: la recuperación por correo solo funciona para cuentas de Administrador.');
-        }
 
         return self::SUCCESS;
     }

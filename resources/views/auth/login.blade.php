@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=32">
+<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=37">
 </head>
 <body>
 <div class="login-wrap">
@@ -28,7 +28,10 @@
       </div>
       <div class="field">
         <label for="password">Contraseña</label>
-        <input type="password" id="password" name="password" placeholder="••••••••" required>
+        <div class="campo-clave">
+          <input type="password" id="password" name="password" placeholder="••••••••" autocapitalize="none" spellcheck="false" required>
+          <button type="button" class="campo-clave-ojo" data-ver-clave="password" aria-label="Mostrar contraseña" title="Mostrar u ocultar" aria-pressed="false">{{ icono('ojo', 17) }}{{ icono('ojo_cerrado', 17) }}</button>
+        </div>
       </div>
       <button type="submit" class="btn btn-primary btn-block btn-lg">Ingresar al sistema</button>
     </form>
@@ -45,20 +48,20 @@
     <h3 id="olvido-titulo">¿Olvidaste tu contraseña?</h3>
     <button type="button" class="app-dialog-close" data-cerrar-dialogo aria-label="Cerrar ventana" title="Cerrar">&times;</button>
   </div>
-  <p style="margin:0 0 14px;"><strong>Vendedor:</strong> solicita al administrador el restablecimiento de tu clave. Él te asignará una nueva contraseña para que vuelvas a ingresar.</p>
   <form method="POST" action="{{ route('password.email') }}" class="olvido-admin">
     @csrf
-    <p style="margin:0 0 10px;"><strong>Administrador:</strong> escribe tu usuario y te enviaremos un enlace a tu correo de recuperación.</p>
+    <p style="margin:0 0 10px;">Escribe tu usuario y te enviaremos un enlace a tu correo para crear una nueva contraseña.</p>
     <div class="field">
       <label for="usuario_recuperacion">Usuario</label>
       <input type="text" id="usuario_recuperacion" name="usuario_recuperacion" placeholder="usuario" autocapitalize="none" maxlength="50" required>
     </div>
+    <p class="hint" style="margin:0 0 12px;">Si no tienes correo registrado, solicita al administrador el restablecimiento de tu clave.</p>
     <div class="confirm-actions">
       <button type="button" class="btn btn-outline" data-cerrar-dialogo>Cerrar</button>
       <button type="submit" class="btn btn-primary">Enviar enlace</button>
     </div>
   </form>
 </dialog>
-<script src="{{ asset('js/app.js') }}?v=29" defer></script>
+<script src="{{ asset('js/app.js') }}?v=36" defer></script>
 </body>
 </html>

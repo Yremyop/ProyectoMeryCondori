@@ -195,7 +195,7 @@
     <button type="button" class="app-dialog-close" data-inventario-ingreso-close
             aria-label="Cerrar ventana" title="Cerrar">&times;</button>
   </div>
-  <p class="muted">Agrega uno o varios productos. Los productos personalizados pendientes aparecen como “producción pendiente” y se activan al registrar el ingreso.</p>
+  <p class="muted">Agrega uno o varios productos. Los productos personalizados no manejan stock: se fabrican a pedido y solo figuran en el Catálogo.</p>
   <div class="field">
     <label for="inventario-ingreso-usuario">Registrado por</label>
     <input id="inventario-ingreso-usuario" type="text"

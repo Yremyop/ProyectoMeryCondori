@@ -20,10 +20,10 @@ class Usuario extends Authenticatable
 
     protected $hidden = ['password', 'correo_recuperacion', 'celular_recuperacion'];
 
-    /** Solo el Administrador recupera su contraseña por correo; los demás se la piden a él. */
+    /** Recupera por correo toda cuenta activa que tenga uno (obligatorio en administradores, opcional en el resto). */
     public function puedeRecuperarPorCorreo(): bool
     {
-        return $this->esAdmin() && $this->activo() && filled($this->correo_recuperacion);
+        return $this->activo() && filled($this->correo_recuperacion);
     }
 
     // El restablecimiento usa el correo de recuperación (el acceso sigue siendo por nombre de usuario).

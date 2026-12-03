@@ -41,7 +41,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Contadores de alerta de la barra superior (resumenAlertas() del original).
         View::composer('layouts.app', function ($view) {
-            $stockBajo = Producto::activos()->stockBajo()->count();
+            $stockBajo = Producto::activos()->conStock()->stockBajo()->count();
             $porVencer = Pedido::abiertos()->whereDate('fecha_entrega', '<=', today()->addDays(7))->count();
             $anulaciones = Gate::allows('ventas.anular') ? \App\Models\Venta::anulacionPendiente()->count() : 0;
             $view->with('alertas', [

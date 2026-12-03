@@ -49,12 +49,14 @@ class PedidoController extends Controller
             'registro' => $registro,
             'reservado' => $reservado,
             'detalleReserva' => $detalleReserva,
+            // Por fecha de entrega: la más próxima arriba; los cerrados (entregados/cancelados) al final.
             'pedidos' => Pedido::with(['cliente', 'productoBase', 'items.producto'])
-                ->orderByDesc('created_at')
+                ->orderByRaw("CASE WHEN estado IN ('Entregado', 'Cancelado') THEN 1 ELSE 0 END")
+                ->orderBy('fecha_entrega')
                 ->orderByDesc('priorizado')
                 ->orderByDesc('id')->paginate(25),
             'clientes' => Cliente::orderBy('nombre')->get(),
-            'productos' => Producto::activos()->orderBy('nombre')->get(),
+            'productos' => Producto::activos()->conStock()->orderBy('nombre')->get(),
             'productosGenericos' => Producto::activos()->genericos()->orderBy('nombre')->get(),
             'colores' => Producto::COLORES,
             'tiposPedido' => Pedido::TIPOS,
@@ -74,7 +76,7 @@ class PedidoController extends Controller
             'cantidad' => ['required', 'integer', 'min:1'],
         ]);
 
-        $producto = Producto::activos()->find($datos['producto_id']);
+        $producto = Producto::activos()->conStock()->find($datos['producto_id']);
         if (!$producto) {
             return back()->with('error', 'Producto no válido.');
         }
@@ -248,7 +250,6 @@ class PedidoController extends Controller
             'cliente_documento' => ['nullable', 'required_without:cliente_id', 'string', 'max:50'],
             'cliente_telefono' => ['nullable', 'regex:/^[67]\d{7}$/'],
             'cliente_email' => ['nullable', 'email', 'max:150'],
-            'guardar_en_catalogo' => ['sometimes', 'boolean'],
             // El campo está oculto en el formulario: vacío equivale a "Ninguna".
             'producto_base_id' => [
                 'nullable',
@@ -321,21 +322,18 @@ class PedidoController extends Controller
             return back()->withInput()->with('error', 'El adelanto debe ser al menos el 50 % del total: Bs ' . number_format($minimo, 2) . '.');
         }
 
-        $guardarEnCatalogo = !array_key_exists('guardar_en_catalogo', $datos)
-            || filter_var($datos['guardar_en_catalogo'], FILTER_VALIDATE_BOOLEAN);
-
-        $promovidos = DB::transaction(function () use ($datos, $precioUnitario, $total, $adelanto, $guardarEnCatalogo, $request) {
+        $promovidos = DB::transaction(function () use ($datos, $precioUnitario, $total, $adelanto, $request) {
             if ($datos['producto_base_id'] !== null) {
                 Producto::activos()->genericos()->whereKey($datos['producto_base_id'])
                     ->lockForUpdate()->firstOrFail();
             }
             $cliente = Cliente::resolverDesdeFormulario($datos);
 
-            $categoria = 'Parches Personalizados';
+            $categoria = Producto::CATEGORIA_PERSONALIZADA;
             $nombreProducto = trim($datos['nombre_producto']);
             $producto = Producto::buscarPersonalizadoIdentico($nombreProducto, $datos['color'], $precioUnitario);
             if ($producto) {
-                if ($guardarEnCatalogo && !$producto->activo) {
+                if (!$producto->activo) {
                     $producto->update(['activo' => true]);
                 }
             } else {
@@ -353,8 +351,9 @@ class PedidoController extends Controller
                     'color' => $datos['color'],
                     'precio' => $precioUnitario,
                     'stock' => 0,
+                    'stock_minimo' => 0,
                     'imagen' => $imagen,
-                    'activo' => $guardarEnCatalogo,
+                    'activo' => true,
                     'es_generico' => false,
                     'es_personalizado' => true,
                 ]);
