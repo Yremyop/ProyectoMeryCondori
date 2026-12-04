@@ -27,7 +27,7 @@
       <div class="field"><label>Código</label><strong>{{ $producto->codigo ?: '—' }}</strong></div>
       <div class="field"><label>Nombre</label><strong>{{ $producto->nombre }}</strong></div>
       <div class="field"><label>Categoría</label><strong>{{ $producto->categoria ?: 'Otros' }}</strong></div>
-      <div class="field"><label>Color</label><strong>{{ $producto->color ?: 'Otro' }}</strong></div>
+      <div class="field"><label>Color</label><strong>@if (\App\Models\Producto::esHex($producto->color))<span class="color-dot color-hex" style="background:{{ $producto->color }}"></span>@endif{{ $producto->color ?: 'Otro' }}</strong></div>
       <div class="field"><label>Precio</label><strong>{{ dinero($producto->precio) }}</strong></div>
       @unless ($producto->es_personalizado)
       <div class="field"><label>Stock</label><strong>{{ $producto->stock }} unidades</strong></div>
@@ -35,8 +35,8 @@
       @endunless
       @if ($itemOrigen)
       <div class="field"><label>Tamaño</label><strong>{{ $itemOrigen->tamano ?: '—' }}</strong></div>
-      <div class="field"><label>Color de fondo</label><strong>{{ $itemOrigen->color_fondo ?: '—' }}</strong></div>
-      <div class="field"><label>Color de borde</label><strong>{{ $itemOrigen->color_borde ?: '—' }}</strong></div>
+      <div class="field"><label>Color de fondo</label><strong>@if (\App\Models\Producto::esHex($itemOrigen->color_fondo))<span class="color-dot color-hex" style="background:{{ $itemOrigen->color_fondo }}"></span>@endif{{ $itemOrigen->color_fondo ?: '—' }}</strong></div>
+      <div class="field"><label>Color de borde</label><strong>@if (\App\Models\Producto::esHex($itemOrigen->color_borde))<span class="color-dot color-hex" style="background:{{ $itemOrigen->color_borde }}"></span>@endif{{ $itemOrigen->color_borde ?: '—' }}</strong></div>
       <div class="field"><label>Descripción</label><strong>{{ $itemOrigen->diseno ?: '—' }}</strong></div>
       <div class="field"><label>Registrado en</label><strong>Pedido Nº {{ $itemOrigen->pedido_id }}</strong></div>
       @endif

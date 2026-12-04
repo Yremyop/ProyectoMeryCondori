@@ -97,7 +97,7 @@
               <td class="muted">{{ $p->categoria ?? 'Otros' }}</td>
               <td>
                 <span class="color-badge">
-                  <span class="color-dot color-{{ $p->color ?? 'Otro' }}"></span>
+                  <span class="color-dot color-{{ $p->color ?? 'Otro' }}"@if (\App\Models\Producto::esHex($p->color)) style="background:{{ $p->color }}"@endif></span>
                   {{ $p->color ?? 'Otro' }}
                 </span>
               </td>
@@ -228,7 +228,7 @@
                   . ' · Cantidad: ' . $it->cantidad . ' · ' . $it->detalle
                   . ' · Entrega: ' . fechaCorta($pe->fecha_entrega) . ' · Descripción: ' . $it->diseno
                   . ' · Base genérica: ' . ($pe->productoBase->nombre ?? 'Ninguna')
-                  . ' · ' . ($pr?->activo ? 'Ya figura en el catálogo' : 'Aún es un producto interno');
+                  . ' · ' . ($pr?->activo ? 'Ya figura en el catálogo' : 'Aún no está en el catálogo');
               $marcado = (string) old('pedido_origen_id') === (string) $pe->id
                   && in_array((string) old('pedido_item_origen_id'), ['', (string) $it->id], true);
             @endphp
@@ -245,9 +245,9 @@
         <div class="hint" data-origen-detalle hidden></div>
         <div class="hint">
           @if ($pedidosPersonalizados->isEmpty())
-            No hay pedidos personalizados abiertos.
+            No hay pedidos personalizados por publicar.
           @else
-            Trae lo que registró el vendedor. Al guardar se completa y publica ese mismo producto en el catálogo, sin duplicarlo; nombre, categoría y color no cambian.
+            Trae lo que registró el vendedor. Al guardar, ese producto se publica en el catálogo, sin duplicarlo; nombre, categoría y color no cambian.
           @endif
         </div>
       </div>

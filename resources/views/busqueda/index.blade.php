@@ -74,7 +74,7 @@
             <td class="muted">{{ $p->codigo ?: '—' }}</td>
             <td><strong>{{ $p->nombre }}</strong></td>
             <td class="muted">{{ $p->categoria ?? 'Otros' }}</td>
-            <td><span class="color-badge"><span class="color-dot color-{{ $p->color ?? 'Otro' }}"></span>{{ $p->color ?? 'Otro' }}</span></td>
+            <td><span class="color-badge"><span class="color-dot color-{{ $p->color ?? 'Otro' }}"@if (\App\Models\Producto::esHex($p->color)) style="background:{{ $p->color }}"@endif></span>{{ $p->color ?? 'Otro' }}</span></td>
             <td class="right">{{ dinero($p->precio) }}</td>
             <td class="right">
               @if ($p->es_personalizado)<span class="muted">A pedido</span>

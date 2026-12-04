@@ -85,9 +85,11 @@ class ProductoController extends Controller
                 ->when($tipo === 'personalizado', fn ($query) => $query->personalizados())
                 ->when($tipo === 'catalogo', fn ($query) => $query->deCatalogo())
                 ->paginate(25)->withQueryString(),
-            // Pedidos personalizados abiertos: el administrador completa a partir de ellos el producto personalizado.
+            // Pedidos personalizados vigentes: desde ellos el administrador publica el producto. Los ya entregados,
+            // mientras les quede algún producto sin publicar.
             'pedidosPersonalizados' => $editando || $request->ajax() || Gate::denies('catalogo.registrar') ? collect()
-                : Pedido::where('tipo_pedido', 'personalizado')->abiertos()
+                : Pedido::where('tipo_pedido', 'personalizado')->where('estado', '!=', 'Cancelado')
+                    ->where(fn ($q) => $q->abiertos()->orWhereHas('items.producto', fn ($p) => $p->where('activo', false)))
                     ->with(['cliente', 'productoBase', 'items.producto'])->latest('id')->get(),
             'tipos' => Producto::tiposElegibles(),
             'colores' => $request->ajax() ? collect()
@@ -106,10 +108,10 @@ class ProductoController extends Controller
             'tipo' => ['nullable', Rule::in(array_keys(Producto::tiposElegibles()))],
             'pedido_origen_id' => [
                 'nullable', 'integer', 'prohibited_unless:tipo,personalizado',
-                Rule::exists('pedidos', 'id')->where('tipo_pedido', 'personalizado')->whereNotIn('estado', Pedido::FINALES),
+                Rule::exists('pedidos', 'id')->where('tipo_pedido', 'personalizado')->where(fn ($q) => $q->where('estado', '!=', 'Cancelado')),
             ],
         ], [
-            'pedido_origen_id.exists' => 'El pedido personalizado elegido ya no está abierto. Actualiza la página.',
+            'pedido_origen_id.exists' => 'El pedido personalizado elegido fue cancelado o rechazado. Actualiza la página.',
             'pedido_origen_id.prohibited_unless' => 'Solo un producto personalizado puede crearse desde un pedido.',
         ]);
 

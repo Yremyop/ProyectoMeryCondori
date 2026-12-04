@@ -30,8 +30,8 @@
       <tbody>
         @forelse ($pedidos as $p)
         @php $items = $p->items_lista; $atrasado = $p->atrasado; @endphp
-        <tr>
-          <td class="num muted">{{ $p->id }}</td>
+        <tr @class(['pedido-nuevo' => $p->id === $nuevo])>
+          <td class="num muted">{{ $p->id }}@if ($p->id === $nuevo)<span class="pedido-nuevo-marca">Nuevo</span>@endif</td>
           <td><strong>{{ $p->cliente->nombre ?? '—' }}</strong></td>
           <td><span class="chip chip-soft">{{ $tiposPedido[$p->tipo_pedido] ?? $p->tipo_pedido }}</span></td>
           <td hidden>
@@ -55,31 +55,18 @@
           </td>
           <td class="right">{{ dinero($p->total_pedido) }}</td>
           <td class="right muted">{{ dinero($p->adelanto) }}</td>
-          <td class="right">@if ($p->saldo > 0)<strong>{{ dinero($p->saldo) }}</strong>@else<span class="muted">Pagado</span>@endif</td>
+          <td class="right">@if ($p->estado === 'Cancelado')<span class="muted">—</span>@elseif ($p->saldo > 0)<strong>{{ dinero($p->saldo) }}</strong>@else<span class="muted">Pagado</span>@endif</td>
           <td class="nowrap">
-            @php
-              $editable = Gate::allows('pedidos.editar') && !$p->cerrado;
-              // En los personalizados el estado lo mueve el Administrador (Aprobar y Entregar): el Vendedor solo lo ve o cancela.
-              $eligeEstado = $editable && $p->tipo_pedido !== 'personalizado';
-            @endphp
+            {{-- El estado lo maneja el Administrador con sus botones (pedidos.partials.aprobacion); el Vendedor lo ve y puede cancelar. --}}
             <div class="pedido-estado">
             <div class="row-actions">
-              @if ($eligeEstado)
-                <form method="POST" action="{{ route('pedidos.estado', $p) }}">
-                  @csrf @method('PATCH')
-                  <select name="estado" data-autosubmit aria-label="Estado del pedido {{ $p->id }}" style="height:var(--h-sm);font-size:12px;">
-                    @foreach ($estadosManuales as $k => $l)
-                      <option value="{{ $k }}" {{ $k === $p->estado ? 'selected' : '' }}>{{ $l }}</option>
-                    @endforeach
-                  </select>
-                </form>
-              @else
+              {{-- Quien aprueba no ve la etiqueta: el estado se lee en el botón marcado. --}}
+              @cannot('pedidos.aprobar')
                 <span class="estado-tag estado-{{ $p->estado_clave }}">{{ $p->estado_etiqueta }}</span>
-              @endif
-              @if ($editable)
-                <form method="POST" action="{{ route('pedidos.estado', $p) }}">
+              @endcannot
+              @if (!$p->cerrado && Gate::allows('pedidos.editar'))
+                <form method="POST" action="{{ route('pedidos.cancelar', $p) }}">
                   @csrf @method('PATCH')
-                  <input type="hidden" name="estado" value="Cancelado">
                   <button type="submit" class="btn btn-wine btn-small"
                           data-confirm="¿Cancelar el pedido Nº {{ $p->id }} de {{ $p->cliente->nombre ?? 'este cliente' }}? No se podrá reabrir.">Cancelar</button>
                 </form>
@@ -107,7 +94,7 @@
   @if ($registro)
   <dialog class="app-dialog" id="pedido-modal" aria-labelledby="pedido-modal-title" data-open-on-load>
     <div class="app-dialog-head">
-      <h3 id="pedido-modal-title">{{ $registro === 'definido' ? 'Pedido de producto definido' : 'Pedido de producto personalizado' }}{{ $registro === 'personalizado' && old('pedido_origen_id') ? ' · corrige el rechazado Nº ' . (int) old('pedido_origen_id') : '' }}</h3>
+      <h3 id="pedido-modal-title">{{ $registro === 'definido' ? 'Pedido de producto definido' : 'Pedido de producto personalizado' }}{{ old('pedido_origen_id') ? ' · corrige el rechazado Nº ' . (int) old('pedido_origen_id') : '' }}</h3>
       <a class="app-dialog-close" href="{{ route('pedidos.index') }}" aria-label="Cerrar ventana" title="Cerrar">&times;</a>
     </div>
     @if ($registro === 'definido')
@@ -201,6 +188,7 @@
     <form method="POST" action="{{ route('pedidos.store') }}" class="pedido-form-section">
       @csrf
       <input type="hidden" name="estado" value="Pendiente">
+      <input type="hidden" name="pedido_origen_id" value="{{ old('pedido_origen_id') }}">
       @include('partials.cliente-selector', ['clientes' => $clientes, 'prefijoCliente' => 'pedido-definido'])
       <div class="form-row">
         <div class="field"><label>Fecha de entrega</label><input type="date" name="fecha_entrega" value="{{ old('fecha_entrega') }}" required></div>
@@ -224,7 +212,7 @@
       </div>
     </form>
     @elseif ($registro === 'personalizado')
-      <div class="field"><div class="hint">Agrega uno o varios productos, cada uno con sus colores y su diseño. Quedan registrados en el catálogo como productos personalizados, sin stock; el administrador aprueba el pedido y, cuando lo entrega, queda Listo para facturar. Los personalizados se fabrican a pedido: no usan stock del inventario.</div></div>
+      <div class="field"><div class="hint">Agrega uno o varios productos, cada uno con sus colores y su diseño. Quedan guardados en el pedido y solo van al Catálogo si marcas la casilla; el administrador aprueba el pedido y, cuando lo entrega, queda Listo para facturar. Los personalizados se fabrican a pedido: no usan stock del inventario.</div></div>
       <form method="POST" action="{{ route('pedidos.personalizado.store') }}" enctype="multipart/form-data" data-pedido-personalizado>
         @csrf
         <input type="hidden" name="estado" value="Pendiente">
@@ -277,7 +265,7 @@
           </div>
         </div>
         <div class="form-actions">
-          <button type="submit" class="btn btn-primary btn-block" data-confirm="¿Registrar este pedido personalizado y guardar sus productos en el catálogo?">Confirmar pedido de producto personalizado</button>
+          <button type="submit" class="btn btn-primary btn-block" data-confirm="¿Registrar este pedido personalizado? Revisa productos, fecha de entrega y adelanto.">Confirmar pedido de producto personalizado</button>
         </div>
       </form>
     @endif
@@ -300,7 +288,7 @@
     </div>
     <div class="confirm-actions">
       <button type="button" class="btn btn-outline" data-cerrar-dialogo>Cancelar</button>
-      <button type="submit" class="btn btn-wine">Confirmar no aprobación</button>
+      <button type="submit" class="btn btn-wine">Guardar rechazo</button>
     </div>
   </form>
 </dialog>

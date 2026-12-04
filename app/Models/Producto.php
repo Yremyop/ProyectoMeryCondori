@@ -17,16 +17,30 @@ class Producto extends Model
     public const CATEGORIA_PERSONALIZADA = 'Parches Personalizados';
 
     public const COLORES = [
-        'Rojo', 'Azul', 'Azul Marino', 'Verde', 'Amarillo', 'Negro', 'Blanco',
+        'Rojo', 'Naranja', 'Azul', 'Azul Marino', 'Verde', 'Amarillo', 'Negro', 'Blanco',
         'violeta', 'ADRA', 'cafe', 'Guindo', 'Celeste', 'Dorado', 'Otro',
     ];
 
     /** Tono de cada color en la paleta del pedido personalizado (como .color-* en style.css). "Otro" no tiene tono. */
     public const TONOS = [
-        'Rojo' => '#E53935', 'Azul' => '#1E88E5', 'Azul Marino' => '#0D2A5C', 'Verde' => '#43A047', 'Amarillo' => '#FDD835',
+        'Rojo' => '#E53935', 'Naranja' => '#FB8C00', 'Azul' => '#1E88E5', 'Azul Marino' => '#0D2A5C', 'Verde' => '#43A047', 'Amarillo' => '#FDD835',
         'Negro' => '#212121', 'Blanco' => '#FFFFFF', 'violeta' => '#8E24AA', 'ADRA' => '#1976D2', 'cafe' => '#795548',
         'Guindo' => '#880E4F', 'Celeste' => '#4FC3F7', 'Dorado' => '#C9A227',
     ];
+
+    /** Paleta completa del modo "Otro" del pedido personalizado: se guarda el código hexadecimal elegido. */
+    public const PALETA_LIBRE = [
+        '#E53935', '#D81B60', '#EC407A', '#FFCDD2', '#8E24AA', '#5E35B1', '#3949AB', '#1E88E5',
+        '#039BE5', '#26C6DA', '#00897B', '#43A047', '#7CB342', '#C0CA33', '#FDD835', '#FFB300',
+        '#FB8C00', '#F4511E', '#6D4C41', '#212121', '#757575', '#B0BEC5', '#FFFFFF', '#C9A227',
+    ];
+
+    public const HEX = '/^#[0-9A-Fa-f]{6}$/';
+
+    public static function esHex(?string $color): bool
+    {
+        return preg_match(self::HEX, (string) $color) === 1;
+    }
 
     /** Tipos de producto: clave => etiqueta. Se guardan en las banderas es_generico / es_personalizado. */
     public const TIPOS = [
@@ -57,7 +71,8 @@ class Producto extends Model
     /** Código consecutivo por categoría + color: Esp. Aventureros + Rojo → EAROJ001, EAROJ002… */
     public static function siguienteCodigo(string $categoria, string $color): string
     {
-        $prefijo = self::SIGLAS_CATEGORIA[$categoria] . mb_strtoupper(mb_substr($color, 0, 3));
+        // Un color hexadecimal no da siglas legibles ("#E5"): usa las de "Otro".
+        $prefijo = self::SIGLAS_CATEGORIA[$categoria] . (self::esHex($color) ? 'OTR' : mb_strtoupper(mb_substr($color, 0, 3)));
         // Incluye inactivos: el código es único en toda la tabla.
         // shortcut: dos altas simultáneas del mismo prefijo chocan con el unique; agregar un reintento si hay varios usuarios cargando productos a la vez.
         $ultimo = static::where('codigo', 'like', $prefijo . '%')->pluck('codigo')

@@ -29,8 +29,8 @@ return [
 
     'pedidos.ver' => ['Administrador', 'Vendedor'],
     'pedidos.registrar' => ['Vendedor'],
-    'pedidos.editar' => ['Vendedor'],    // cambiar estado (solo definidos) y cancelar
-    'pedidos.aprobar' => ['Administrador'], // aprueba, rechaza y entrega los pedidos personalizados
+    'pedidos.editar' => ['Vendedor'],    // cancelar un pedido sin facturar
+    'pedidos.aprobar' => ['Administrador'], // aprueba, rechaza y entrega los pedidos
 
     'ventas.ver' => ['Administrador', 'Vendedor'],
     'ventas.registrar' => ['Vendedor'],

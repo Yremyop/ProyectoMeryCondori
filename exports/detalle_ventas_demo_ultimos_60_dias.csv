@@ -1,0 +1,328 @@
+﻿venta_demo_id,linea,producto_codigo,producto_nombre,categoria,color,cantidad,precio_unitario_bs,subtotal_bs,solo_demostracion
+DEMO-20261006-01,1,ECAMA011,Maestria en Naturaleza Silvestre,Esp. Conquistadores,Amarillo,1,2.00,2.00,SI
+DEMO-20261006-01,2,EABLA003,Biblia II,Esp. Aventureros,Blanco,1,1.70,1.70,SI
+DEMO-20261006-02,1,EMCOTR011,Divisa de Guia Mayor,Emblema Conquistadores,Otro,1,5.30,5.30,SI
+DEMO-20261006-03,1,EMAOTR030,Tira de Cargo Tesorero Aventurero,Emblema Aventureros,Otro,1,2.00,2.00,SI
+DEMO-20261006-03,2,ECCEL057,Papercraft,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261006-04,1,ECBLA061,Mariposas y Polillas,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261006-05,1,ECVER015,Campamento en Bajas Temperaturas,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261006-06,1,EAROJ010,Cuidado de la Salud,Esp. Aventureros,Rojo,1,1.70,1.70,SI
+DEMO-20261007-01,1,EMAOTR012,Tira de Cargo Capellana Aventureros,Emblema Aventureros,Otro,1,2.00,2.00,SI
+DEMO-20261007-01,2,ECVER066,Trepar Arboles,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261007-02,1,EMCOTR014,Octogono Guia Mayor - GM C1,Emblema Conquistadores,Otro,1,9.00,9.00,SI
+DEMO-20261007-03,1,ECAZU015,Colportaje,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261007-04,1,ECBLA081,Semillas,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261007-04,2,EMCOTR006,Divisa de Clase - Amigo a Excursionista,Emblema Conquistadores,Otro,1,5.00,5.00,SI
+DEMO-20261007-05,1,EMCOTR043,Tira de Clase Pionero,Emblema Conquistadores,Otro,1,2.00,2.00,SI
+DEMO-20261007-06,1,ECROJ004,Codigo de Semaforo,Esp. Conquistadores,Rojo,1,2.00,2.00,SI
+DEMO-20261007-07,1,ECVIO013,Higiene Oral,Esp. Conquistadores,violeta,1,2.00,2.00,SI
+DEMO-20261007-07,2,ECVER045,Natacion - Intermedio I,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261008-01,1,ECAZU009,Audio y Sonido Avanzado,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261008-02,1,ECCAF002,Apicultura,Esp. Conquistadores,cafe,1,2.00,2.00,SI
+DEMO-20261008-03,1,ECAMA002,Arte Culinario,Esp. Conquistadores,Amarillo,1,2.00,2.00,SI
+DEMO-20261008-03,2,ECAZU013,Ceremonias,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261008-04,1,ECBLA009,Arañas,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261009-01,1,ECCEL040,Guitarra Avanzado,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261009-02,1,ECAZU008,Audio y Sonido,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261009-03,1,ECBLA075,Rastreo de Animales,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261009-04,1,EAROJ001,Acampante,Esp. Aventureros,Rojo,1,1.70,1.70,SI
+DEMO-20261009-05,1,ECBLA051,Insectos,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261012-01,1,ECVER018,Campamento III,Esp. Conquistadores,Verde,2,2.00,4.00,SI
+DEMO-20261012-02,1,ECVER050,Nudos y Amarras Avanzado,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261012-03,1,ECCEL025,Decoracion de Tortas,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261012-04,1,ECAZU009,Audio y Sonido Avanzado,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261012-05,1,ECVER012,Caminata con Mochila,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261012-06,1,ECBLA056,Maestria en Zoologia,Esp. Conquistadores,Blanco,2,2.00,4.00,SI
+DEMO-20261012-07,1,ECVER035,Futbol,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261013-01,1,ECAMA002,Arte Culinario,Esp. Conquistadores,Amarillo,1,2.00,2.00,SI
+DEMO-20261013-02,1,EMAOTR006,Mundo Banda Guia Mayor Aventurero - A2,Emblema Aventureros,Otro,1,9.00,9.00,SI
+DEMO-20261013-03,1,ECCEL030,EVA - Goma EVA,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261013-03,2,EMCOTR011,Divisa de Guia Mayor,Emblema Conquistadores,Otro,1,5.30,5.30,SI
+DEMO-20261013-04,1,ECBLA049,Hongos,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261013-04,2,EABLA001,Amigo de Jesús,Esp. Aventureros,Blanco,1,1.70,1.70,SI
+DEMO-20261013-05,1,EMCOTR015,Insignia Bandera de Pais,Emblema Conquistadores,Otro,1,2.90,2.90,SI
+DEMO-20261013-06,1,ECAMA002,Arte Culinario,Esp. Conquistadores,Amarillo,1,2.00,2.00,SI
+DEMO-20261014-01,1,EAVER001,Amigo de la Naturaleza,Esp. Aventureros,Verde,1,1.70,1.70,SI
+DEMO-20261014-02,1,ECVIO023,Primeros Auxilios Avanzado,Esp. Conquistadores,violeta,1,2.00,2.00,SI
+DEMO-20261014-03,1,ECBLA059,Mamiferos Marinos,Esp. Conquistadores,Blanco,2,2.00,4.00,SI
+DEMO-20261014-03,2,ECAZU002,Arqueologia Biblica,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261014-04,1,ECCEL057,Papercraft,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261015-01,1,ECBLA017,Aves,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261015-01,2,ECBLA028,Citologia,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261015-02,1,ECADR001,Alfabetizacion,Esp. Conquistadores,ADRA,1,2.00,2.00,SI
+DEMO-20261015-02,2,EMCOTR024,Tira de Cargo Coordinador Regional Conquistadores,Emblema Conquistadores,Otro,1,2.00,2.00,SI
+DEMO-20261015-03,1,ECBLA063,Moluscos,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261015-04,1,ECBLA015,Astronomia,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261015-04,2,ECBLA056,Maestria en Zoologia,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261016-01,1,EMAOTR011,Tira de Cargo Capellan Aventureros,Emblema Aventureros,Otro,1,2.00,2.00,SI
+DEMO-20261016-02,1,EMCOTR021,Tira de Cargo Consejero Conquistadores,Emblema Conquistadores,Otro,1,2.00,2.00,SI
+DEMO-20261016-03,1,EMCBLA001,Mundo Aspirante a Guia - Fondo Blanco - C2,Emblema Conquistadores,Blanco,1,3.50,3.50,SI
+DEMO-20261016-03,2,EAVER001,Amigo de la Naturaleza,Esp. Aventureros,Verde,1,1.70,1.70,SI
+DEMO-20261016-04,1,ECROJ027,Maestria en Ciencia y Tecnologia,Esp. Conquistadores,Rojo,1,2.00,2.00,SI
+DEMO-20261019-01,1,ECVER024,Ciclismo,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261019-01,2,ECVER053,Orden Cerrado,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261019-02,1,ECVIO030,Sangre y Defensas del Cuerpo,Esp. Conquistadores,violeta,1,2.00,2.00,SI
+DEMO-20261019-03,1,ECADR007,Respuesta a Emergencias y Desastres,Esp. Conquistadores,ADRA,1,2.00,2.00,SI
+DEMO-20261019-04,1,ECCEL031,Fabricacion de Velas,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261020-01,1,ECVER012,Caminata con Mochila,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261020-02,1,ECBLA055,Maestria en Botanica,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261020-03,1,ECVER043,Maestria en Actividades Recreativas,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261020-04,1,ECCEL029,Escultura,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261020-05,1,EMCOTR012,Emblema de Campo - Conquistadores (MBC),Emblema Conquistadores,Otro,1,5.50,5.50,SI
+DEMO-20261020-06,1,ECVIO023,Primeros Auxilios Avanzado,Esp. Conquistadores,violeta,1,2.00,2.00,SI
+DEMO-20261021-01,1,ECAZU018,Dramatizacion Cristiana,Esp. Conquistadores,Azul,2,2.00,4.00,SI
+DEMO-20261021-02,1,EMAOTR010,Mundo Guia Mayor Aventurero - L A1,Emblema Aventureros,Otro,1,5.50,5.50,SI
+DEMO-20261021-03,1,ECCEL005,Arte con Hilo,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261021-04,1,ECCEL005,Arte con Hilo,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261021-04,2,ECVER015,Campamento en Bajas Temperaturas,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261021-05,1,EMAOTR021,Tira de Cargo Directora Aventureros,Emblema Aventureros,Otro,1,2.00,2.00,SI
+DEMO-20261021-06,1,ECROJ006,Computacion I - Basico,Esp. Conquistadores,Rojo,1,2.00,2.00,SI
+DEMO-20261022-01,1,ECAZU041,Predicador Evangelista Avanzado,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261022-01,2,EAVER001,Amigo de la Naturaleza,Esp. Aventureros,Verde,1,1.70,1.70,SI
+DEMO-20261022-02,1,EMCOTR020,Tira de Cargo Consejera Conquistadores,Emblema Conquistadores,Otro,2,2.00,4.00,SI
+DEMO-20261022-02,2,ECVIO007,Enfermeria - Basico,Esp. Conquistadores,violeta,1,2.00,2.00,SI
+DEMO-20261022-03,1,ECBLA007,Animales Nocturnos,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261022-04,1,ECVER019,Campamento IV,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261022-05,1,ECBLA010,Arboles,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261023-01,1,ECVER007,Atletismo,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261023-02,1,ECADR007,Respuesta a Emergencias y Desastres,Esp. Conquistadores,ADRA,1,2.00,2.00,SI
+DEMO-20261023-03,1,ECVER017,Campamento II,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261023-04,1,ECAZU042,Santuario,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261023-05,1,ECCEL064,Serigrafia,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261026-01,1,ECBLA029,Climatologia,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261026-02,1,ECAZU022,Etnologia Cristiana,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261026-03,1,EMAOTR023,Tira de Cargo Instructor Aventureros,Emblema Aventureros,Otro,1,2.00,2.00,SI
+DEMO-20261026-04,1,EMAOTR005,Mundo Banda Aventureros - A2,Emblema Aventureros,Otro,1,6.50,6.50,SI
+DEMO-20261026-04,2,EACEL007,Musica,Esp. Aventureros,Celeste,1,1.70,1.70,SI
+DEMO-20261026-05,1,EAVER003,Amigo de los Animales,Esp. Aventureros,Verde,1,1.70,1.70,SI
+DEMO-20261026-05,2,EMCOTR011,Divisa de Guia Mayor,Emblema Conquistadores,Otro,1,5.30,5.30,SI
+DEMO-20261026-06,1,ECBLA053,Liquenes,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261027-01,1,EAROJ010,Cuidado de la Salud,Esp. Aventureros,Rojo,1,1.70,1.70,SI
+DEMO-20261027-02,1,EMCOTR026,Tira de Cargo Director Conquistadores,Emblema Conquistadores,Otro,1,2.00,2.00,SI
+DEMO-20261027-03,1,ECVER041,Liderazgo en la Naturaleza,Esp. Conquistadores,Verde,2,2.00,4.00,SI
+DEMO-20261027-04,1,EMAOTR030,Tira de Cargo Tesorero Aventurero,Emblema Aventureros,Otro,1,2.00,2.00,SI
+DEMO-20261027-04,2,ECBLA047,Gusanos,Esp. Conquistadores,Blanco,2,2.00,4.00,SI
+DEMO-20261027-05,1,ECAZU035,Modales Cristianos,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261027-05,2,ECVER027,Cometas,Esp. Conquistadores,Verde,2,2.00,4.00,SI
+DEMO-20261027-06,1,ECBLA054,Loros. Papagayos y Periquitos,Esp. Conquistadores,Blanco,2,2.00,4.00,SI
+DEMO-20261028-01,1,ECVER064,Seguridad Basica en el Agua,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261028-01,2,EAAMA008,Manualidades Hogareñas,Esp. Aventureros,Amarillo,1,1.70,1.70,SI
+DEMO-20261028-02,1,EMCOTR015,Insignia Bandera de Pais,Emblema Conquistadores,Otro,2,2.90,5.80,SI
+DEMO-20261028-03,1,ECVER015,Campamento en Bajas Temperaturas,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261028-04,1,EAROJ015,Natacion I,Esp. Aventureros,Rojo,1,1.70,1.70,SI
+DEMO-20261028-04,2,ECAZU031,Maestria en Testificacion,Esp. Conquistadores,Azul,2,2.00,4.00,SI
+DEMO-20261028-05,1,ECVER008,Basquetbol,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261028-05,2,EMAOTR027,Tira de Cargo Secretaria Aventureros,Emblema Aventureros,Otro,1,2.00,2.00,SI
+DEMO-20261028-06,1,EAAMA001,Arte Culinario,Esp. Aventureros,Amarillo,1,1.70,1.70,SI
+DEMO-20261028-07,1,ECVER008,Basquetbol,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261028-08,1,ECCAF008,Ganaderia Lechera,Esp. Conquistadores,cafe,1,2.00,2.00,SI
+DEMO-20261029-01,1,ECCEL038,Grabado en Vidrio,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261029-02,1,ECCEL033,Filigrana,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261029-03,1,EAROJ009,Computacion,Esp. Aventureros,Rojo,1,1.70,1.70,SI
+DEMO-20261029-04,1,ECBLA004,Anfibios Avanzado,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261029-05,1,EMCOTR008,Divisa de Clase - Amigo a Guia,Emblema Conquistadores,Otro,1,5.00,5.00,SI
+DEMO-20261029-06,1,ECCEL016,Ceramica,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261029-06,2,ECVER015,Campamento en Bajas Temperaturas,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261030-01,1,EMCOTR039,Tira de Clase Compañero,Emblema Conquistadores,Otro,1,2.00,2.00,SI
+DEMO-20261030-02,1,ECROJ006,Computacion I - Basico,Esp. Conquistadores,Rojo,1,2.00,2.00,SI
+DEMO-20261030-03,1,ECBLA077,Reciclaje,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261030-04,1,ECAZU024,Evangelismo WEB,Esp. Conquistadores,Azul,2,2.00,4.00,SI
+DEMO-20261030-05,1,ECAZU044,Testificacion de Menores,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261030-05,2,ECBLA082,Semillas Avanzado,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261030-06,1,EMAOTR012,Tira de Cargo Capellana Aventureros,Emblema Aventureros,Otro,1,2.00,2.00,SI
+DEMO-20261030-07,1,ECROJ037,Pintura de Paredes Interiores,Esp. Conquistadores,Rojo,1,2.00,2.00,SI
+DEMO-20261102-01,1,ECCEL057,Papercraft,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261102-01,2,ECBLA051,Insectos,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261102-02,1,EABLA006,Pioneros de la Iglesia II,Esp. Aventureros,Blanco,1,1.70,1.70,SI
+DEMO-20261102-03,1,ECCEL024,Decoracion con Flores,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261102-04,1,EMCOTR014,Octogono Guia Mayor - GM C1,Emblema Conquistadores,Otro,1,9.00,9.00,SI
+DEMO-20261102-05,1,EMCOTR012,Emblema de Campo - Conquistadores (MBC),Emblema Conquistadores,Otro,1,5.50,5.50,SI
+DEMO-20261102-06,1,ECVER050,Nudos y Amarras Avanzado,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261102-07,1,EMCOTR004,Divisa Aspirante a Guia Mayor,Emblema Conquistadores,Otro,1,5.00,5.00,SI
+DEMO-20261103-01,1,ECVIO020,Nutricion Avanzado,Esp. Conquistadores,violeta,2,2.00,4.00,SI
+DEMO-20261103-02,1,EAAMA004,Costura y Diversion,Esp. Aventureros,Amarillo,1,1.70,1.70,SI
+DEMO-20261103-03,1,ECVER070,Vida Silvestre,Esp. Conquistadores,Verde,2,2.00,4.00,SI
+DEMO-20261103-04,1,ECCEL011,Batik - Camisetas DYE,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261104-01,1,ECVER019,Campamento IV,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261104-01,2,EMCOTR011,Divisa de Guia Mayor,Emblema Conquistadores,Otro,1,5.30,5.30,SI
+DEMO-20261104-02,1,ECADR004,Evaluacion de la Comunidad,Esp. Conquistadores,ADRA,1,2.00,2.00,SI
+DEMO-20261104-02,2,ECVER071,Voleibol,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261104-03,1,ECBLA032,Crustaceos,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261104-03,2,EMCOTR037,Tira de Cargo Tesorero Conquistadores,Emblema Conquistadores,Otro,1,2.00,2.00,SI
+DEMO-20261104-04,1,ECROJ011,Contabilidad,Esp. Conquistadores,Rojo,1,2.00,2.00,SI
+DEMO-20261105-01,1,EABLA008,Regreso de Jesús,Esp. Aventureros,Blanco,2,1.70,3.40,SI
+DEMO-20261105-02,1,EMAOTR004,Mundo Aventurero Pequeño - A2,Emblema Aventureros,Otro,2,5.30,10.60,SI
+DEMO-20261105-03,1,ECVER035,Futbol,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261105-03,2,ECADR005,Reasentamiento de Refugiados,Esp. Conquistadores,ADRA,1,2.00,2.00,SI
+DEMO-20261105-04,1,ECCAF006,Fruticultura,Esp. Conquistadores,cafe,1,2.00,2.00,SI
+DEMO-20261105-04,2,EACEL006,Manualidades,Esp. Aventureros,Celeste,1,1.70,1.70,SI
+DEMO-20261105-05,1,EACEL004,Cometas,Esp. Aventureros,Celeste,2,1.70,3.40,SI
+DEMO-20261105-06,1,EMCOTR025,Tira de Cargo Director Asociado Conquistadores,Emblema Conquistadores,Otro,1,2.00,2.00,SI
+DEMO-20261105-07,1,ECVER066,Trepar Arboles,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261105-08,1,ECAZU024,Evangelismo WEB,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261106-01,1,ECVER021,Campamento Seguro Avanzado,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261106-02,1,EMAOTR006,Mundo Banda Guia Mayor Aventurero - A2,Emblema Aventureros,Otro,1,9.00,9.00,SI
+DEMO-20261106-03,1,ECAZU035,Modales Cristianos,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261106-04,1,EMAOTR020,Tira de Cargo Directora Asociada Aventureros,Emblema Aventureros,Otro,1,2.00,2.00,SI
+DEMO-20261106-05,1,EMAOTR018,Tira de Cargo Director Asociado Aventureros,Emblema Aventureros,Otro,1,2.00,2.00,SI
+DEMO-20261106-06,1,EAAMA002,Colaboracion en el Hogar,Esp. Aventureros,Amarillo,1,1.70,1.70,SI
+DEMO-20261109-01,1,ECAZU030,Maestria en ADRA,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261109-02,1,ECVER066,Trepar Arboles,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261109-03,1,ECAZU002,Arqueologia Biblica,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261109-03,2,ECVER014,Caminata en la Nieve,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261109-04,1,ECCAF008,Ganaderia Lechera,Esp. Conquistadores,cafe,1,2.00,2.00,SI
+DEMO-20261109-05,1,EAAMA003,Cortesia,Esp. Aventureros,Amarillo,1,1.70,1.70,SI
+DEMO-20261109-06,1,ECROJ001,Administracion,Esp. Conquistadores,Rojo,1,2.00,2.00,SI
+DEMO-20261110-01,1,ECAZU043,Temperancia,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261110-01,2,ECBLA011,Arboles Avanzado,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261110-02,1,ECROJ012,Corte y Confeccion,Esp. Conquistadores,Rojo,2,2.00,4.00,SI
+DEMO-20261110-03,1,EAROJ021,Primeros Auxilios,Esp. Aventureros,Rojo,1,1.70,1.70,SI
+DEMO-20261110-04,1,ECCEL016,Ceramica,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261110-04,2,EAROJ014,Lenguaje de Senas,Esp. Aventureros,Rojo,2,1.70,3.40,SI
+DEMO-20261110-05,1,EABLA008,Regreso de Jesús,Esp. Aventureros,Blanco,2,1.70,3.40,SI
+DEMO-20261110-06,1,EMCOTR042,Tira de Clase Guia,Emblema Conquistadores,Otro,1,2.00,2.00,SI
+DEMO-20261110-06,2,EMCOTR015,Insignia Bandera de Pais,Emblema Conquistadores,Otro,2,2.90,5.80,SI
+DEMO-20261110-07,1,ECCEL025,Decoracion de Tortas,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261110-07,2,ECCEL054,Origami,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261110-08,1,EMCOTR001,Emblema - Triangulo Conquistadores - C1,Emblema Conquistadores,Otro,1,3.50,3.50,SI
+DEMO-20261111-01,1,ECCEL044,Letreros y Carteles,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261111-02,1,ECROJ037,Pintura de Paredes Interiores,Esp. Conquistadores,Rojo,1,2.00,2.00,SI
+DEMO-20261111-03,1,ECBLA070,Plantas Carnivoras,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261111-04,1,ECBLA056,Maestria en Zoologia,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261111-05,1,EAVER006,Flores,Esp. Aventureros,Verde,1,1.70,1.70,SI
+DEMO-20261111-06,1,EMCOTR033,Tira de Cargo Regional Conquistadores,Emblema Conquistadores,Otro,1,2.00,2.00,SI
+DEMO-20261111-07,1,EAROJ011,Excelencia en la Lectura,Esp. Aventureros,Rojo,1,1.70,1.70,SI
+DEMO-20261111-08,1,ECCAF007,Ganaderia,Esp. Conquistadores,cafe,1,2.00,2.00,SI
+DEMO-20261112-01,1,ECAZU027,Investigador Biblico 1,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261112-01,2,ECAMA012,Panificacion,Esp. Conquistadores,Amarillo,1,2.00,2.00,SI
+DEMO-20261112-02,1,ECCEL033,Filigrana,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261112-03,1,ECBLA061,Mariposas y Polillas,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261112-04,1,EMCOTR006,Divisa de Clase - Amigo a Excursionista,Emblema Conquistadores,Otro,1,5.00,5.00,SI
+DEMO-20261112-05,1,EAROJ015,Natacion I,Esp. Aventureros,Rojo,1,1.70,1.70,SI
+DEMO-20261112-06,1,ECBLA049,Hongos,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261112-06,2,ECAZU005,Arte de Narrar Historias Cristianas,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261113-01,1,ECBLA034,Ecologia,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261113-02,1,ECAZU041,Predicador Evangelista Avanzado,Esp. Conquistadores,Azul,2,2.00,4.00,SI
+DEMO-20261113-03,1,ECBLA025,Camellos,Esp. Conquistadores,Blanco,2,2.00,4.00,SI
+DEMO-20261113-04,1,ECVER040,Liderazgo al Aire Libre,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261113-05,1,EAROJ017,Observacion,Esp. Aventureros,Rojo,1,1.70,1.70,SI
+DEMO-20261113-05,2,EMCOTR017,Sujetador Triangular - Conquistadores,Emblema Conquistadores,Otro,1,3.50,3.50,SI
+DEMO-20261113-06,1,ECBLA059,Mamiferos Marinos,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261113-07,1,ECCEL048,Modelaje y Fabricacion de Jabon,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261116-01,1,ECVER011,Caminata Avanzado,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261116-02,1,ECBLA047,Gusanos,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261116-03,1,ECCEL025,Decoracion de Tortas,Esp. Conquistadores,Celeste,2,2.00,4.00,SI
+DEMO-20261116-04,1,ECAMA014,Tecnicas de Conservacion,Esp. Conquistadores,Amarillo,1,2.00,2.00,SI
+DEMO-20261116-05,1,ECAZU016,Creacionismo,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261116-05,2,ECROJ038,Produccion de Video,Esp. Conquistadores,Rojo,1,2.00,2.00,SI
+DEMO-20261116-06,1,EAROJ016,Natacion II,Esp. Aventureros,Rojo,1,1.70,1.70,SI
+DEMO-20261116-07,1,EMCOTR012,Emblema de Campo - Conquistadores (MBC),Emblema Conquistadores,Otro,2,5.50,11.00,SI
+DEMO-20261117-01,1,ECCEL012,Biscuit - Ceramica en Frio,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261117-01,2,ECVIO030,Sangre y Defensas del Cuerpo,Esp. Conquistadores,violeta,1,2.00,2.00,SI
+DEMO-20261117-02,1,ECVER015,Campamento en Bajas Temperaturas,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261117-03,1,EAROJ003,Aptitud Fisica,Esp. Aventureros,Rojo,1,1.70,1.70,SI
+DEMO-20261117-03,2,ECCEL051,Musica Avanzado,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261117-04,1,EABLA006,Pioneros de la Iglesia II,Esp. Aventureros,Blanco,1,1.70,1.70,SI
+DEMO-20261117-05,1,EMCOTR009,Divisa de Clase - Amigo a Pionero,Emblema Conquistadores,Otro,1,4.00,4.00,SI
+DEMO-20261117-05,2,ECCEL001,Aeromodelismo,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261117-06,1,EMCOTR001,Emblema - Triangulo Conquistadores - C1,Emblema Conquistadores,Otro,1,3.50,3.50,SI
+DEMO-20261117-06,2,EAROJ012,Gimnasta,Esp. Aventureros,Rojo,1,1.70,1.70,SI
+DEMO-20261118-01,1,EAAMA008,Manualidades Hogareñas,Esp. Aventureros,Amarillo,1,1.70,1.70,SI
+DEMO-20261118-02,1,ECCEL048,Modelaje y Fabricacion de Jabon,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261118-03,1,EMCOTR040,Tira de Clase Excursionista,Emblema Conquistadores,Otro,2,2.00,4.00,SI
+DEMO-20261118-04,1,ECBLA038,Eucaliptos,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261118-05,1,ECBLA010,Arboles,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261119-01,1,EAVER002,Amigo de las Aves,Esp. Aventureros,Verde,2,1.70,3.40,SI
+DEMO-20261119-02,1,EMAOTR017,Tira de Cargo Coordinador Regional Aventureros,Emblema Aventureros,Otro,1,2.00,2.00,SI
+DEMO-20261119-03,1,ECROJ017,Electricidad,Esp. Conquistadores,Rojo,1,2.00,2.00,SI
+DEMO-20261119-04,1,ECAZU044,Testificacion de Menores,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261119-04,2,ECBLA043,Flores,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261119-05,1,ECROJ009,Computacion IV Avanzado,Esp. Conquistadores,Rojo,1,2.00,2.00,SI
+DEMO-20261120-01,1,ECAMA005,Comidas Tipicas,Esp. Conquistadores,Amarillo,1,2.00,2.00,SI
+DEMO-20261120-02,1,ECBLA038,Eucaliptos,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261120-02,2,ECBLA078,Reptiles,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261120-03,1,ECCAF002,Apicultura,Esp. Conquistadores,cafe,1,2.00,2.00,SI
+DEMO-20261120-04,1,EMAOTR004,Mundo Aventurero Pequeño - A2,Emblema Aventureros,Otro,1,5.30,5.30,SI
+DEMO-20261120-05,1,ECBLA043,Flores,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261123-01,1,ECADR001,Alfabetizacion,Esp. Conquistadores,ADRA,1,2.00,2.00,SI
+DEMO-20261123-02,1,ECBLA012,Arbustos,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261123-02,2,ECVIO023,Primeros Auxilios Avanzado,Esp. Conquistadores,violeta,1,2.00,2.00,SI
+DEMO-20261123-03,1,EAROJ009,Computacion,Esp. Aventureros,Rojo,1,1.70,1.70,SI
+DEMO-20261123-03,2,ECBLA029,Climatologia,Esp. Conquistadores,Blanco,2,2.00,4.00,SI
+DEMO-20261123-04,1,EABLA004,Mayordomo Sabio,Esp. Aventureros,Blanco,1,1.70,1.70,SI
+DEMO-20261123-05,1,EMAOTR011,Tira de Cargo Capellan Aventureros,Emblema Aventureros,Otro,1,2.00,2.00,SI
+DEMO-20261123-06,1,ECCEL002,Album de Recortes,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261123-07,1,EAROJ002,Amigo Gentil,Esp. Aventureros,Rojo,1,1.70,1.70,SI
+DEMO-20261123-08,1,EAAMA006,Higiene,Esp. Aventureros,Amarillo,1,1.70,1.70,SI
+DEMO-20261124-01,1,ECBLA047,Gusanos,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261124-01,2,ECVIO009,Habilidad Matematica I,Esp. Conquistadores,violeta,1,2.00,2.00,SI
+DEMO-20261124-02,1,ECAZU030,Maestria en ADRA,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261124-02,2,ECCEL020,Croche Avanzado,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261124-03,1,ECAZU034,Mayordomia,Esp. Conquistadores,Azul,2,2.00,4.00,SI
+DEMO-20261124-03,2,ECVIO009,Habilidad Matematica I,Esp. Conquistadores,violeta,2,2.00,4.00,SI
+DEMO-20261124-04,1,ECROJ008,Computacion III - Regular,Esp. Conquistadores,Rojo,1,2.00,2.00,SI
+DEMO-20261124-05,1,EACEL005,Critico de los Medios de Comunicacion,Esp. Aventureros,Celeste,1,1.70,1.70,SI
+DEMO-20261124-06,1,EMCOTR029,Tira de Cargo Distrital Conquistadores,Emblema Conquistadores,Otro,2,2.00,4.00,SI
+DEMO-20261124-07,1,ECCEL064,Serigrafia,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261125-01,1,EABLA009,Temperancia,Esp. Aventureros,Blanco,1,1.70,1.70,SI
+DEMO-20261125-02,1,ECBLA052,Libelulas - Odonata,Esp. Conquistadores,Blanco,2,2.00,4.00,SI
+DEMO-20261125-02,2,ECCEL043,Historietas Animadas,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261125-03,1,EAAMA003,Cortesia,Esp. Aventureros,Amarillo,1,1.70,1.70,SI
+DEMO-20261125-04,1,ECCEL038,Grabado en Vidrio,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261125-05,1,EMAOTR001,Emblema Aventurero Grande - A1,Emblema Aventureros,Otro,1,5.50,5.50,SI
+DEMO-20261126-01,1,ECBLA055,Maestria en Botanica,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261126-02,1,EMAOTR001,Emblema Aventurero Grande - A1,Emblema Aventureros,Otro,1,5.50,5.50,SI
+DEMO-20261126-03,1,ECCEL002,Album de Recortes,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261126-04,1,ECVER027,Cometas,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261126-04,2,EAROJ012,Gimnasta,Esp. Aventureros,Rojo,2,1.70,3.40,SI
+DEMO-20261126-05,1,EMCOTR039,Tira de Clase Compañero,Emblema Conquistadores,Otro,1,2.00,2.00,SI
+DEMO-20261126-06,1,ECAZU034,Mayordomia,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261126-06,2,EMAOTR014,Tira de Cargo Consejero Aventureros,Emblema Aventureros,Otro,2,2.00,4.00,SI
+DEMO-20261126-07,1,ECAZU022,Etnologia Cristiana,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261126-08,1,EAROJ011,Excelencia en la Lectura,Esp. Aventureros,Rojo,1,1.70,1.70,SI
+DEMO-20261127-01,1,ECROJ030,Marketing,Esp. Conquistadores,Rojo,1,2.00,2.00,SI
+DEMO-20261127-02,1,ECAZU016,Creacionismo,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261127-03,1,EMCOTR036,Tira de Cargo Tesorera Conquistadores,Emblema Conquistadores,Otro,2,2.00,4.00,SI
+DEMO-20261127-04,1,EMCOTR017,Sujetador Triangular - Conquistadores,Emblema Conquistadores,Otro,2,3.50,7.00,SI
+DEMO-20261127-05,1,ECBLA085,Virus,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261130-01,1,ECBLA059,Mamiferos Marinos,Esp. Conquistadores,Blanco,2,2.00,4.00,SI
+DEMO-20261130-02,1,ECBLA064,Murcielagos,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261130-03,1,EABLA004,Mayordomo Sabio,Esp. Aventureros,Blanco,1,1.70,1.70,SI
+DEMO-20261130-04,1,ECBLA021,Bacterias,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261130-05,1,ECCEL066,Tejido,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261130-05,2,ECBLA070,Plantas Carnivoras,Esp. Conquistadores,Blanco,2,2.00,4.00,SI
+DEMO-20261130-06,1,ECCAF002,Apicultura,Esp. Conquistadores,cafe,1,2.00,2.00,SI
+DEMO-20261130-07,1,ECBLA069,Perros,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261201-01,1,EAAMA003,Cortesia,Esp. Aventureros,Amarillo,1,1.70,1.70,SI
+DEMO-20261201-02,1,ECCEL062,Plastico Canvas,Esp. Conquistadores,Celeste,2,2.00,4.00,SI
+DEMO-20261201-02,2,EACEL002,Artista,Esp. Aventureros,Celeste,1,1.70,1.70,SI
+DEMO-20261201-03,1,EMAOTR004,Mundo Aventurero Pequeño - A2,Emblema Aventureros,Otro,1,5.30,5.30,SI
+DEMO-20261201-03,2,ECVER014,Caminata en la Nieve,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261201-04,1,ECCEL031,Fabricacion de Velas,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261201-04,2,ECADR007,Respuesta a Emergencias y Desastres,Esp. Conquistadores,ADRA,1,2.00,2.00,SI
+DEMO-20261201-05,1,ECAMA015,Tecnicas de Lavanderia,Esp. Conquistadores,Amarillo,1,2.00,2.00,SI
+DEMO-20261201-06,1,EABLA008,Regreso de Jesús,Esp. Aventureros,Blanco,1,1.70,1.70,SI
+DEMO-20261201-07,1,ECVER048,Natacion - Principiante II,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261201-08,1,ECCEL067,Tejido Avanzado,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261202-01,1,ECCEL061,Pirograbado,Esp. Conquistadores,Celeste,2,2.00,4.00,SI
+DEMO-20261202-02,1,ECCEL014,Bordados,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261202-03,1,EMCOTR040,Tira de Clase Excursionista,Emblema Conquistadores,Otro,1,2.00,2.00,SI
+DEMO-20261202-04,1,EMAOTR017,Tira de Cargo Coordinador Regional Aventureros,Emblema Aventureros,Otro,1,2.00,2.00,SI
+DEMO-20261202-05,1,ECCEL043,Historietas Animadas,Esp. Conquistadores,Celeste,1,2.00,2.00,SI
+DEMO-20261202-06,1,ECVER020,Campamento Seguro,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261202-07,1,EABLA001,Amigo de Jesús,Esp. Aventureros,Blanco,1,1.70,1.70,SI
+DEMO-20261202-08,1,EACEL001,Artes - Trovador,Esp. Aventureros,Celeste,1,1.70,1.70,SI
+DEMO-20261203-01,1,ECAZU039,Pioneros Adventistas,Esp. Conquistadores,Azul,1,2.00,2.00,SI
+DEMO-20261203-02,1,EAROJ020,Periodista,Esp. Aventureros,Rojo,1,1.70,1.70,SI
+DEMO-20261203-03,1,EAROJ006,Carpinteria,Esp. Aventureros,Rojo,1,1.70,1.70,SI
+DEMO-20261203-04,1,ECBLA007,Animales Nocturnos,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261203-04,2,ECVER040,Liderazgo al Aire Libre,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261203-05,1,EMCOTR047,Tira de Funcion Capitana Conquistadores,Emblema Conquistadores,Otro,2,2.00,4.00,SI
+DEMO-20261204-01,1,EABLA007,Promesas Biblicas,Esp. Aventureros,Blanco,1,1.70,1.70,SI
+DEMO-20261204-02,1,ECBLA017,Aves,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261204-03,1,EMCOTR028,Tira de Cargo Directora Conquistadores,Emblema Conquistadores,Otro,2,2.00,4.00,SI
+DEMO-20261204-04,1,ECVER066,Trepar Arboles,Esp. Conquistadores,Verde,1,2.00,2.00,SI
+DEMO-20261204-04,2,ECBLA037,Equinodermos,Esp. Conquistadores,Blanco,1,2.00,2.00,SI
+DEMO-20261204-05,1,EAVER003,Amigo de los Animales,Esp. Aventureros,Verde,1,1.70,1.70,SI
+DEMO-20261204-06,1,EMCOTR043,Tira de Clase Pionero,Emblema Conquistadores,Otro,1,2.00,2.00,SI
+DEMO-20261204-07,1,ECVER011,Caminata Avanzado,Esp. Conquistadores,Verde,1,2.00,2.00,SI

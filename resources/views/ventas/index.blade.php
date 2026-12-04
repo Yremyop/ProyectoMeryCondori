@@ -222,7 +222,7 @@
             @elseif ($pedido->estado === 'Pendiente')
               pasa solo a Listo cuando el inventario cubra el pedido
             @else
-              márcalo Listo cuando esté preparado
+              pasa a Listo cuando haya stock o lo entregue el administrador
             @endif
           </span>
           @endif

@@ -1169,7 +1169,16 @@ button.rail-item { background: none; border: 0; width: 100%; font: inherit; colo
 .pedido-estado{width:150px;white-space:normal;}
 .pedido-aprobacion .btn{height:auto;min-height:var(--h-sm);white-space:normal;}
 #pedidos-registrados td .chip{white-space:normal;height:auto;padding-block:3px;line-height:1.3;border-radius:var(--r-sm);} /* deja sitio a la columna Estado */
-.pedido-aprobacion{margin-top:2px;}
+.pedido-aprobacion{margin-top:2px;width:100%;}
+.pedido-acciones{display:grid;grid-template-columns:auto auto;gap:4px;width:100%;}
+.pedido-acciones form{display:contents;}
+.pedido-acciones .btn{width:100%;justify-content:center;padding-inline:5px;font-size:11px;white-space:nowrap;}
+.pedido-acciones .pedido-entregar{grid-column:1/-1;}
+.pedido-acciones .btn[disabled].is-hecho{opacity:1;background:var(--emerald-soft);border-color:var(--emerald);color:var(--emerald-dark);}
+.pedido-acciones .btn[disabled].is-rechazado{opacity:1;background:var(--wine-soft);border-color:var(--wine);color:var(--wine);}
+.pedido-traza{font-size:11px;color:var(--ink-muted);}
+tr.pedido-nuevo td{background:var(--emerald-soft);}
+.pedido-nuevo-marca{display:block;width:max-content;margin-top:3px;padding:1px 5px;border-radius:var(--r-sm);background:var(--emerald);color:#FFFFFF;font-size:10px;font-weight:700;}
 .pedido-motivo{max-width:100%;padding:6px 8px;border:1px solid var(--wine);border-radius:var(--r-sm);background:var(--wine-soft);color:var(--wine);font-size:12px;overflow-wrap:anywhere;}
 
 /* Cuenta: enlace del perfil, aviso del login y tarjeta de cambio de contraseña. */
@@ -1199,6 +1208,12 @@ button.rail-item { background: none; border: 0; width: 100%; font: inherit; colo
 .paleta .muestra[aria-pressed="true"]{outline:2px solid var(--emerald);outline-offset:2px;}
 .paleta .muestra-otro{background:repeating-linear-gradient(45deg,#C9D2DD 0 4px,#F2F5F9 4px 8px);}
 .paleta .muestra-sin{background:linear-gradient(to top right,#fff 44%,var(--wine) 44% 56%,#fff 56%);}
+.paleta-libre{margin-top:8px;padding:2px 10px 10px;border:1px dashed var(--line);border-radius:var(--r-sm);background:var(--surface);}
+.paleta-libre[hidden]{display:none;}
+.paleta-libre-campos{display:flex;gap:8px;align-items:center;margin-top:9px;}
+.paleta-libre-campos input[type="color"]{width:52px;height:38px;flex-shrink:0;padding:3px;cursor:pointer;}
+.paleta-libre-campos input[type="text"]{max-width:140px;text-transform:uppercase;font-variant-numeric:tabular-nums;}
+.color-hex{display:inline-block;margin:0 4px 0 1px;vertical-align:-1px;}
 .producto-colores input[data-color-texto]{margin-top:7px;}
 .color-Azul.Marino{background:#0D2A5C;}
 .color-Dorado{background:#C9A227;}

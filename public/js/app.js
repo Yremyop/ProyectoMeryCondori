@@ -1161,6 +1161,7 @@
 
     var maximo = parseInt(lista.getAttribute('data-maximo'), 10);
     var PARTES = { principal: 'Principal', fondo: 'Fondo', borde: 'Borde' };
+    var HEX = /^#[0-9a-f]{6}$/i;
     var LIMITE_IMAGENES = 7 * 1024 * 1024; // por encima de 8 MB PHP descarta el envío entero y se perdería lo escrito
 
     function bloques() { return Array.prototype.slice.call(lista.querySelectorAll('[data-producto]')); }
@@ -1190,16 +1191,24 @@
         var select = campo.querySelector('select');
         var texto = campo.querySelector('[data-color-texto]');
         var otro = select.value === 'Otro';
-        texto.hidden = !otro;
+        // La paleta completa y el código solo existen con "Otro"; con un color de la lista el código se borra y no se envía.
+        campo.querySelector('[data-paleta-libre]').hidden = !otro;
         texto.required = otro;
+        texto.disabled = !otro;
+        if (!otro) texto.value = '';
+        var hex = HEX.test(texto.value) ? texto.value.toUpperCase() : '';
+        if (hex) campo.querySelector('[data-color-libre]').value = hex.toLowerCase();
+        Array.prototype.forEach.call(campo.querySelectorAll('[data-hex]'), function (m) {
+          m.setAttribute('aria-pressed', m.getAttribute('data-hex') === hex ? 'true' : 'false');
+        });
         var opcion = select.options[select.selectedIndex];
-        var tono = otro ? 'var(--patron)' : select.value === 'Sin borde' ? 'transparent' : opcion.getAttribute('data-tono');
+        var tono = otro ? hex || 'var(--patron)' : select.value === 'Sin borde' ? 'transparent' : opcion.getAttribute('data-tono');
         if (tono) parche.style.setProperty('--' + parte, tono);
         else parche.style.removeProperty('--' + parte);
         Array.prototype.forEach.call(campo.querySelectorAll('[data-muestra]'), function (m) {
           m.setAttribute('aria-pressed', m.getAttribute('data-muestra') === select.value ? 'true' : 'false');
         });
-        return PARTES[parte] + ': ' + (otro ? (texto.value.trim() || 'Otro') : select.value || '—');
+        return PARTES[parte] + ': ' + (otro ? hex || 'Otro (elige un color)' : select.value || '—');
       });
       bloque.querySelector('[data-vista-leyenda]').textContent = leyenda.join(' · ');
       bloque.querySelector('[data-vista-nombre]').textContent = bloque.querySelector('[data-nombre]').value;
@@ -1207,13 +1216,7 @@
 
     function precioDe(bloque) {
       var tamano = bloque.querySelector('[data-precio-size]');
-      var campo = bloque.querySelector('[data-precio-otro]');
-      var manual = campo.querySelector('input');
-      var otro = tamano.value === 'Otro';
-      campo.hidden = !otro;
-      manual.required = otro;
-      if (!otro) manual.value = '';
-      return parseFloat(otro ? manual.value : tamano.options[tamano.selectedIndex].getAttribute('data-precio')) || 0;
+      return parseFloat(tamano.options[tamano.selectedIndex].getAttribute('data-precio')) || 0;
     }
 
     function totalizar() {
@@ -1246,6 +1249,12 @@
         if (event.type === 'change') event.target.reportValidity();
         return;
       }
+      if (event.target.hasAttribute('data-color-libre')) {
+        event.target.closest('[data-campo-color]').querySelector('[data-color-texto]').value = event.target.value.toUpperCase();
+      } else if (event.type === 'change' && event.target.hasAttribute('data-color-texto')) {
+        // Se completa el "#" y se unifica en mayúsculas lo escrito a mano.
+        event.target.value = event.target.value.trim().replace(/^#?([0-9a-f]{6})$/i, '#$1').toUpperCase();
+      }
       pintar(bloque);
       totalizar();
     }
@@ -1254,6 +1263,13 @@
 
     // Delegación: la paleta y "Eliminar" funcionan igual en los bloques agregados después.
     lista.addEventListener('click', function (event) {
+      var libre = event.target.closest('[data-hex]');
+      if (libre) {
+        var codigo = libre.closest('[data-campo-color]').querySelector('[data-color-texto]');
+        codigo.value = libre.getAttribute('data-hex');
+        codigo.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+      }
       var muestra = event.target.closest('[data-muestra]');
       if (muestra) {
         var select = muestra.closest('[data-campo-color]').querySelector('select');

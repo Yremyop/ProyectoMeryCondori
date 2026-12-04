@@ -65,11 +65,12 @@ Route::middleware(['auth', 'activo', 'throttle:app'])->group(function () {
     Route::middleware('permiso:pedidos.registrar')->group(function () {
         Route::post('/pedidos', [PedidoController::class, 'store'])->name('pedidos.store');
         Route::post('/pedidos/personalizado', [PedidoController::class, 'storePersonalizado'])->name('pedidos.personalizado.store');
+        Route::post('/pedidos/{pedido}/rehacer', [PedidoController::class, 'rehacer'])->name('pedidos.rehacer');
         Route::post('/pedidos/carrito', [PedidoController::class, 'agregar'])->name('pedidos.carrito.agregar');
         Route::patch('/pedidos/carrito/{indice}', [PedidoController::class, 'actualizarCarrito'])->whereNumber('indice')->name('pedidos.carrito.actualizar');
         Route::delete('/pedidos/carrito/{indice}', [PedidoController::class, 'quitar'])->whereNumber('indice')->name('pedidos.carrito.quitar');
     });
-    Route::patch('/pedidos/{pedido}/estado', [PedidoController::class, 'cambiarEstado'])->middleware('permiso:pedidos.editar')->name('pedidos.estado');
+    Route::patch('/pedidos/{pedido}/cancelar', [PedidoController::class, 'cancelar'])->middleware('permiso:pedidos.editar')->name('pedidos.cancelar');
     Route::middleware('permiso:pedidos.aprobar')->group(function () {
         Route::post('/pedidos/{pedido}/aprobar', [PedidoController::class, 'aprobar'])->name('pedidos.aprobar');
         Route::post('/pedidos/{pedido}/rechazar', [PedidoController::class, 'rechazar'])->name('pedidos.rechazar');

@@ -5,11 +5,12 @@
     $tonos = \App\Models\Producto::TONOS;
     $colores = \App\Models\Producto::COLORES; // incluye "Otro"
     $partes = [
-        ['color', 'principal', 'Color principal (el que predomina)', $colores],
-        ['color_fondo', 'fondo', 'Color de fondo', $colores],
-        ['color_borde', 'borde', 'Color de borde', [...$colores, \App\Models\Pedido::SIN_BORDE]],
+        ['color_borde', 'borde', 'Color de borde (obligatorio)', $colores, true],
+        ['color_fondo', 'fondo', 'Color de fondo (opcional)', $colores, false],
+        ['color', 'principal', 'Color principal (opcional)', $colores, false],
     ];
     $tamano = $d['tamano'] ?? 'Pequeño';
+    if (!is_string($tamano) || !array_key_exists($tamano, \App\Models\Pedido::PRECIOS_TAMANOS)) $tamano = '';
 @endphp
 <div class="producto-bloque" data-producto role="group" aria-labelledby="{{ $id('titulo') }}">
   <div class="producto-bloque-head">
@@ -37,11 +38,11 @@
       <div class="hint" data-vista-leyenda></div>
     </div>
     <div>
-      @foreach ($partes as [$n, $parte, $etiqueta, $opciones])
+      @foreach ($partes as [$n, $parte, $etiqueta, $opciones, $obligatorio])
       @php $elegido = $d[$n] ?? ''; @endphp
       <div class="field" data-campo-color="{{ $parte }}">
         <label for="{{ $id($n) }}">{{ $etiqueta }}</label>
-        <select id="{{ $id($n) }}" name="{{ $campo($n) }}" required>
+        <select id="{{ $id($n) }}" name="{{ $campo($n) }}" @if ($obligatorio) required @endif>
           <option value="">Selecciona un color</option>
           @foreach ($opciones as $c)
           <option value="{{ $c }}" data-tono="{{ $tonos[$c] ?? '' }}" {{ $elegido === $c ? 'selected' : '' }}>{{ $c }}</option>
@@ -49,14 +50,27 @@
         </select>
         <div class="paleta" role="group" aria-label="Paleta: {{ $etiqueta }}">
           @foreach ($opciones as $c)
-          <button type="button" class="muestra{{ $c === 'Otro' ? ' muestra-otro' : ($c === \App\Models\Pedido::SIN_BORDE ? ' muestra-sin' : '') }}"
+          <button type="button" class="muestra{{ $c === 'Otro' ? ' muestra-otro' : '' }}"
                   data-muestra="{{ $c }}" @isset($tonos[$c]) style="background:{{ $tonos[$c] }}" @endisset
                   title="{{ $c }}" aria-label="{{ $c }}" aria-pressed="false"></button>
           @endforeach
         </div>
-        <input type="text" name="{{ $campo($n . '_otro') }}" value="{{ $d[$n . '_otro'] ?? '' }}" maxlength="40"
-               placeholder="Especificar color..." aria-label="Especificar: {{ $etiqueta }}" data-color-texto
-               @if ($elegido === 'Otro') required @else hidden @endif>
+        {{-- Solo con "Otro": paleta completa, selector libre y código. Se envía el hexadecimal (#RRGGBB). --}}
+        @php $hex = (string) ($d[$n . '_otro'] ?? ''); @endphp
+        <div class="paleta-libre" data-paleta-libre @if ($elegido !== 'Otro') hidden @endif>
+          <div class="paleta" role="group" aria-label="Paleta completa: {{ $etiqueta }}">
+            @foreach (\App\Models\Producto::PALETA_LIBRE as $c)
+            <button type="button" class="muestra" data-hex="{{ $c }}" style="background:{{ $c }}" title="{{ $c }}" aria-label="{{ $c }}" aria-pressed="false"></button>
+            @endforeach
+          </div>
+          <div class="paleta-libre-campos">
+            <input type="color" data-color-libre value="{{ \App\Models\Producto::esHex($hex) ? strtolower($hex) : '#fb8c00' }}" aria-label="Selector de color libre: {{ $etiqueta }}" title="Elegir otro color">
+            <input type="text" name="{{ $campo($n . '_otro') }}" value="{{ $hex }}" maxlength="7" pattern="#[0-9A-Fa-f]{6}" title="Código hexadecimal, por ejemplo #FB8C00"
+                   placeholder="#RRGGBB" aria-label="Código hexadecimal: {{ $etiqueta }}" data-color-texto autocomplete="off" spellcheck="false"
+                   @if ($elegido === 'Otro') required @else disabled @endif>
+          </div>
+          @if (!empty($d[$n . '_antes']))<div class="hint">Antes decía «{{ $d[$n . '_antes'] }}»: elígelo en la paleta.</div>@endif
+        </div>
         @error("productos.$i.$n")<div class="field-error">{{ $message }}</div>@enderror
         @error("productos.$i.{$n}_otro")<div class="field-error">{{ $message }}</div>@enderror
       </div>
@@ -72,15 +86,12 @@
   <div class="field">
     <label for="{{ $id('tamano') }}">Tamaño y precio unitario</label>
     <select id="{{ $id('tamano') }}" name="{{ $campo('tamano') }}" required data-precio-size>
-      @foreach (['Pequeño' => 5, 'Mediano' => 7, 'Grande' => 10, 'Otro' => 0] as $t => $precio)
-      <option value="{{ $t }}" data-precio="{{ $precio }}" {{ $tamano === $t ? 'selected' : '' }}>{{ $t }} — {{ $precio ? $precio . ' Bs' : 'definir precio' }}</option>
+      <option value="" @selected($tamano === '')>Selecciona un tamaño</option>
+      @foreach (\App\Models\Pedido::PRECIOS_TAMANOS as $t => $precio)
+      <option value="{{ $t }}" data-precio="{{ $precio }}" {{ $tamano === $t ? 'selected' : '' }}>{{ $t }} — {{ $precio }} Bs</option>
       @endforeach
     </select>
-  </div>
-  <div class="field" data-precio-otro @if ($tamano !== 'Otro') hidden @endif>
-    <label for="{{ $id('precio_otro') }}">Precio manual (Bs)</label>
-    <input id="{{ $id('precio_otro') }}" type="number" name="{{ $campo('precio_otro') }}" value="{{ $d['precio_otro'] ?? '' }}" min="0.01" max="99999999" step="0.01">
-    @error("productos.$i.precio_otro")<div class="field-error">{{ $message }}</div>@enderror
+    @error("productos.$i.tamano")<div class="field-error">{{ $message }}</div>@enderror
   </div>
   <div class="field">
     <label for="{{ $id('imagen') }}">Imagen de referencia (opcional)</label>
@@ -88,5 +99,12 @@
     <input type="hidden" name="{{ $campo('origen_item') }}" value="{{ $d['origen_item'] ?? '' }}">
     <div class="hint">JPG, PNG o WebP; máximo 2 MB cada una y 7 MB entre todas.{{ empty($d['origen_item']) ? '' : ' Si no eliges otra, se conserva la imagen que tenía.' }}</div>
     @error("productos.$i.imagen")<div class="field-error">{{ $message }}</div>@enderror
+  </div>
+  <div class="field">
+    <label class="checkbox-field">
+      <input id="{{ $id('catalogo') }}" type="checkbox" name="{{ $campo('catalogo') }}" value="1" @checked(!empty($d['catalogo']))>
+      Guardar también en el Catálogo
+    </label>
+    <div class="hint">Sin marcar, el producto queda solo en este pedido; el Administrador puede publicarlo después desde Catálogo.</div>
   </div>
 </div>

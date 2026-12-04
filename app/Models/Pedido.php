@@ -28,10 +28,17 @@ class Pedido extends Model
     /** Estados cerrados: el pedido ya no cambia de estado ni puede venderse. */
     public const FINALES = ['Entregado', 'Cancelado'];
 
+    public const PRECIOS_TAMANOS = [
+        'Pequeño' => 7,
+        'Mediano' => 10,
+        'Grande' => 15,
+        'Super Grande' => 25,
+    ];
+
     protected $fillable = [
         'cliente_id', 'producto_base_id', 'diseno', 'tamano', 'colores', 'fecha_entrega', 'adelanto', 'total_pedido', 'estado', 'created_at',
         'entregado_at', 'venta_id', 'tipo_pedido', 'priorizado',
-        'aprobacion', 'aprobacion_motivo', 'aprobado_por', 'aprobado_at', 'color_fondo', 'pedido_origen_id',
+        'aprobacion', 'aprobacion_motivo', 'aprobado_por', 'aprobado_at', 'color_fondo', 'pedido_origen_id', 'listo_por', 'listo_at',
     ];
 
     public const SIN_BORDE = 'Sin borde';
@@ -42,7 +49,7 @@ class Pedido extends Model
     protected function casts(): array
     {
         return [
-            'fecha_entrega' => 'date', 'entregado_at' => 'date', 'created_at' => 'datetime', 'aprobado_at' => 'datetime',
+            'fecha_entrega' => 'date', 'entregado_at' => 'date', 'created_at' => 'datetime', 'aprobado_at' => 'datetime', 'listo_at' => 'datetime',
             'adelanto' => 'float', 'total_pedido' => 'float',
             'priorizado' => 'boolean',
         ];
@@ -53,6 +60,12 @@ class Pedido extends Model
     public function productoBase() { return $this->belongsTo(Producto::class, 'producto_base_id'); }
 
     public function items() { return $this->hasMany(PedidoItem::class); }
+
+    /** Quién aprobó o rechazó. */
+    public function aprobador() { return $this->belongsTo(Usuario::class, 'aprobado_por'); }
+
+    /** Quién lo entregó (Listo); nadie si pasó solo a Listo por stock. */
+    public function entregador() { return $this->belongsTo(Usuario::class, 'listo_por'); }
 
     /** El pedido que se hizo de nuevo a partir de este (rechazado). */
     public function reemplazo() { return $this->hasOne(self::class, 'pedido_origen_id'); }
@@ -170,7 +183,7 @@ class Pedido extends Model
             $requerido = $pedido->items->whereNotNull('producto_id')->groupBy('producto_id')
                 ->map(fn ($lineas) => (int) $lineas->sum('cantidad'))->all();
             if ($requerido !== [] && static::faltanteParaListo($requerido, $pedido->id, true) === null) {
-                $pedido->update(['estado' => 'Listo']);
+                $pedido->update(['estado' => 'Listo', 'listo_por' => null, 'listo_at' => now()]);
                 $promovidos[] = $pedido->id;
             }
         }
