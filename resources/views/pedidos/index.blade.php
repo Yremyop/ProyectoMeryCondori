@@ -44,13 +44,8 @@
               <span class="muted">Sin items</span>
             @endif
             @if ($p->tipo_pedido === 'personalizado')
-              @php $productoPersonalizado = $p->items->first()?->producto; @endphp
               <div class="muted">Base genérica: {{ $p->productoBase->nombre ?? 'Ninguna' }}</div>
-              <div class="muted">{{ $p->tamano }} · {{ $p->colores }}@if ($p->color_fondo) · Fondo: {{ $p->color_fondo }}@endif</div>
-              <div class="muted">{{ $p->diseno }}</div>
-              @if ($productoPersonalizado && $productoPersonalizado->imagen)
-                <a href="{{ $productoPersonalizado->imagen_url }}" target="_blank" rel="noopener">Ver imagen de referencia</a>
-              @endif
+              @include('pedidos.partials.detalle-personalizado', ['pedido' => $p, 'conImagen' => true])
             @endif
           </td>
           <td class="num muted nowrap">{{ fechaCorta($p->created_at) }}</td>
@@ -222,7 +217,7 @@
       </div>
     </form>
     @elseif ($registro === 'personalizado')
-      <div class="field"><div class="hint">Indica el nombre, los colores y el diseño. Queda registrado en el catálogo como producto personalizado, sin stock; el administrador debe aprobar el pedido y, al aprobarlo, queda Listo para vender. Los personalizados se fabrican a pedido: no usan stock del inventario.</div></div>
+      <div class="field"><div class="hint">Agrega uno o varios productos, cada uno con sus colores y su diseño. Quedan registrados en el catálogo como productos personalizados, sin stock; el administrador debe aprobar el pedido y, al aprobarlo, queda Listo para vender. Los personalizados se fabrican a pedido: no usan stock del inventario.</div></div>
       <form method="POST" action="{{ route('pedidos.personalizado.store') }}" enctype="multipart/form-data" data-pedido-personalizado>
         @csrf
         <input type="hidden" name="estado" value="Pendiente">
@@ -252,68 +247,16 @@
             <div class="hint">La base solo sirve como referencia; también puedes elegir “Ninguna”.</div>
           @endif
         </div>
-        <div class="field">
-          <label>Nombre del producto</label>
-          <input type="text" name="nombre_producto" value="{{ old('nombre_producto') }}" maxlength="150" required>
+        @php $productosForm = array_values(array_filter((array) old('productos'), 'is_array')) ?: [[]]; @endphp
+        <div data-productos-personalizados data-maximo="{{ \App\Models\Pedido::MAXIMO_PRODUCTOS }}">
+          @foreach ($productosForm as $i => $d)
+            @include('pedidos.partials.producto-personalizado', ['i' => $i, 'd' => $d])
+          @endforeach
         </div>
-        <div class="form-row">
-          <div class="field">
-            <label>Color</label>
-            <select name="color" required>
-              <option value="">Selecciona un color</option>
-              @foreach ($colores as $color)
-                <option value="{{ $color }}" {{ old('color') === $color ? 'selected' : '' }}>{{ $color }}</option>
-              @endforeach
-            </select>
-          </div>
-          <div class="field">
-            <label>Cantidad</label>
-            <input type="number" name="cantidad" value="{{ old('cantidad', 1) }}" min="1" max="100000" required>
-          </div>
-        </div>
-        <div class="field">
-          <label for="pedido-color-fondo">Color de fondo</label>
-          <select id="pedido-color-fondo" name="color_fondo" required data-color-otro-select
-                  @if ($errors->has('color_fondo')) aria-invalid="true" @endif>
-            <option value="">Selecciona el color de fondo</option>
-            @foreach (\App\Models\Pedido::COLORES_FONDO as $fondo)
-              <option value="{{ $fondo }}" {{ old('color_fondo') === $fondo ? 'selected' : '' }}>{{ $fondo }}</option>
-            @endforeach
-            <option value="Otro" {{ old('color_fondo') === 'Otro' ? 'selected' : '' }}>Otro</option>
-          </select>
-          @error('color_fondo')<div class="field-error">{{ $message }}</div>@enderror
-        </div>
-        <div class="field" data-color-otro-field @if (old('color_fondo') !== 'Otro') hidden @endif>
-          <label for="pedido-color-fondo-otro" class="sr-only">Especificar color de fondo</label>
-          <input id="pedido-color-fondo-otro" type="text" name="color_fondo_otro" value="{{ old('color_fondo_otro') }}"
-                 maxlength="60" placeholder="Especificar color..." data-requerido-si-otro
-                 @if (old('color_fondo') === 'Otro') required @endif
-                 @if ($errors->has('color_fondo_otro')) aria-invalid="true" @endif>
-          @error('color_fondo_otro')<div class="field-error">{{ $message }}</div>@enderror
-        </div>
-        <div class="field">
-          <label>Descripción</label>
-          <textarea name="descripcion" rows="3" maxlength="200" required>{{ old('descripcion') }}</textarea>
-        </div>
-        <div class="field">
-          <label>Tamaño y precio unitario</label>
-          <div class="hint">Los tamaños habituales tienen precio fijo; solo “Otro” requiere ingresar un precio manual.</div>
-          <select name="tamano" data-precio-size required>
-            <option value="Pequeño" data-precio="5" {{ old('tamano', 'Pequeño') === 'Pequeño' ? 'selected' : '' }}>Pequeño — 5 Bs</option>
-            <option value="Mediano" data-precio="7" {{ old('tamano') === 'Mediano' ? 'selected' : '' }}>Mediano — 7 Bs</option>
-            <option value="Grande" data-precio="10" {{ old('tamano') === 'Grande' ? 'selected' : '' }}>Grande — 10 Bs</option>
-            <option value="Otro" data-precio="0" {{ old('tamano') === 'Otro' ? 'selected' : '' }}>Otro — definir precio</option>
-          </select>
-        </div>
-        <div class="field" data-precio-otro @if (old('tamano', 'Pequeño') !== 'Otro') hidden @endif>
-          <label>Precio manual (Bs)</label>
-          <input type="number" name="precio_otro" value="{{ old('precio_otro') }}" min="0.01" max="99999999" step="0.01" data-precio-manual>
-        </div>
-        <div class="field">
-          <label>Imagen de referencia (opcional)</label>
-          <input type="file" name="imagen" accept=".jpg,.jpeg,.png,.webp">
-          <div class="hint">JPG, PNG o WebP; máximo 2 MB. Puedes dejarlo vacío.</div>
-        </div>
+        <template data-producto-plantilla>
+          @include('pedidos.partials.producto-personalizado', ['i' => '__i__', 'd' => []])
+        </template>
+        <button type="button" class="btn btn-outline btn-block producto-agregar" data-agregar-producto>+ Agregar otro producto</button>
         <div class="form-row">
           <div class="field">
             <label>Fecha de entrega</label>
@@ -326,7 +269,7 @@
           </div>
         </div>
         <div class="form-actions">
-          <button type="submit" class="btn btn-primary btn-block" data-confirm="¿Registrar este pedido de producto personalizado y guardarlo en el catálogo?">Confirmar pedido de producto personalizado</button>
+          <button type="submit" class="btn btn-primary btn-block" data-confirm="¿Registrar este pedido personalizado y guardar sus productos en el catálogo?">Confirmar pedido de producto personalizado</button>
         </div>
       </form>
     @endif

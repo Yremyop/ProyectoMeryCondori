@@ -43,7 +43,7 @@
             {{ implode(' · ', $p->items_lista) ?: 'Sin items' }}
             @if ($p->tipo_pedido === 'personalizado')
               <div>Base genérica: {{ $p->productoBase->nombre ?? 'Ninguna' }}</div>
-              <div>{{ $p->tamano }} · {{ $p->colores }}@if ($p->color_fondo) · Fondo: {{ $p->color_fondo }}@endif — {{ $p->diseno }}</div>
+              @include('pedidos.partials.detalle-personalizado', ['pedido' => $p])
             @endif
           </td>
           <td class="right">{{ dinero($p->total_pedido) }}</td>

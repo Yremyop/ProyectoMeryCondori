@@ -536,6 +536,7 @@
         var usa = personalizado && !!opcion && opcion.value !== '';
         detalle.hidden = !usa;
         detalle.textContent = usa ? opcion.getAttribute('data-detalle') : '';
+        dialog.querySelector('[data-origen-item]').value = usa ? opcion.getAttribute('data-item') : '';
         BLOQUEADOS.forEach(function (n) { if (campo(n)) campo(n).disabled = usa; });
 
         if (usa) {
@@ -1129,8 +1130,8 @@
     if (!select) return;
 
     var form = select.closest('form');
-    var nombre = form.querySelector('[name="nombre_producto"]');
-    var color = form.querySelector('[name="color"]');
+    var nombre = form.querySelector('[data-nombre]'); // la base rellena el primer producto
+    var color = form.querySelector('[data-campo-color="principal"] select');
     if (!nombre || !color) return;
 
     select.addEventListener('change', function () {
@@ -1146,46 +1147,142 @@
     });
   }
 
-  /* Precio y adelanto del formulario personalizado de pedidos */
+  /* Pedido personalizado: uno o varios productos, cada uno con sus tres colores y su vista previa;
+     el total y el adelanto mínimo suman todos. */
   function initPedidoPersonalizado() {
     var form = document.querySelector('[data-pedido-personalizado]');
     if (!form) return;
-
-    var tamano = form.querySelector('[data-precio-size]');
-    var campoPrecio = form.querySelector('[data-precio-otro]');
-    var precioOtro = form.querySelector('[data-precio-manual]');
-    var cantidad = form.querySelector('[name="cantidad"]');
+    var lista = form.querySelector('[data-productos-personalizados]');
+    var plantilla = form.querySelector('[data-producto-plantilla]');
+    var agregar = form.querySelector('[data-agregar-producto]');
     var adelanto = form.querySelector('[data-adelanto-personalizado]');
     var resumen = form.querySelector('[data-resumen-personalizado]');
-    if (!tamano || !campoPrecio || !precioOtro || !cantidad || !adelanto || !resumen) return;
+    if (!lista || !plantilla || !agregar || !adelanto || !resumen) return;
 
-    function actualizar() {
-      var esOtro = tamano.value === 'Otro';
-      campoPrecio.hidden = !esOtro;
-      precioOtro.required = esOtro;
-      if (!esOtro) precioOtro.value = '';
+    var maximo = parseInt(lista.getAttribute('data-maximo'), 10);
+    var PARTES = { principal: 'Principal', fondo: 'Fondo', borde: 'Borde' };
+    var LIMITE_IMAGENES = 7 * 1024 * 1024; // por encima de 8 MB PHP descarta el envío entero y se perdería lo escrito
 
-      var opcion = tamano.options[tamano.selectedIndex];
-      var precio = esOtro
-        ? (parseFloat(precioOtro.value) || 0)
-        : (parseFloat(opcion.getAttribute('data-precio')) || 0);
-      var unidades = parseInt(cantidad.value, 10) || 0;
-      var total = Math.round(precio * unidades * 100) / 100;
-      var minimo = Math.ceil(Math.round(total * 50 * 10000) / 10000) / 100;
+    function bloques() { return Array.prototype.slice.call(lista.querySelectorAll('[data-producto]')); }
 
-      adelanto.min = minimo.toFixed(2);
-      var adelantoActual = parseFloat(adelanto.value) || 0;
-      if (!adelanto.value || adelantoActual < minimo || adelantoActual > total) {
-        adelanto.value = minimo.toFixed(2);
-      }
-      resumen.textContent = 'Total estimado: Bs ' + total.toFixed(2)
-        + ' · Adelanto mínimo (50 %): Bs ' + minimo.toFixed(2);
+    // Mantiene productos[0], productos[1]… sin huecos al agregar o eliminar.
+    function renumerar() {
+      var todos = bloques();
+      todos.forEach(function (bloque, i) {
+        bloque.querySelector('[data-producto-titulo]').textContent = 'Producto ' + (i + 1);
+        bloque.setAttribute('aria-labelledby', 'pp-' + i + '-titulo');
+        Array.prototype.forEach.call(bloque.querySelectorAll('[name], [id], [for]'), function (el) {
+          if (el.name) el.name = el.name.replace(/^productos\[[^\]]*\]/, 'productos[' + i + ']');
+          ['id', 'for'].forEach(function (a) {
+            if (el.hasAttribute(a)) el.setAttribute(a, el.getAttribute(a).replace(/^pp-[^-]+-/, 'pp-' + i + '-'));
+          });
+        });
+        bloque.querySelector('[data-eliminar-producto]').disabled = todos.length === 1;
+      });
+      agregar.disabled = todos.length >= maximo;
     }
 
-    tamano.addEventListener('change', actualizar);
-    precioOtro.addEventListener('input', actualizar);
-    cantidad.addEventListener('input', actualizar);
-    actualizar();
+    // Colores, paleta y vista previa de un solo bloque.
+    function pintar(bloque) {
+      var parche = bloque.querySelector('[data-parche]');
+      var leyenda = Object.keys(PARTES).map(function (parte) {
+        var campo = bloque.querySelector('[data-campo-color="' + parte + '"]');
+        var select = campo.querySelector('select');
+        var texto = campo.querySelector('[data-color-texto]');
+        var otro = select.value === 'Otro';
+        texto.hidden = !otro;
+        texto.required = otro;
+        var opcion = select.options[select.selectedIndex];
+        var tono = otro ? 'var(--patron)' : select.value === 'Sin borde' ? 'transparent' : opcion.getAttribute('data-tono');
+        if (tono) parche.style.setProperty('--' + parte, tono);
+        else parche.style.removeProperty('--' + parte);
+        Array.prototype.forEach.call(campo.querySelectorAll('[data-muestra]'), function (m) {
+          m.setAttribute('aria-pressed', m.getAttribute('data-muestra') === select.value ? 'true' : 'false');
+        });
+        return PARTES[parte] + ': ' + (otro ? (texto.value.trim() || 'Otro') : select.value || '—');
+      });
+      bloque.querySelector('[data-vista-leyenda]').textContent = leyenda.join(' · ');
+      bloque.querySelector('[data-vista-nombre]').textContent = bloque.querySelector('[data-nombre]').value;
+    }
+
+    function precioDe(bloque) {
+      var tamano = bloque.querySelector('[data-precio-size]');
+      var campo = bloque.querySelector('[data-precio-otro]');
+      var manual = campo.querySelector('input');
+      var otro = tamano.value === 'Otro';
+      campo.hidden = !otro;
+      manual.required = otro;
+      if (!otro) manual.value = '';
+      return parseFloat(otro ? manual.value : tamano.options[tamano.selectedIndex].getAttribute('data-precio')) || 0;
+    }
+
+    function totalizar() {
+      var todos = bloques();
+      var total = todos.reduce(function (suma, b) {
+        return suma + precioDe(b) * (parseInt(b.querySelector('[data-cantidad]').value, 10) || 0);
+      }, 0);
+      total = Math.round(total * 100) / 100;
+      var minimo = Math.ceil(Math.round(total * 50 * 10000) / 10000) / 100;
+      adelanto.min = minimo.toFixed(2);
+      var actual = parseFloat(adelanto.value) || 0;
+      if (!adelanto.value || actual < minimo || actual > total) adelanto.value = minimo.toFixed(2);
+      resumen.textContent = 'Total estimado: Bs ' + total.toFixed(2) + ' · Adelanto mínimo (50 %): Bs ' + minimo.toFixed(2)
+        + ' · ' + todos.length + (todos.length === 1 ? ' producto' : ' productos');
+    }
+
+    function revisarImagenes() {
+      var campos = Array.prototype.slice.call(lista.querySelectorAll('input[type="file"]'));
+      var peso = campos.reduce(function (suma, c) { return suma + (c.files[0] ? c.files[0].size : 0); }, 0);
+      var mensaje = peso > LIMITE_IMAGENES
+        ? 'Las imágenes suman ' + (peso / 1048576).toFixed(1) + ' MB y el máximo por pedido es 7 MB. Usa imágenes más livianas.' : '';
+      campos.forEach(function (c) { c.setCustomValidity(c.files[0] ? mensaje : ''); });
+    }
+
+    function alCambiar(event) {
+      var bloque = event.target.closest('[data-producto]');
+      if (!bloque) return;
+      if (event.target.type === 'file') {
+        revisarImagenes();
+        if (event.type === 'change') event.target.reportValidity();
+        return;
+      }
+      pintar(bloque);
+      totalizar();
+    }
+    lista.addEventListener('input', alCambiar);
+    lista.addEventListener('change', alCambiar);
+
+    // Delegación: la paleta y "Eliminar" funcionan igual en los bloques agregados después.
+    lista.addEventListener('click', function (event) {
+      var muestra = event.target.closest('[data-muestra]');
+      if (muestra) {
+        var select = muestra.closest('[data-campo-color]').querySelector('select');
+        select.value = muestra.getAttribute('data-muestra');
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        return;
+      }
+      var eliminar = event.target.closest('[data-eliminar-producto]');
+      if (!eliminar || bloques().length < 2) return;
+      var bloque = eliminar.closest('[data-producto]');
+      var quitar = function () { bloque.remove(); renumerar(); totalizar(); revisarImagenes(); };
+      var nombre = bloque.querySelector('[data-nombre]').value.trim();
+      if (nombre) createConfirmModal('¿Quitar «' + nombre + '» de este pedido?', quitar);
+      else quitar();
+    });
+
+    agregar.addEventListener('click', function () {
+      if (bloques().length >= maximo) return;
+      lista.appendChild(plantilla.content.cloneNode(true));
+      renumerar();
+      var nuevo = bloques().pop();
+      pintar(nuevo);
+      totalizar();
+      nuevo.querySelector('[data-nombre]').focus();
+    });
+
+    renumerar();
+    bloques().forEach(pintar);
+    totalizar();
   }
 
   /* Controles que envían su formulario al cambiar: data-autosubmit */

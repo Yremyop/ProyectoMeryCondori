@@ -263,15 +263,20 @@ class PedidoController extends Controller
             'fecha_entrega' => ['required', 'date', Rule::when($request->filled('fecha_pedido'), 'after_or_equal:fecha_pedido')],
             'estado' => ['required', Rule::in(Pedido::MANUALES)],
             'adelanto' => ['nullable', 'numeric', 'min:0'],
-            'nombre_producto' => ['required', 'string', 'max:150'],
-            'color' => ['required', Rule::in(Producto::COLORES)],
-            'color_fondo' => ['required', Rule::in([...Pedido::COLORES_FONDO, 'Otro'])],
-            'color_fondo_otro' => ['nullable', 'string', 'max:60', 'required_if:color_fondo,Otro'],
-            'descripcion' => ['required', 'string', 'max:200'],
-            'cantidad' => ['required', 'integer', 'min:1', 'max:100000'],
-            'tamano' => ['required', Rule::in(['Pequeño', 'Mediano', 'Grande', 'Otro'])],
-            'precio_otro' => ['nullable', 'numeric', 'min:0.01', 'max:99999999', 'required_if:tamano,Otro', 'prohibited_unless:tamano,Otro'],
-            'imagen' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'productos' => ['required', 'array', 'min:1', 'max:' . Pedido::MAXIMO_PRODUCTOS],
+            'productos.*' => ['array'],
+            'productos.*.nombre' => ['required', 'string', 'max:150'],
+            'productos.*.cantidad' => ['required', 'integer', 'min:1', 'max:100000'],
+            'productos.*.color' => ['required', Rule::in(Producto::COLORES)],
+            'productos.*.color_otro' => ['nullable', 'string', 'max:40', 'required_if:productos.*.color,Otro'],
+            'productos.*.color_fondo' => ['required', Rule::in(Producto::COLORES)],
+            'productos.*.color_fondo_otro' => ['nullable', 'string', 'max:40', 'required_if:productos.*.color_fondo,Otro'],
+            'productos.*.color_borde' => ['required', Rule::in([...Producto::COLORES, Pedido::SIN_BORDE])],
+            'productos.*.color_borde_otro' => ['nullable', 'string', 'max:40', 'required_if:productos.*.color_borde,Otro'],
+            'productos.*.descripcion' => ['required', 'string', 'max:200'],
+            'productos.*.tamano' => ['required', Rule::in(['Pequeño', 'Mediano', 'Grande', 'Otro'])],
+            'productos.*.precio_otro' => ['nullable', 'numeric', 'min:0.01', 'max:99999999', 'required_if:productos.*.tamano,Otro', 'prohibited_unless:productos.*.tamano,Otro'],
+            'productos.*.imagen' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ], [
             'cliente_id.exists' => 'El cliente seleccionado ya no existe.',
             'cliente_nombre.required_without' => 'Ingresa el nombre completo del cliente.',
@@ -281,36 +286,53 @@ class PedidoController extends Controller
             'producto_base_id.exists' => 'El producto base seleccionado ya no está activo o no es genérico.',
             'fecha_entrega.required' => 'Indica la fecha de entrega.',
             'fecha_entrega.after_or_equal' => 'La fecha de entrega no puede ser anterior a la fecha del pedido.',
-            'nombre_producto.required' => 'Ingresa el nombre del producto personalizado.',
-            'precio_otro.required_if' => 'Indica el precio manual para el tamaño Otro.',
-            'color_fondo.required' => 'Elige el color de fondo.',
-            'color_fondo.in' => 'Elige un color de fondo de la lista o "Otro".',
-            'color_fondo_otro.required_if' => 'Especifica el color de fondo.',
+            'productos.required' => 'Agrega al menos un producto al pedido.',
+            'productos.max' => 'Un pedido admite como máximo ' . Pedido::MAXIMO_PRODUCTOS . ' productos.',
+            'productos.*.nombre.required' => 'Producto :position: ingresa el nombre.',
+            'productos.*.cantidad.required' => 'Producto :position: indica la cantidad.',
+            'productos.*.color.required' => 'Producto :position: elige el color principal.',
+            'productos.*.color_fondo.required' => 'Producto :position: elige el color de fondo.',
+            'productos.*.color_borde.required' => 'Producto :position: elige el color de borde.',
+            'productos.*.color.in' => 'Producto :position: elige un color principal de la lista.',
+            'productos.*.color_fondo.in' => 'Producto :position: elige un color de fondo de la lista.',
+            'productos.*.color_borde.in' => 'Producto :position: elige un color de borde de la lista.',
+            'productos.*.color_otro.required_if' => 'Producto :position: especifica el color principal.',
+            'productos.*.color_fondo_otro.required_if' => 'Producto :position: especifica el color de fondo.',
+            'productos.*.color_borde_otro.required_if' => 'Producto :position: especifica el color de borde.',
+            'productos.*.descripcion.required' => 'Producto :position: escribe la descripción.',
+            'productos.*.precio_otro.required_if' => 'Producto :position: indica el precio manual para el tamaño Otro.',
+            'productos.*.imagen.image' => 'Producto :position: la imagen debe ser JPG, PNG o WebP.',
+            'productos.*.imagen.max' => 'Producto :position: la imagen no puede pasar de 2 MB.',
         ]);
 
         $datos['producto_base_id'] = ($datos['producto_base_id'] ?? null) === 'ninguna'
             ? null
             : ($datos['producto_base_id'] ?? null);
-        $datos['color_fondo'] = $datos['color_fondo'] === 'Otro'
-            ? trim((string) $datos['color_fondo_otro'])
-            : $datos['color_fondo'];
-        if ($datos['color_fondo'] === '') {
-            return back()->withInput()->withErrors(['color_fondo_otro' => 'Especifica el color de fondo.']);
-        }
 
         if ($datos['estado'] === 'Listo') {
             return back()->withInput()->with('error', 'Un pedido personalizado queda Listo cuando el administrador lo aprueba.');
         }
 
-        $precioUnitario = match ($datos['tamano']) {
-            'Pequeño' => 5.0,
-            'Mediano' => 7.0,
-            'Grande' => 10.0,
-            default => round((float) $datos['precio_otro'], 2),
-        };
-        $total = round($datos['cantidad'] * $precioUnitario, 2);
+        $lineas = [];
+        foreach ($datos['productos'] as $clave => $p) {
+            $color = fn (string $campo) => $p[$campo] === 'Otro' ? $p[$campo . '_otro'] : $p[$campo];
+            $precio = match ($p['tamano']) {
+                'Pequeño' => 5.0,
+                'Mediano' => 7.0,
+                'Grande' => 10.0,
+                default => round((float) $p['precio_otro'], 2),
+            };
+            $lineas[] = [
+                'nombre' => $p['nombre'], 'cantidad' => (int) $p['cantidad'], 'precio' => $precio,
+                'subtotal' => round($p['cantidad'] * $precio, 2), 'tamano' => $p['tamano'], 'diseno' => $p['descripcion'],
+                'color' => $color('color'), 'color_fondo' => $color('color_fondo'), 'color_borde' => $color('color_borde'),
+                'imagen' => $request->file("productos.$clave.imagen"),
+            ];
+        }
+
+        $total = round(array_sum(array_column($lineas, 'subtotal')), 2);
         if ($total > 99999999.99) {
-            return back()->withInput()->withErrors(['cantidad' => 'El total del pedido supera el máximo permitido.']);
+            return back()->withInput()->withErrors(['productos' => 'El total del pedido supera el máximo permitido.']);
         }
 
         $adelanto = round((float) ($datos['adelanto'] ?? 0), 2);
@@ -322,50 +344,22 @@ class PedidoController extends Controller
             return back()->withInput()->with('error', 'El adelanto debe ser al menos el 50 % del total: Bs ' . number_format($minimo, 2) . '.');
         }
 
-        $promovidos = DB::transaction(function () use ($datos, $precioUnitario, $total, $adelanto, $request) {
+        DB::transaction(function () use ($datos, $lineas, $total, $adelanto) {
             if ($datos['producto_base_id'] !== null) {
                 Producto::activos()->genericos()->whereKey($datos['producto_base_id'])
                     ->lockForUpdate()->firstOrFail();
             }
             $cliente = Cliente::resolverDesdeFormulario($datos);
-
-            $categoria = Producto::CATEGORIA_PERSONALIZADA;
-            $nombreProducto = trim($datos['nombre_producto']);
-            $producto = Producto::buscarPersonalizadoIdentico($nombreProducto, $datos['color'], $precioUnitario);
-            if ($producto) {
-                if (!$producto->activo) {
-                    $producto->update(['activo' => true]);
-                }
-            } else {
-                $imagen = null;
-                if ($request->hasFile('imagen')) {
-                    $archivo = $request->file('imagen');
-                    $imagen = $archivo->hashName();
-                    $archivo->storeAs('productos', $imagen, 'public');
-                }
-
-                $producto = Producto::create([
-                    'codigo' => Producto::siguienteCodigo($categoria, $datos['color']),
-                    'nombre' => $nombreProducto,
-                    'categoria' => $categoria,
-                    'color' => $datos['color'],
-                    'precio' => $precioUnitario,
-                    'stock' => 0,
-                    'stock_minimo' => 0,
-                    'imagen' => $imagen,
-                    'activo' => true,
-                    'es_generico' => false,
-                    'es_personalizado' => true,
-                ]);
-            }
+            // El diseño de cada producto vive en su línea; el pedido guarda un resumen (y los datos sueltos si hay uno solo).
+            $unica = count($lineas) === 1 ? $lineas[0] : null;
 
             $pedido = new Pedido([
                 'cliente_id' => $cliente->id,
                 'producto_base_id' => $datos['producto_base_id'],
-                'diseno' => trim($datos['descripcion']),
-                'tamano' => $datos['tamano'],
-                'colores' => $datos['color'],
-                'color_fondo' => $datos['color_fondo'],
+                'diseno' => mb_strimwidth(implode(' · ', array_column($lineas, 'diseno')), 0, 200, '…'),
+                'tamano' => $unica['tamano'] ?? null,
+                'colores' => $unica['color'] ?? null,
+                'color_fondo' => $unica['color_fondo'] ?? null,
                 'fecha_entrega' => $datos['fecha_entrega'],
                 'adelanto' => $adelanto,
                 'total_pedido' => $total,
@@ -378,20 +372,68 @@ class PedidoController extends Controller
                 $pedido->created_at = Carbon::parse($datos['fecha_pedido'])->startOfDay();
             }
             $pedido->save();
-            $pedido->items()->create([
-                'producto_id' => $producto->id,
-                'producto_codigo' => (string) $producto->codigo,
-                'producto_nombre' => $producto->nombre,
-                'cantidad' => $datos['cantidad'],
-                'precio_unitario' => $precioUnitario,
-                'subtotal' => $total,
-            ]);
 
-            return [];
+            foreach ($lineas as $linea) {
+                $producto = $this->productoPersonalizado($linea);
+                $pedido->items()->create([
+                    'producto_id' => $producto->id,
+                    'producto_codigo' => (string) $producto->codigo,
+                    'producto_nombre' => $producto->nombre,
+                    'cantidad' => $linea['cantidad'],
+                    'precio_unitario' => $linea['precio'],
+                    'subtotal' => $linea['subtotal'],
+                    'color' => $linea['color'],
+                    'color_fondo' => $linea['color_fondo'],
+                    'color_borde' => $linea['color_borde'],
+                    'tamano' => $linea['tamano'],
+                    'diseno' => $linea['diseno'],
+                ]);
+            }
         });
 
         return redirect()->to(route('pedidos.index') . '#pedidos-registrados')
             ->with('ok', 'Pedido personalizado registrado. Queda a la espera de la aprobación del administrador; al aprobarlo pasará a Listo para vender.');
+    }
+
+    /** Registra en el catálogo el producto de una línea, o reutiliza el idéntico (mismo nombre, color principal y precio). */
+    private function productoPersonalizado(array $linea): Producto
+    {
+        $guardar = function ($archivo): ?string {
+            if (!$archivo) {
+                return null;
+            }
+            $nombre = $archivo->hashName();
+            $archivo->storeAs('productos', $nombre, 'public');
+
+            return $nombre;
+        };
+
+        $producto = Producto::buscarPersonalizadoIdentico($linea['nombre'], $linea['color'], $linea['precio']);
+        if ($producto) {
+            $cambios = $producto->activo ? [] : ['activo' => true];
+            if (!$producto->imagen && ($imagen = $guardar($linea['imagen']))) {
+                $cambios['imagen'] = $imagen;
+            }
+            if ($cambios) {
+                $producto->update($cambios);
+            }
+
+            return $producto;
+        }
+
+        return Producto::create([
+            'codigo' => Producto::siguienteCodigo(Producto::CATEGORIA_PERSONALIZADA, $linea['color']),
+            'nombre' => $linea['nombre'],
+            'categoria' => Producto::CATEGORIA_PERSONALIZADA,
+            'color' => $linea['color'],
+            'precio' => $linea['precio'],
+            'stock' => 0,
+            'stock_minimo' => 0,
+            'imagen' => $guardar($linea['imagen']),
+            'activo' => true,
+            'es_generico' => false,
+            'es_personalizado' => true,
+        ]);
     }
 
     private function normalizarDatosCliente(Request $request): void

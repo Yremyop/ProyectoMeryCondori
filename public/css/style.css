@@ -1175,3 +1175,25 @@ button.rail-item { background: none; border: 0; width: 100%; font: inherit; colo
 
 /* Texto solo para lectores de pantalla */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}
+
+/* Pedido personalizado: bloques de producto, paleta de colores y vista previa */
+.producto-bloque{margin-bottom:12px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface-2);}
+.producto-bloque-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;}
+.producto-bloque-head h4{margin:0;font-size:13px;font-weight:700;}
+.producto-bloque-head button:disabled{opacity:.4;cursor:default;}
+.producto-agregar{margin-bottom:14px;}
+.producto-colores{display:grid;grid-template-columns:124px minmax(0,1fr);gap:14px;margin-bottom:12px;}
+.parche-vista{text-align:center;min-width:0;}
+.parche{--patron:repeating-linear-gradient(45deg,#D5DCE5 0 5px,#F2F5F9 5px 10px);width:104px;height:104px;margin:0 auto 6px;padding:9px;border-radius:24px;background:var(--borde,var(--line));}
+.parche-fondo{display:flex;align-items:center;justify-content:center;height:100%;border-radius:16px;background:var(--fondo,var(--surface));box-shadow:0 0 0 1px rgba(25,36,51,.1);}
+.parche-motivo{width:46px;height:46px;border-radius:50%;background:var(--principal,var(--line-soft));box-shadow:0 0 0 1px rgba(25,36,51,.14);}
+.parche-nombre{font-size:12px;font-weight:600;overflow-wrap:anywhere;}
+.paleta{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;}
+.paleta .muestra{width:21px;height:21px;padding:0;border:1px solid rgba(25,36,51,.25);border-radius:6px;cursor:pointer;}
+.paleta .muestra[aria-pressed="true"]{outline:2px solid var(--emerald);outline-offset:2px;}
+.paleta .muestra-otro{background:repeating-linear-gradient(45deg,#C9D2DD 0 4px,#F2F5F9 4px 8px);}
+.paleta .muestra-sin{background:linear-gradient(to top right,#fff 44%,var(--wine) 44% 56%,#fff 56%);}
+.producto-colores input[data-color-texto]{margin-top:7px;}
+.color-Azul.Marino{background:#0D2A5C;}
+.color-Dorado{background:#C9A227;}
+@media (max-width:640px){.producto-colores{grid-template-columns:1fr;}}

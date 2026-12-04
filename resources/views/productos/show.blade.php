@@ -33,11 +33,12 @@
       <div class="field"><label>Stock</label><strong>{{ $producto->stock }} unidades</strong></div>
       <div class="field"><label>Stock mínimo</label><strong>{{ $producto->stock_minimo }} unidades</strong></div>
       @endunless
-      @if ($pedidoOrigen)
-      <div class="field"><label>Tamaño</label><strong>{{ $pedidoOrigen->tamano ?: '—' }}</strong></div>
-      <div class="field"><label>Color de fondo</label><strong>{{ $pedidoOrigen->color_fondo ?: '—' }}</strong></div>
-      <div class="field"><label>Descripción</label><strong>{{ $pedidoOrigen->diseno ?: '—' }}</strong></div>
-      <div class="field"><label>Registrado en</label><strong>Pedido Nº {{ $pedidoOrigen->id }}</strong></div>
+      @if ($itemOrigen)
+      <div class="field"><label>Tamaño</label><strong>{{ $itemOrigen->tamano ?: '—' }}</strong></div>
+      <div class="field"><label>Color de fondo</label><strong>{{ $itemOrigen->color_fondo ?: '—' }}</strong></div>
+      <div class="field"><label>Color de borde</label><strong>{{ $itemOrigen->color_borde ?: '—' }}</strong></div>
+      <div class="field"><label>Descripción</label><strong>{{ $itemOrigen->diseno ?: '—' }}</strong></div>
+      <div class="field"><label>Registrado en</label><strong>Pedido Nº {{ $itemOrigen->pedido_id }}</strong></div>
       @endif
       <div class="field"><label>Tipo</label><strong>{{ $producto->tipo_producto }}</strong></div>
 

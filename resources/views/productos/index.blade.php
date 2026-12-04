@@ -221,23 +221,27 @@
         <select id="pedido-origen" name="pedido_origen_id" data-origen-select>
           <option value="">No usar un pedido (crear un producto nuevo)</option>
           @foreach ($pedidosPersonalizados as $pe)
+            @foreach ($pe->items as $it)
             @php
-              $pr = $pe->items->first()?->producto;
+              $pr = $it->producto;
               $detalle = 'Pedido Nº ' . $pe->id . ' · Cliente: ' . ($pe->cliente->nombre ?? '—')
-                  . ' · Cantidad: ' . ($pe->items->first()?->cantidad ?? 0) . ' · Tamaño: ' . $pe->tamano
-                  . ($pe->color_fondo ? ' · Color de fondo: ' . $pe->color_fondo : '')
-                  . ' · Entrega: ' . fechaCorta($pe->fecha_entrega) . ' · Descripción: ' . $pe->diseno
+                  . ' · Cantidad: ' . $it->cantidad . ' · ' . $it->detalle
+                  . ' · Entrega: ' . fechaCorta($pe->fecha_entrega) . ' · Descripción: ' . $it->diseno
                   . ' · Base genérica: ' . ($pe->productoBase->nombre ?? 'Ninguna')
                   . ' · ' . ($pr?->activo ? 'Ya figura en el catálogo' : 'Aún es un producto interno');
+              $marcado = (string) old('pedido_origen_id') === (string) $pe->id
+                  && in_array((string) old('pedido_item_origen_id'), ['', (string) $it->id], true);
             @endphp
             @continue(!$pr)
-            <option value="{{ $pe->id }}" {{ (string) old('pedido_origen_id') === (string) $pe->id ? 'selected' : '' }}
+            <option value="{{ $pe->id }}" data-item="{{ $it->id }}" {{ $marcado ? 'selected' : '' }}
                     data-nombre="{{ $pr->nombre }}" data-categoria="{{ $pr->categoria }}" data-color="{{ $pr->color }}"
                     data-precio="{{ number_format($pr->precio, 2, '.', '') }}" data-imagen="{{ $pr->imagen && $pr->imagen !== 'sin-imagen.png' ? $pr->imagen_url : '' }}" data-detalle="{{ $detalle }}">
               Pedido Nº {{ $pe->id }} · {{ $pr->nombre }} ({{ $pr->color }}) · {{ $pe->cliente->nombre ?? '—' }}
             </option>
+            @endforeach
           @endforeach
         </select>
+        <input type="hidden" name="pedido_item_origen_id" value="{{ old('pedido_item_origen_id') }}" data-origen-item>
         <div class="hint" data-origen-detalle hidden></div>
         <div class="hint">
           @if ($pedidosPersonalizados->isEmpty())

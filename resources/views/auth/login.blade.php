@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=37">
+<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=38">
 </head>
 <body>
 <div class="login-wrap">
@@ -62,6 +62,6 @@
     </div>
   </form>
 </dialog>
-<script src="{{ asset('js/app.js') }}?v=36" defer></script>
+<script src="{{ asset('js/app.js') }}?v=37" defer></script>
 </body>
 </html>

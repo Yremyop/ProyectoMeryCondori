@@ -30,9 +30,9 @@ class ProductoController extends Controller
         return view('productos.show', [
             'producto' => $producto,
             // Datos que se llenaron al registrar el pedido del producto personalizado.
-            'pedidoOrigen' => $producto->es_personalizado
+            'itemOrigen' => $producto->es_personalizado
                 ? PedidoItem::where('producto_id', $producto->id)
-                    ->whereHas('pedido', fn ($q) => $q->where('tipo_pedido', 'personalizado'))->latest('id')->first()?->pedido
+                    ->whereHas('pedido', fn ($q) => $q->where('tipo_pedido', 'personalizado'))->latest('id')->first()
                 : null,
             'historial' => Gate::allows('catalogo.editar') ? $producto->historialPrecios()->with('usuario')->latest('id')->get() : collect(),
         ]);
@@ -141,7 +141,9 @@ class ProductoController extends Controller
     private function completarDesdePedido(Request $request)
     {
         $pedido = Pedido::with('items')->findOrFail($request->integer('pedido_origen_id'));
-        $producto = Producto::find($pedido->items->first()?->producto_id);
+        // Un pedido puede traer varios productos: se completa el elegido en la lista.
+        $item = $pedido->items->firstWhere('id', $request->integer('pedido_item_origen_id')) ?? $pedido->items->first();
+        $producto = Producto::find($item?->producto_id);
         if (!$producto) {
             return back()->withInput()->with('error', "El pedido Nº {$pedido->id} no tiene un producto asociado.");
         }

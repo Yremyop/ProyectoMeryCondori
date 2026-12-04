@@ -124,8 +124,7 @@
   <div class="venta-pedido-cliente">
     <strong>Producto personalizado</strong>
     <span>Base genérica: {{ $pedidoEdicion->productoBase->nombre ?? 'Ninguna' }}</span>
-    <span>Tamaño: {{ $pedidoEdicion->tamano }} · Color: {{ $pedidoEdicion->colores }}@if ($pedidoEdicion->color_fondo) · Color de fondo: {{ $pedidoEdicion->color_fondo }}@endif</span>
-    <span>Diseño: {{ $pedidoEdicion->diseno }}</span>
+    <div style="flex-basis:100%;">@include('pedidos.partials.detalle-personalizado', ['pedido' => $pedidoEdicion])</div>
   </div>
   @endif
   <form method="POST" action="{{ route('ventas.pedido', [
@@ -209,8 +208,8 @@
       <div class="muted">NIT / documento: {{ $pedido->cliente->documento ?: '—' }}</div>
       <div class="muted">{{ $pedido->items->isNotEmpty() ? implode(' · ', $pedido->items_lista) : 'Sin productos' }}</div>
       @if ($pedido->tipo_pedido === 'personalizado')
-      <div class="muted">Producto personalizado · {{ $pedido->tamano }} · {{ $pedido->colores }}@if ($pedido->color_fondo) · Fondo: {{ $pedido->color_fondo }}@endif</div>
-      <div class="muted">{{ $pedido->diseno }}</div>
+      <div class="muted">{{ $pedido->items->count() > 1 ? 'Productos personalizados' : 'Producto personalizado' }}</div>
+      @include('pedidos.partials.detalle-personalizado', ['pedido' => $pedido])
       @endif
       <div class="venta-pedido-card-bottom">
         <span>

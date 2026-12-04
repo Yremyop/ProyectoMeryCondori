@@ -17,8 +17,15 @@ class Producto extends Model
     public const CATEGORIA_PERSONALIZADA = 'Parches Personalizados';
 
     public const COLORES = [
-        'Rojo', 'Azul', 'Verde', 'Amarillo', 'Negro', 'Blanco',
-        'violeta', 'ADRA', 'cafe', 'Guindo', 'Celeste', 'Otro',
+        'Rojo', 'Azul', 'Azul Marino', 'Verde', 'Amarillo', 'Negro', 'Blanco',
+        'violeta', 'ADRA', 'cafe', 'Guindo', 'Celeste', 'Dorado', 'Otro',
+    ];
+
+    /** Tono de cada color en la paleta del pedido personalizado (como .color-* en style.css). "Otro" no tiene tono. */
+    public const TONOS = [
+        'Rojo' => '#E53935', 'Azul' => '#1E88E5', 'Azul Marino' => '#0D2A5C', 'Verde' => '#43A047', 'Amarillo' => '#FDD835',
+        'Negro' => '#212121', 'Blanco' => '#FFFFFF', 'violeta' => '#8E24AA', 'ADRA' => '#1976D2', 'cafe' => '#795548',
+        'Guindo' => '#880E4F', 'Celeste' => '#4FC3F7', 'Dorado' => '#C9A227',
     ];
 
     /** Tipos de producto: clave => etiqueta. Se guardan en las banderas es_generico / es_personalizado. */

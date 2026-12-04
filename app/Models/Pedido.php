@@ -33,8 +33,10 @@ class Pedido extends Model
         'aprobacion', 'aprobacion_motivo', 'aprobado_por', 'aprobado_at', 'color_fondo',
     ];
 
-    /** Colores de fondo que se ofrecen en el pedido personalizado; además se admite "Otro" escrito a mano. */
-    public const COLORES_FONDO = ['Blanco', 'Negro', 'Rojo', 'Azul Marino', 'Celeste', 'Verde', 'Dorado'];
+    public const SIN_BORDE = 'Sin borde';
+
+    /** Productos distintos que admite un pedido personalizado. */
+    public const MAXIMO_PRODUCTOS = 20;
 
     protected function casts(): array
     {
