@@ -49,7 +49,7 @@
           <td class="right">{{ dinero($p->total_pedido) }}</td>
           <td class="right muted">{{ dinero($p->adelanto) }}</td>
           <td class="right">{{ dinero($p->saldo_pendiente) }}</td>
-          <td class="nowrap"><span class="estado-tag estado-{{ $p->estado }}">{{ $estadosPedido[$p->estado] ?? $p->estado }}</span></td>
+          <td class="nowrap"><span class="estado-tag estado-{{ $p->estado_clave }}">{{ $p->estado_etiqueta }}</span></td>
         </tr>
         @empty
         <tr class="table-empty"><td colspan="11">No hay pedidos con los filtros seleccionados.</td></tr>

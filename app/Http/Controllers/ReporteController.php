@@ -47,7 +47,6 @@ class ReporteController extends Controller
             'clientes' => Cliente::orderBy('nombre')->get(),
             'productos' => Producto::orderBy('nombre')->get(),
             'tiposPedido' => Pedido::TIPOS,
-            'estadosPedido' => Pedido::ESTADOS,
             'categorias' => Producto::CATEGORIAS,
             'colores' => Producto::whereRaw("TRIM(COALESCE(color, '')) <> ''")->distinct()->orderBy('color')->pluck('color'),
             'desde' => $desde, 'hasta' => $hasta,
@@ -99,7 +98,7 @@ class ReporteController extends Controller
                 (float) ($p->total_pedido),
                 (float) ($p->adelanto),
                 (float) ($p->saldo_pendiente),
-                Pedido::ESTADOS[$p->estado] ?? $p->estado,
+                $p->estado_etiqueta,
             ])->all();
 
             return $this->exportar($export, $tipo, $tituloReporte, [
@@ -117,7 +116,7 @@ class ReporteController extends Controller
                 (float) ($datosVista['saldoPendiente']),
                 '',
             ], [34, 56, 56, 80, 74, 50, 112, 58, 58, 58, 62], $this->periodoTexto($desde, $hasta), [
-                ['titulo' => 'Pedidos por estado', 'datos' => $pedidos->countBy(fn ($p) => Pedido::ESTADOS[$p->estado] ?? $p->estado)->all()],
+                ['titulo' => 'Pedidos por estado', 'datos' => $pedidos->countBy(fn ($p) => $p->estado_etiqueta)->all()],
                 ['titulo' => 'Pedidos por tipo', 'datos' => $pedidos->countBy(fn ($p) => Pedido::TIPOS[$p->tipo_pedido] ?? $p->tipo_pedido)->all()],
                 ['titulo' => 'Cobrado y por cobrar (Bs)', 'datos' => [
                     'Adelantos cobrados' => $datosVista['adelantos'],

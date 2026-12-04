@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -25,6 +26,17 @@ class PedidoController extends Controller
         $registro = $request->query('registrar');
         if (!in_array($registro, ['definido', 'personalizado'], true) || Gate::denies('pedidos.registrar')) {
             $registro = null;
+        }
+
+        if ($registro === 'personalizado' && $request->filled('rehacer')) {
+            $rechazado = Pedido::with('items')->find($request->integer('rehacer'));
+            if (!$rechazado?->se_puede_rehacer) {
+                return redirect()->route('pedidos.index')->with('error', 'Ese pedido no se puede volver a hacer: no está rechazado o ya se hizo de nuevo.');
+            }
+            // Salvo que se vuelva de un envío con errores, el formulario se abre con los datos del rechazado (los lee old()).
+            if (!$request->session()->hasOldInput()) {
+                $request->session()->now('_old_input', $this->formularioDesde($rechazado));
+            }
         }
 
         $reservado = Producto::reservadoPorProducto();
@@ -50,8 +62,10 @@ class PedidoController extends Controller
             'reservado' => $reservado,
             'detalleReserva' => $detalleReserva,
             // Por fecha de entrega: la más próxima arriba; los cerrados (entregados/cancelados) al final.
-            'pedidos' => Pedido::with(['cliente', 'productoBase', 'items.producto'])
-                ->orderByRaw("CASE WHEN estado IN ('Entregado', 'Cancelado') THEN 1 ELSE 0 END")
+            // Un rechazado que aún no se volvió a hacer sigue arriba: le falta una acción del vendedor.
+            'pedidos' => Pedido::with(['cliente', 'productoBase', 'items.producto', 'reemplazo'])
+                ->orderByRaw("CASE WHEN estado = 'Entregado' OR (estado = 'Cancelado' AND (COALESCE(aprobacion, '') <> 'rechazado'"
+                    . ' OR id IN (SELECT pedido_origen_id FROM pedidos WHERE pedido_origen_id IS NOT NULL))) THEN 1 ELSE 0 END')
                 ->orderBy('fecha_entrega')
                 ->orderByDesc('priorizado')
                 ->orderByDesc('id')->paginate(25),
@@ -64,7 +78,6 @@ class PedidoController extends Controller
             'totalCarrito' => $totalCarrito,
             'minimoAdelanto' => Pedido::adelantoMinimo(round($totalCarrito, 2)),
             'minimoPersonalizado' => Pedido::adelantoMinimo(5),
-            'estados' => Pedido::ESTADOS,
             'estadosManuales' => array_intersect_key(Pedido::ESTADOS, array_flip(Pedido::MANUALES)),
         ]);
     }
@@ -277,6 +290,8 @@ class PedidoController extends Controller
             'productos.*.tamano' => ['required', Rule::in(['Pequeño', 'Mediano', 'Grande', 'Otro'])],
             'productos.*.precio_otro' => ['nullable', 'numeric', 'min:0.01', 'max:99999999', 'required_if:productos.*.tamano,Otro', 'prohibited_unless:productos.*.tamano,Otro'],
             'productos.*.imagen' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'pedido_origen_id' => ['nullable', 'integer'], // pedido rechazado que se vuelve a hacer
+            'productos.*.origen_item' => ['nullable', 'integer'],
         ], [
             'cliente_id.exists' => 'El cliente seleccionado ya no existe.',
             'cliente_nombre.required_without' => 'Ingresa el nombre completo del cliente.',
@@ -310,7 +325,15 @@ class PedidoController extends Controller
             : ($datos['producto_base_id'] ?? null);
 
         if ($datos['estado'] === 'Listo') {
-            return back()->withInput()->with('error', 'Un pedido personalizado queda Listo cuando el administrador lo aprueba.');
+            return back()->withInput()->with('error', 'Un pedido personalizado queda Listo cuando el administrador lo entrega.');
+        }
+
+        $origen = null;
+        if (!empty($datos['pedido_origen_id'])) {
+            $origen = Pedido::with('items.producto')->find($datos['pedido_origen_id']);
+            if (!$origen?->se_puede_rehacer) {
+                return redirect()->route('pedidos.index')->with('error', 'Ese pedido rechazado ya se volvió a hacer o no existe.');
+            }
         }
 
         $lineas = [];
@@ -327,6 +350,8 @@ class PedidoController extends Controller
                 'subtotal' => round($p['cantidad'] * $precio, 2), 'tamano' => $p['tamano'], 'diseno' => $p['descripcion'],
                 'color' => $color('color'), 'color_fondo' => $color('color_fondo'), 'color_borde' => $color('color_borde'),
                 'imagen' => $request->file("productos.$clave.imagen"),
+                // Al rehacer: la imagen que ya tenía ese producto, si no se elige otra.
+                'imagen_previa' => $origen?->items->firstWhere('id', (int) ($p['origen_item'] ?? 0))?->producto?->imagen,
             ];
         }
 
@@ -344,7 +369,11 @@ class PedidoController extends Controller
             return back()->withInput()->with('error', 'El adelanto debe ser al menos el 50 % del total: Bs ' . number_format($minimo, 2) . '.');
         }
 
-        DB::transaction(function () use ($datos, $lineas, $total, $adelanto) {
+        $registrado = DB::transaction(function () use ($datos, $lineas, $total, $adelanto, $origen) {
+            // Con bloqueo: dos envíos a la vez no deben crear dos reemplazos del mismo rechazado.
+            if ($origen && !Pedido::lockForUpdate()->findOrFail($origen->id)->se_puede_rehacer) {
+                return false;
+            }
             if ($datos['producto_base_id'] !== null) {
                 Producto::activos()->genericos()->whereKey($datos['producto_base_id'])
                     ->lockForUpdate()->firstOrFail();
@@ -367,6 +396,7 @@ class PedidoController extends Controller
                 'tipo_pedido' => 'personalizado',
                 'priorizado' => false,
                 'aprobacion' => 'pendiente',
+                'pedido_origen_id' => $origen?->id,
             ]);
             if (!empty($datos['fecha_pedido'])) {
                 $pedido->created_at = Carbon::parse($datos['fecha_pedido'])->startOfDay();
@@ -389,21 +419,66 @@ class PedidoController extends Controller
                     'diseno' => $linea['diseno'],
                 ]);
             }
+
+            return true;
         });
 
+        if (!$registrado) {
+            return redirect()->route('pedidos.index')->with('error', 'Ese pedido rechazado ya se volvió a hacer.');
+        }
+
         return redirect()->to(route('pedidos.index') . '#pedidos-registrados')
-            ->with('ok', 'Pedido personalizado registrado. Queda a la espera de la aprobación del administrador; al aprobarlo pasará a Listo para vender.');
+            ->with('ok', 'Pedido personalizado registrado. Queda Pendiente hasta que el administrador lo apruebe; podrás facturarlo cuando lo entregue (Listo).');
+    }
+
+    /** Un pedido rechazado escrito como los campos del formulario, para corregirlo y enviarlo como pedido nuevo. */
+    private function formularioDesde(Pedido $pedido): array
+    {
+        $productos = $pedido->items->map(function (PedidoItem $item) {
+            $fila = ['origen_item' => $item->id, 'nombre' => $item->producto_nombre, 'cantidad' => $item->cantidad,
+                'descripcion' => $item->diseno, 'tamano' => $item->tamano ?: 'Otro'];
+            if ($fila['tamano'] === 'Otro') {
+                $fila['precio_otro'] = $item->precio_unitario;
+            }
+            $listas = ['color' => Producto::COLORES, 'color_fondo' => Producto::COLORES, 'color_borde' => [...Producto::COLORES, Pedido::SIN_BORDE]];
+            foreach ($listas as $campo => $opciones) {
+                $valor = (string) $item->$campo;
+                $enLista = $valor === '' || in_array($valor, $opciones, true);
+                $fila[$campo] = $enLista ? $valor : 'Otro'; // un color escrito a mano vuelve como "Otro" + texto
+                $fila[$campo . '_otro'] = $enLista ? '' : $valor;
+            }
+
+            return $fila;
+        });
+        $baseVigente = Producto::activos()->genericos()->whereKey($pedido->producto_base_id)->exists();
+
+        return [
+            'pedido_origen_id' => $pedido->id,
+            'cliente_id' => $pedido->cliente_id,
+            'producto_base_id' => $baseVigente ? $pedido->producto_base_id : 'ninguna',
+            'fecha_entrega' => $pedido->fecha_entrega?->gte(today()) ? $pedido->fecha_entrega->toDateString() : '',
+            'adelanto' => $pedido->adelanto,
+            'productos' => $productos->values()->all(),
+        ];
     }
 
     /** Registra en el catálogo el producto de una línea, o reutiliza el idéntico (mismo nombre, color principal y precio). */
     private function productoPersonalizado(array $linea): Producto
     {
-        $guardar = function ($archivo): ?string {
-            if (!$archivo) {
+        $guardar = function () use ($linea): ?string {
+            if ($archivo = $linea['imagen']) {
+                $nombre = $archivo->hashName();
+                $archivo->storeAs('productos', $nombre, 'public');
+
+                return $nombre;
+            }
+            $previa = $linea['imagen_previa'];
+            if (!$previa || !Storage::disk('public')->exists('productos/' . $previa)) {
                 return null;
             }
-            $nombre = $archivo->hashName();
-            $archivo->storeAs('productos', $nombre, 'public');
+            // Copia propia: al cambiar la imagen de un producto se borra el archivo anterior.
+            $nombre = Str::random(40) . '.' . pathinfo($previa, PATHINFO_EXTENSION);
+            Storage::disk('public')->copy('productos/' . $previa, 'productos/' . $nombre);
 
             return $nombre;
         };
@@ -411,7 +486,8 @@ class PedidoController extends Controller
         $producto = Producto::buscarPersonalizadoIdentico($linea['nombre'], $linea['color'], $linea['precio']);
         if ($producto) {
             $cambios = $producto->activo ? [] : ['activo' => true];
-            if (!$producto->imagen && ($imagen = $guardar($linea['imagen']))) {
+            // Un producto retirado (pedido rechazado o cancelado) admite la imagen corregida.
+            if ((!$producto->imagen || (!$producto->activo && $linea['imagen'])) && ($imagen = $guardar())) {
                 $cambios['imagen'] = $imagen;
             }
             if ($cambios) {
@@ -429,7 +505,7 @@ class PedidoController extends Controller
             'precio' => $linea['precio'],
             'stock' => 0,
             'stock_minimo' => 0,
-            'imagen' => $guardar($linea['imagen']),
+            'imagen' => $guardar(),
             'activo' => true,
             'es_generico' => false,
             'es_personalizado' => true,
@@ -461,11 +537,11 @@ class PedidoController extends Controller
             $pedidoBloqueado = Pedido::lockForUpdate()->findOrFail($pedido->id);
             if ($pedidoBloqueado->cerrado) {
                 return ['error' => 'El pedido #' . $pedidoBloqueado->id . ' ya fue '
-                    . strtolower($pedidoBloqueado->estado) . ' y no puede cambiar de estado.'];
+                    . mb_strtolower($pedidoBloqueado->estado_etiqueta) . ' y no puede cambiar de estado.'];
             }
 
-            if ($pedidoBloqueado->tipo_pedido === 'personalizado' && $datos['estado'] === 'Listo' && $pedidoBloqueado->estado !== 'Listo') {
-                return ['error' => 'Pedido #' . $pedidoBloqueado->id . ': un pedido personalizado pasa a Listo cuando el administrador lo aprueba.'];
+            if ($pedidoBloqueado->tipo_pedido === 'personalizado' && $datos['estado'] !== 'Cancelado') {
+                return ['error' => 'Pedido #' . $pedidoBloqueado->id . ': el estado de un pedido personalizado lo cambia el administrador (Aprobar y Entregar).'];
             }
 
             if ($datos['estado'] === 'Listo' && $pedidoBloqueado->estado !== 'Listo') {
@@ -476,11 +552,7 @@ class PedidoController extends Controller
                 }
             }
 
-            $cambios = ['estado' => $datos['estado']];
-            if ($pedidoBloqueado->tipo_pedido === 'personalizado' && $pedidoBloqueado->estado === 'Listo' && in_array($datos['estado'], Pedido::ACTIVOS, true)) {
-                $cambios['aprobacion'] = 'pendiente'; // deja de estar Listo: hay que aprobarlo otra vez
-            }
-            $pedidoBloqueado->update($cambios);
+            $pedidoBloqueado->update(['estado' => $datos['estado']]);
             if ($datos['estado'] === 'Cancelado' && $pedidoBloqueado->tipo_pedido === 'personalizado') {
                 $this->retirarProductoPersonalizado($pedidoBloqueado);
             }
@@ -511,50 +583,54 @@ class PedidoController extends Controller
         }
     }
 
-    /** Solo Administrador: aprueba un pedido personalizado; queda Listo para que el vendedor ejecute la venta. */
+    /** Solo Administrador: aprueba un pedido personalizado; el vendedor lo ve "En proceso" hasta que se entregue. */
     public function aprobar(Request $request, Pedido $pedido)
     {
         return $this->decidirAprobacion($pedido, function (Pedido $p) use ($request) {
-            if ($p->aprobacion === 'aprobado') {
+            if ($p->aprobacion !== 'pendiente') {
                 return 'El pedido Nº ' . $p->id . ' ya estaba aprobado.';
             }
             $p->update([
-                'estado' => 'Listo', 'aprobacion' => 'aprobado', 'aprobacion_motivo' => null,
+                'estado' => 'EnProceso', 'aprobacion' => 'aprobado',
                 'aprobado_por' => $request->user()->id, 'aprobado_at' => now(),
             ]);
 
             return null;
-        }, 'Pedido Nº ' . $pedido->id . ' aprobado: quedó Listo para que el vendedor ejecute la venta.');
+        }, 'Pedido Nº ' . $pedido->id . ' aprobado: el vendedor lo ve En proceso. Pulsa Entregar cuando esté terminado.');
     }
 
-    /** Solo Administrador: no lo aprueba y lo devuelve al vendedor con un motivo; el pedido sigue abierto. */
-    public function observar(Request $request, Pedido $pedido)
+    /** Solo Administrador: no lo aprueba. Queda cerrado como Rechazado con su motivo; el vendedor puede hacerlo de nuevo. */
+    public function rechazar(Request $request, Pedido $pedido)
     {
         $datos = $request->validate(['motivo' => ['required', 'string', 'max:255']], [
             'motivo.required' => 'Indica el motivo para el vendedor.',
         ]);
 
-        return $this->decidirAprobacion($pedido, function (Pedido $p) use ($datos) {
+        return $this->decidirAprobacion($pedido, function (Pedido $p) use ($request, $datos) {
             if ($p->aprobacion !== 'pendiente') {
                 return 'El pedido Nº ' . $p->id . ' no está esperando aprobación.';
             }
-            $p->update(['aprobacion' => 'observado', 'aprobacion_motivo' => trim($datos['motivo'])]);
+            $p->update([
+                'estado' => 'Cancelado', 'aprobacion' => 'rechazado', 'aprobacion_motivo' => trim($datos['motivo']),
+                'aprobado_por' => $request->user()->id, 'aprobado_at' => now(),
+            ]);
+            $this->retirarProductoPersonalizado($p);
 
             return null;
-        }, 'Pedido Nº ' . $pedido->id . ' devuelto al vendedor con la observación.');
+        }, 'Pedido Nº ' . $pedido->id . ' rechazado: el vendedor verá el motivo.');
     }
 
-    /** Vendedor: tras resolver la observación, lo vuelve a enviar al administrador. */
-    public function reenviarAprobacion(Pedido $pedido)
+    /** Solo Administrador: entrega al vendedor el pedido aprobado; queda Listo y recién entonces se puede facturar. */
+    public function entregar(Pedido $pedido)
     {
         return $this->decidirAprobacion($pedido, function (Pedido $p) {
-            if ($p->aprobacion !== 'observado') {
-                return 'El pedido Nº ' . $p->id . ' no tiene observaciones pendientes.';
+            if ($p->aprobacion !== 'aprobado' || $p->estado !== 'EnProceso') {
+                return 'Solo se puede entregar un pedido aprobado que aún no está Listo.';
             }
-            $p->update(['aprobacion' => 'pendiente', 'aprobacion_motivo' => null]);
+            $p->update(['estado' => 'Listo']);
 
             return null;
-        }, 'Pedido Nº ' . $pedido->id . ' reenviado al administrador para su aprobación.');
+        }, 'Pedido Nº ' . $pedido->id . ' entregado: quedó Listo para que el vendedor lo facture.');
     }
 
     /** @param callable(Pedido): ?string $accion devuelve un mensaje de error o null si se aplicó */
@@ -566,7 +642,7 @@ class PedidoController extends Controller
                 return 'Solo los pedidos personalizados requieren aprobación.';
             }
             if ($p->cerrado) {
-                return 'El pedido Nº ' . $p->id . ' ya fue ' . strtolower($p->estado) . '.';
+                return 'El pedido Nº ' . $p->id . ' ya fue ' . mb_strtolower($p->estado_etiqueta) . '.';
             }
 
             return $accion($p);

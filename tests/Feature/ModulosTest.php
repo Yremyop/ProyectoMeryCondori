@@ -1280,7 +1280,7 @@ class ModulosTest extends TestCase
             ->assertOk()->assertSee('Base genérica: Ninguna');
         $this->actingAs($this->vendedor);
 
-        $this->aprobarComoAdmin($pedido);
+        $this->aprobarYEntregar($pedido);
         $this->get(route('ventas.index', [
             'modal_venta' => 'pedido',
             'editar_pedido_id' => $pedido->id,
@@ -1314,7 +1314,7 @@ class ModulosTest extends TestCase
         $this->assertSame('pendiente', $pedido->aprobacion);
         $this->get('/productos?buscar=Parche%20Integrado')->assertOk()->assertSee('Parche Integrado');
 
-        $this->aprobarComoAdmin($pedido);
+        $this->aprobarYEntregar($pedido);
         $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
 
         $venta = Venta::with('detalles')->firstOrFail();
@@ -1542,7 +1542,7 @@ class ModulosTest extends TestCase
         $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHas('error');
         $this->assertSame('Pendiente', $pedido->fresh()->estado);
 
-        $this->aprobarComoAdmin($pedido);
+        $this->aprobarYEntregar($pedido);
         $this->assertSame('Listo', $pedido->fresh()->estado);
         $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
         $this->assertSame('Entregado', $pedido->fresh()->estado);
@@ -2876,47 +2876,126 @@ class ModulosTest extends TestCase
     }
 
     // ---------- Aprobación de pedidos personalizados ----------
-    private function aprobarComoAdmin(Pedido $pedido): void
+    private function aprobarYEntregar(Pedido $pedido): void
     {
         $this->actingAs($this->admin)->post(route('pedidos.aprobar', $pedido))->assertSessionHas('ok');
+        $this->post(route('pedidos.entregar', $pedido))->assertSessionHas('ok');
         $this->actingAs($this->vendedor);
     }
 
-    public function test_administrador_aprueba_u_observa_y_el_vendedor_reenvia(): void
+    public function test_flujo_pendiente_en_proceso_listo_habilita_facturar_solo_al_entregar(): void
     {
         $pedido = $this->pedidoPersonalizado();
-        $this->get('/pedidos')->assertSee('Por aprobar')->assertDontSee('>Aprobar<', false);
+        $facturar = route('ventas.index', ['modal_venta' => 'pedido', 'editar_pedido_id' => $pedido->id]);
+        $this->get('/pedidos')->assertSee('estado-Pendiente">Pendiente<', false)->assertSee('disabled>Facturar<', false)
+            ->assertDontSee('>Aprobar<', false)->assertDontSee('>Entregar<', false)->assertDontSee('name="estado" data-autosubmit', false);
 
-        // El vendedor no aprueba ni observa.
-        $this->post(route('pedidos.aprobar', $pedido))->assertForbidden();
-        $this->post(route('pedidos.observar', $pedido), ['motivo' => 'x'])->assertForbidden();
+        // El vendedor no aprueba, ni rechaza, ni entrega, ni mueve el estado a mano.
+        foreach (['aprobar', 'rechazar', 'entregar'] as $accion) {
+            $this->post(route("pedidos.$accion", $pedido), ['motivo' => 'x'])->assertForbidden();
+        }
+        $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'EnProceso'])->assertSessionHas('error');
 
-        // El administrador ve el aviso y lo observa con motivo obligatorio.
         $this->actingAs($this->admin);
-        $this->get('/pedidos')->assertSee('Aprobar')->assertSee('No aprobar')->assertSee('rail-dot', false)
-            // El motivo ya no está en la fila: el botón abre la ventana con la ruta de ese pedido.
-            ->assertSee('data-abrir-dialogo="observar-modal"', false)
-            ->assertSee('data-accion="' . route('pedidos.observar', $pedido) . '"', false)
-            ->assertSee('id="observar-modal"', false)->assertSee('Confirmar no aprobación')
-            ->assertDontSee('placeholder="Motivo para el vendedor"', false);
-        $this->post(route('pedidos.observar', $pedido), ['motivo' => ''])->assertSessionHasErrors('motivo');
-        $this->post(route('pedidos.observar', $pedido), ['motivo' => 'Falta confirmar el color'])->assertSessionHas('ok');
-        $this->assertSame(['observado', 'Pendiente'], [$pedido->fresh()->aprobacion, $pedido->fresh()->estado]);
-        $this->post(route('pedidos.reenviar', $pedido))->assertForbidden();
-
-        // El vendedor ve el motivo y lo reenvía.
-        $this->actingAs($this->vendedor);
-        $this->get('/pedidos')->assertSee('Observado')->assertSee('Motivo: Falta confirmar el color')->assertDontSee('observar-modal', false);
-        $this->get('/ventas?modal_venta=pedido')->assertSee('observado por el administrador: Falta confirmar el color');
-        $this->post(route('pedidos.reenviar', $pedido))->assertSessionHas('ok');
-        $this->assertSame('pendiente', $pedido->fresh()->aprobacion);
-
-        // Aprobado: queda Listo para que el vendedor ejecute la venta.
-        $this->aprobarComoAdmin($pedido);
+        $this->get('/pedidos')->assertSee('>Aprobar<', false)->assertSee('>No aprobar<', false)->assertDontSee('>Entregar<', false)->assertSee('rail-dot', false);
+        $this->post(route('pedidos.entregar', $pedido))->assertSessionHas('error'); // primero hay que aprobar
+        $this->post(route('pedidos.aprobar', $pedido))->assertSessionHas('ok');
         $pedido->refresh();
-        $this->assertSame(['aprobado', 'Listo', $this->admin->id], [$pedido->aprobacion, $pedido->estado, (int) $pedido->aprobado_por]);
-        $this->get('/ventas?modal_venta=pedido')->assertSee(route('ventas.index', ['modal_venta' => 'pedido', 'editar_pedido_id' => $pedido->id]));
-        $this->actingAs($this->admin)->post(route('pedidos.aprobar', $pedido))->assertSessionHas('error'); // ya aprobado
+        $this->assertSame(['EnProceso', 'aprobado', $this->admin->id], [$pedido->estado, $pedido->aprobacion, (int) $pedido->aprobado_por]);
+        $this->get('/pedidos')->assertSee('estado-EnProceso">Aprobado<', false)->assertSee('>Entregar<', false)->assertDontSee('>No aprobar<', false);
+        $this->post(route('pedidos.aprobar', $pedido))->assertSessionHas('error'); // ya aprobado
+        $this->post(route('pedidos.rechazar', $pedido), ['motivo' => 'tarde'])->assertSessionHas('error');
+
+        $this->actingAs($this->vendedor);
+        $this->get('/pedidos')->assertSee('estado-EnProceso">En proceso<', false)->assertSee('disabled>Facturar<', false);
+        $this->get('/ventas?modal_venta=pedido')->assertSee('falta que el administrador lo entregue')->assertDontSee($facturar);
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHas('error');
+        $this->assertSame(0, Venta::count());
+
+        $this->actingAs($this->admin)->post(route('pedidos.entregar', $pedido))->assertSessionHas('ok');
+        $this->post(route('pedidos.entregar', $pedido))->assertSessionHas('error');
+
+        $this->actingAs($this->vendedor);
+        $this->get('/pedidos')->assertSee('estado-Listo">Listo<', false)->assertSee('href="' . e($facturar) . '"', false)->assertDontSee('disabled>Facturar<', false);
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
+        $this->assertSame('Entregado', $pedido->fresh()->estado);
+    }
+
+    public function test_un_pedido_rechazado_queda_guardado_con_su_motivo_y_se_vuelve_a_hacer(): void
+    {
+        Storage::fake('public');
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==');
+        $pedido = $this->pedidoPersonalizado(['nombre_producto' => 'Parche Rechazable', 'color' => 'Rojo', 'color_fondo' => 'Otro', 'color_fondo_otro' => 'Verde agua',
+            'tamano' => 'Otro', 'precio_otro' => '20', 'cantidad' => 3, 'adelanto' => 30, 'imagen' => UploadedFile::fake()->createWithContent('a.png', $png)]);
+        $producto = $pedido->items->first()->producto;
+        $rehacer = route('pedidos.index', ['registrar' => 'personalizado', 'rehacer' => $pedido->id]);
+        $this->get($rehacer)->assertRedirect(route('pedidos.index'))->assertSessionHas('error'); // aún no está rechazado
+
+        $this->actingAs($this->admin);
+        $this->get('/pedidos')->assertSee('id="rechazar-modal"', false)->assertSee('data-accion="' . route('pedidos.rechazar', $pedido) . '"', false);
+        $this->post(route('pedidos.rechazar', $pedido), ['motivo' => ''])->assertSessionHasErrors('motivo');
+        $this->post(route('pedidos.rechazar', $pedido), ['motivo' => 'Falta confirmar el color'])->assertSessionHas('ok');
+        $pedido->refresh();
+        $this->assertSame(['Cancelado', 'rechazado', 'Falta confirmar el color', $this->admin->id], [$pedido->estado, $pedido->aprobacion, $pedido->aprobacion_motivo, (int) $pedido->aprobado_por]);
+        $this->assertFalse($producto->fresh()->activo);
+        $this->get('/pedidos')->assertSee('estado-Rechazado">Rechazado<', false)->assertSee('Falta confirmar el color')->assertDontSee('Volver a hacer el pedido');
+        $this->post(route('pedidos.aprobar', $pedido))->assertSessionHas('error', 'El pedido Nº ' . $pedido->id . ' ya fue rechazado.');
+        $this->get('/reportes?tipo=pedidos')->assertSee('Rechazado')->assertViewHas('totalPedidos', 0.0);
+
+        $this->actingAs($this->vendedor);
+        $this->get('/pedidos')->assertSee('estado-Rechazado">Rechazado<', false)->assertSee('Falta confirmar el color')->assertSee('Volver a hacer el pedido');
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHas('error');
+
+        // El formulario se abre con los datos del rechazado.
+        $item = $pedido->items()->sole();
+        $this->get($rehacer)->assertOk()->assertSee('corrige el rechazado Nº ' . $pedido->id)->assertSee('name="pedido_origen_id" value="' . $pedido->id . '"', false)
+            ->assertSee('value="Parche Rechazable"', false)->assertSee('value="Verde agua"', false)->assertSee('value="20"', false)
+            ->assertSee('name="productos[0][origen_item]" value="' . $item->id . '"', false)->assertSee('value="' . $pedido->cliente_id . '" data-cliente-id', false);
+
+        // Se envía corregido (otro nombre): pedido nuevo Pendiente, el anterior intacto y la imagen se copia.
+        $nuevo = ['pedido_origen_id' => $pedido->id, 'cliente_id' => $pedido->cliente_id, 'fecha_entrega' => today()->addDays(4)->toDateString(), 'estado' => 'Pendiente', 'adelanto' => 30,
+            'productos' => [['origen_item' => $item->id, 'nombre' => 'Parche Corregido', 'cantidad' => 3, 'color' => 'Rojo', 'color_fondo' => 'Blanco', 'color_borde' => 'Sin borde', 'descripcion' => 'corregido', 'tamano' => 'Otro', 'precio_otro' => '20']]];
+        $this->post(route('pedidos.personalizado.store'), $nuevo)->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $reemplazo = Pedido::latest('id')->first();
+        $this->assertSame([$pedido->id, 'Pendiente', 'pendiente'], [(int) $reemplazo->pedido_origen_id, $reemplazo->estado, $reemplazo->aprobacion]);
+        $this->assertSame(['Cancelado', 'rechazado', 'Falta confirmar el color'], [$pedido->fresh()->estado, $pedido->fresh()->aprobacion, $pedido->fresh()->aprobacion_motivo]);
+        $copia = $reemplazo->items()->sole()->producto;
+        $this->assertNotNull($copia->imagen);
+        $this->assertNotSame($producto->fresh()->imagen, $copia->imagen);
+        Storage::disk('public')->assertExists(['productos/' . $copia->imagen, 'productos/' . $producto->fresh()->imagen]);
+
+        // Solo una vez.
+        $this->get('/pedidos')->assertSee('Se volvió a hacer: pedido Nº ' . $reemplazo->id)->assertDontSee('Volver a hacer el pedido');
+        $this->get($rehacer)->assertSessionHas('error');
+        $this->post(route('pedidos.personalizado.store'), $nuevo)->assertSessionHas('error');
+        $this->assertSame(2, Pedido::count());
+    }
+
+    public function test_al_rehacer_con_errores_se_conserva_lo_corregido(): void
+    {
+        $pedido = $this->pedidoPersonalizado(['nombre_producto' => 'Dato Viejo']);
+        $this->actingAs($this->admin)->post(route('pedidos.rechazar', $pedido), ['motivo' => 'no']);
+        $this->actingAs($this->vendedor);
+        $rehacer = route('pedidos.index', ['registrar' => 'personalizado', 'rehacer' => $pedido->id]);
+
+        $this->from($rehacer)->followingRedirects()->post(route('pedidos.personalizado.store'), [
+            'pedido_origen_id' => $pedido->id, 'cliente_id' => $pedido->cliente_id, 'fecha_entrega' => today()->addDays(4)->toDateString(), 'estado' => 'Pendiente', 'adelanto' => 3,
+            'productos' => [['nombre' => 'Dato Nuevo', 'cantidad' => 1, 'color' => 'Rojo', 'color_fondo' => 'Blanco', 'color_borde' => 'Sin borde', 'descripcion' => '', 'tamano' => 'Pequeño']],
+        ])->assertSee('value="Dato Nuevo"', false)->assertDontSee('value="Dato Viejo"', false)->assertSee('name="pedido_origen_id" value="' . $pedido->id . '"', false);
+    }
+
+    public function test_la_migracion_del_flujo_convierte_los_pedidos_anteriores(): void
+    {
+        $espera = $this->pedidoPersonalizado();
+        $observado = $this->pedidoPersonalizado();
+        $migracion = require database_path('migrations/2026_12_09_000001_flujo_aprobacion_pedidos.php');
+        $migracion->down();
+        $espera->update(['estado' => 'EnProceso']);
+        $observado->update(['aprobacion' => 'observado', 'aprobacion_motivo' => 'm']);
+        $migracion->up();
+
+        $this->assertSame(['Pendiente', 'pendiente'], [$espera->fresh()->estado, $espera->fresh()->aprobacion]);
+        $this->assertSame(['Cancelado', 'rechazado', 'm'], [$observado->fresh()->estado, $observado->fresh()->aprobacion, $observado->fresh()->aprobacion_motivo]);
     }
 
     public function test_pedido_definido_no_pasa_por_aprobacion(): void
@@ -2929,14 +3008,15 @@ class ModulosTest extends TestCase
             ->assertSessionHas('error', 'Solo los pedidos personalizados requieren aprobación.');
     }
 
-    public function test_personalizado_aprobado_que_vuelve_a_en_proceso_necesita_aprobarse_otra_vez(): void
+    public function test_el_vendedor_solo_puede_cancelar_un_personalizado(): void
     {
         $pedido = $this->pedidoPersonalizado();
-        $this->aprobarComoAdmin($pedido);
+        $this->aprobarYEntregar($pedido);
 
-        $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'EnProceso'])->assertSessionHas('ok');
-        $this->assertSame(['EnProceso', 'pendiente'], [$pedido->fresh()->estado, $pedido->fresh()->aprobacion]);
-        $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'Listo'])->assertSessionHas('error');
+        $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'EnProceso'])->assertSessionHas('error');
+        $this->assertSame('Listo', $pedido->fresh()->estado);
+        $this->patch("/pedidos/{$pedido->id}/estado", ['estado' => 'Cancelado'])->assertSessionHas('ok');
+        $this->assertSame('Cancelado', $pedido->fresh()->estado_clave);
     }
 
     public function test_anular_la_venta_de_un_personalizado_no_devuelve_stock(): void
@@ -2944,7 +3024,7 @@ class ModulosTest extends TestCase
         $pedido = $this->pedidoPersonalizado();
         $producto = $pedido->items->firstOrFail()->producto;
         $producto->update(['stock' => 4]);
-        $this->aprobarComoAdmin($pedido);
+        $this->aprobarYEntregar($pedido);
         $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
         $this->assertSame(4, $producto->fresh()->stock);
 

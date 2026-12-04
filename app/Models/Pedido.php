@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 
 class Pedido extends Model
 {
@@ -30,7 +31,7 @@ class Pedido extends Model
     protected $fillable = [
         'cliente_id', 'producto_base_id', 'diseno', 'tamano', 'colores', 'fecha_entrega', 'adelanto', 'total_pedido', 'estado', 'created_at',
         'entregado_at', 'venta_id', 'tipo_pedido', 'priorizado',
-        'aprobacion', 'aprobacion_motivo', 'aprobado_por', 'aprobado_at', 'color_fondo',
+        'aprobacion', 'aprobacion_motivo', 'aprobado_por', 'aprobado_at', 'color_fondo', 'pedido_origen_id',
     ];
 
     public const SIN_BORDE = 'Sin borde';
@@ -52,6 +53,39 @@ class Pedido extends Model
     public function productoBase() { return $this->belongsTo(Producto::class, 'producto_base_id'); }
 
     public function items() { return $this->hasMany(PedidoItem::class); }
+
+    /** El pedido que se hizo de nuevo a partir de este (rechazado). */
+    public function reemplazo() { return $this->hasOne(self::class, 'pedido_origen_id'); }
+
+    /** Rechazado por el Administrador: se guarda como Cancelado (cerrado) con aprobacion "rechazado" y su motivo. */
+    public function getRechazadoAttribute(): bool
+    {
+        return $this->aprobacion === 'rechazado';
+    }
+
+    public function getSePuedeRehacerAttribute(): bool
+    {
+        return $this->rechazado && !$this->reemplazo;
+    }
+
+    /** Clase CSS del estado que se muestra (estado-*). */
+    public function getEstadoClaveAttribute(): string
+    {
+        return $this->rechazado ? 'Rechazado' : $this->estado;
+    }
+
+    /** Estado como se lee en pantalla: lo aprobado y aún no entregado es "Aprobado" para quien aprueba y "En proceso" para el resto. */
+    public function getEstadoEtiquetaAttribute(): string
+    {
+        if ($this->rechazado) {
+            return 'Rechazado';
+        }
+        if ($this->aprobacion === 'aprobado' && $this->estado === 'EnProceso' && Gate::allows('pedidos.aprobar')) {
+            return 'Aprobado';
+        }
+
+        return self::ESTADOS[$this->estado] ?? $this->estado;
+    }
 
     public function scopeActivos($q) { return $q->whereIn('estado', self::ACTIVOS); }
 

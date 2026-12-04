@@ -70,10 +70,10 @@ Route::middleware(['auth', 'activo', 'throttle:app'])->group(function () {
         Route::delete('/pedidos/carrito/{indice}', [PedidoController::class, 'quitar'])->whereNumber('indice')->name('pedidos.carrito.quitar');
     });
     Route::patch('/pedidos/{pedido}/estado', [PedidoController::class, 'cambiarEstado'])->middleware('permiso:pedidos.editar')->name('pedidos.estado');
-    Route::post('/pedidos/{pedido}/reenviar', [PedidoController::class, 'reenviarAprobacion'])->middleware('permiso:pedidos.editar')->name('pedidos.reenviar');
     Route::middleware('permiso:pedidos.aprobar')->group(function () {
         Route::post('/pedidos/{pedido}/aprobar', [PedidoController::class, 'aprobar'])->name('pedidos.aprobar');
-        Route::post('/pedidos/{pedido}/observar', [PedidoController::class, 'observar'])->name('pedidos.observar');
+        Route::post('/pedidos/{pedido}/rechazar', [PedidoController::class, 'rechazar'])->name('pedidos.rechazar');
+        Route::post('/pedidos/{pedido}/entregar', [PedidoController::class, 'entregar'])->name('pedidos.entregar');
     });
 
     // --- Ventas ---

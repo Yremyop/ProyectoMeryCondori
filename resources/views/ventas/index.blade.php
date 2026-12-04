@@ -201,7 +201,7 @@
       <div class="venta-pedido-card-head">
         <strong>Pedido Nº {{ $pedido->id }} · {{ $pedido->cliente->nombre ?? 'Cliente' }}</strong>
         <span class="venta-pedido-entrega">
-          <span class="estado-tag estado-{{ $pedido->estado }}">{{ $estadosPedido[$pedido->estado] ?? $pedido->estado }}</span>
+          <span class="estado-tag estado-{{ $pedido->estado_clave }}">{{ $pedido->estado_etiqueta }}</span>
           <span @class(['venta-pedido-atrasado' => $pedido->atrasado])>Entrega: {{ fechaCorta($pedido->fecha_entrega) }}{{ $pedido->atrasado ? ' · atrasado' : '' }}</span>
         </span>
       </div>
@@ -216,9 +216,9 @@
           Total {{ dinero($pedido->total_pedido) }} · Saldo {{ dinero($pedido->saldo) }}
           @if ($pedido->estado !== 'Listo')
           <br><span class="muted">
-            {{ $estadosPedido[$pedido->estado] ?? $pedido->estado }} ·
+            {{ $pedido->estado_etiqueta }} ·
             @if ($pedido->tipo_pedido === 'personalizado')
-              {{ $pedido->aprobacion === 'observado' ? 'observado por el administrador: ' . $pedido->aprobacion_motivo : 'espera la aprobación del administrador' }}
+              {{ $pedido->aprobacion === 'aprobado' ? 'aprobado; falta que el administrador lo entregue' : 'espera la aprobación del administrador' }}
             @elseif ($pedido->estado === 'Pendiente')
               pasa solo a Listo cuando el inventario cubra el pedido
             @else

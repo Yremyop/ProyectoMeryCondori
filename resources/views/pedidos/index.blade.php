@@ -57,35 +57,42 @@
           <td class="right muted">{{ dinero($p->adelanto) }}</td>
           <td class="right">@if ($p->saldo > 0)<strong>{{ dinero($p->saldo) }}</strong>@else<span class="muted">Pagado</span>@endif</td>
           <td class="nowrap">
-            @if (Gate::allows('pedidos.editar') && !$p->cerrado)
-              <div class="row-actions">
+            @php
+              $editable = Gate::allows('pedidos.editar') && !$p->cerrado;
+              // En los personalizados el estado lo mueve el Administrador (Aprobar y Entregar): el Vendedor solo lo ve o cancela.
+              $eligeEstado = $editable && $p->tipo_pedido !== 'personalizado';
+            @endphp
+            <div class="pedido-estado">
+            <div class="row-actions">
+              @if ($eligeEstado)
                 <form method="POST" action="{{ route('pedidos.estado', $p) }}">
                   @csrf @method('PATCH')
                   <select name="estado" data-autosubmit aria-label="Estado del pedido {{ $p->id }}" style="height:var(--h-sm);font-size:12px;">
                     @foreach ($estadosManuales as $k => $l)
-                      @continue($p->tipo_pedido === 'personalizado' && $k === 'Listo' && $p->estado !== 'Listo')
                       <option value="{{ $k }}" {{ $k === $p->estado ? 'selected' : '' }}>{{ $l }}</option>
                     @endforeach
                   </select>
                 </form>
+              @else
+                <span class="estado-tag estado-{{ $p->estado_clave }}">{{ $p->estado_etiqueta }}</span>
+              @endif
+              @if ($editable)
                 <form method="POST" action="{{ route('pedidos.estado', $p) }}">
                   @csrf @method('PATCH')
                   <input type="hidden" name="estado" value="Cancelado">
                   <button type="submit" class="btn btn-wine btn-small"
                           data-confirm="¿Cancelar el pedido Nº {{ $p->id }} de {{ $p->cliente->nombre ?? 'este cliente' }}? No se podrá reabrir.">Cancelar</button>
                 </form>
-              </div>
-              <!-- Mostrar estado actual -->
-            @else
-              <span class="estado-tag estado-{{ $p->estado }}">{{ $estados[$p->estado] ?? $p->estado }}</span>
-              @if ($p->dias_retraso > 0)
-                <br><span style="font-size:11px;color:var(--wine);font-weight:600;">con retraso ({{ $p->dias_retraso }} {{ $p->dias_retraso === 1 ? 'día' : 'días' }})</span>
               @endif
-              @if ($p->venta_id)
-                <br><a href="{{ route('facturas.show', $p->venta_id) }}" style="font-size:11px;">✓ Facturado</a>
-              @endif
+            </div>
+            @if ($p->dias_retraso > 0)
+              <span style="font-size:11px;color:var(--wine);font-weight:600;">con retraso ({{ $p->dias_retraso }} {{ $p->dias_retraso === 1 ? 'día' : 'días' }})</span>
             @endif
-            @include('pedidos.partials.aprobacion', ['p' => $p]) 
+            @if ($p->venta_id)
+              <a href="{{ route('facturas.show', $p->venta_id) }}" style="font-size:11px;">✓ Facturado</a>
+            @endif
+            @include('pedidos.partials.aprobacion', ['p' => $p])
+            </div>
           </td>
         </tr>
         @empty
@@ -100,7 +107,7 @@
   @if ($registro)
   <dialog class="app-dialog" id="pedido-modal" aria-labelledby="pedido-modal-title" data-open-on-load>
     <div class="app-dialog-head">
-      <h3 id="pedido-modal-title">{{ $registro === 'definido' ? 'Pedido de producto definido' : 'Pedido de producto personalizado' }}</h3>
+      <h3 id="pedido-modal-title">{{ $registro === 'definido' ? 'Pedido de producto definido' : 'Pedido de producto personalizado' }}{{ $registro === 'personalizado' && old('pedido_origen_id') ? ' · corrige el rechazado Nº ' . (int) old('pedido_origen_id') : '' }}</h3>
       <a class="app-dialog-close" href="{{ route('pedidos.index') }}" aria-label="Cerrar ventana" title="Cerrar">&times;</a>
     </div>
     @if ($registro === 'definido')
@@ -217,10 +224,11 @@
       </div>
     </form>
     @elseif ($registro === 'personalizado')
-      <div class="field"><div class="hint">Agrega uno o varios productos, cada uno con sus colores y su diseño. Quedan registrados en el catálogo como productos personalizados, sin stock; el administrador debe aprobar el pedido y, al aprobarlo, queda Listo para vender. Los personalizados se fabrican a pedido: no usan stock del inventario.</div></div>
+      <div class="field"><div class="hint">Agrega uno o varios productos, cada uno con sus colores y su diseño. Quedan registrados en el catálogo como productos personalizados, sin stock; el administrador aprueba el pedido y, cuando lo entrega, queda Listo para facturar. Los personalizados se fabrican a pedido: no usan stock del inventario.</div></div>
       <form method="POST" action="{{ route('pedidos.personalizado.store') }}" enctype="multipart/form-data" data-pedido-personalizado>
         @csrf
         <input type="hidden" name="estado" value="Pendiente">
+        <input type="hidden" name="pedido_origen_id" value="{{ old('pedido_origen_id') }}">
 
         @include('partials.cliente-selector', ['clientes' => $clientes, 'prefijoCliente' => 'pedido-personalizado'])
 
@@ -277,18 +285,18 @@
   @endif
 
 @can('pedidos.aprobar')
-<dialog class="app-dialog" id="observar-modal" aria-labelledby="observar-titulo">
+<dialog class="app-dialog" id="rechazar-modal" aria-labelledby="rechazar-titulo">
   <div class="app-dialog-head">
-    <h3 id="observar-titulo">No aprobar pedido</h3>
+    <h3 id="rechazar-titulo">No aprobar pedido</h3>
     <button type="button" class="app-dialog-close" data-cerrar-dialogo aria-label="Cerrar ventana" title="Cerrar">&times;</button>
   </div>
-  {{-- La acción la pone app.js con el data-accion del botón de cada fila (ruta pedidos.observar). --}}
+  {{-- La acción la pone app.js con el data-accion del botón de cada fila (ruta pedidos.rechazar). --}}
   <form method="POST" action="">
     @csrf
-    <p class="hint" style="margin:0 0 12px;">Pedido <strong data-dialogo-etiqueta></strong>. Vuelve al vendedor con este motivo para que lo corrija y lo reenvíe.</p>
+    <p class="hint" style="margin:0 0 12px;">Pedido <strong data-dialogo-etiqueta></strong>. Quedará <b>Rechazado</b> y guardado con este justificativo; el vendedor podrá volver a hacerlo corregido.</p>
     <div class="field">
-      <label for="observar-motivo">Motivo de la no aprobación</label>
-      <textarea id="observar-motivo" name="motivo" rows="3" maxlength="255" required placeholder="Ej.: falta confirmar el color de fondo"></textarea>
+      <label for="rechazar-motivo">Justificativo del rechazo</label>
+      <textarea id="rechazar-motivo" name="motivo" rows="3" maxlength="255" required placeholder="Ej.: falta confirmar el color de fondo"></textarea>
     </div>
     <div class="confirm-actions">
       <button type="button" class="btn btn-outline" data-cerrar-dialogo>Cancelar</button>

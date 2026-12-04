@@ -46,7 +46,6 @@ class VentaController extends Controller
                     ->orderByRaw('fecha_entrega IS NULL')->orderBy('fecha_entrega')
                     ->orderByDesc('priorizado')->orderBy('id')->get()
                 : collect(),
-            'estadosPedido' => Pedido::ESTADOS,
             'pedidoEdicion' => $pedidoEdicion,
             'historial' => Venta::with(['cliente', 'usuario', 'pedido', 'solicitante', 'detalles.producto'])->latest('id')->paginate(25)->withQueryString(),
         ]);

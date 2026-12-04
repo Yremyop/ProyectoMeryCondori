@@ -85,7 +85,8 @@
   <div class="field">
     <label for="{{ $id('imagen') }}">Imagen de referencia (opcional)</label>
     <input id="{{ $id('imagen') }}" type="file" name="{{ $campo('imagen') }}" accept=".jpg,.jpeg,.png,.webp">
-    <div class="hint">JPG, PNG o WebP; máximo 2 MB cada una y 7 MB entre todas.</div>
+    <input type="hidden" name="{{ $campo('origen_item') }}" value="{{ $d['origen_item'] ?? '' }}">
+    <div class="hint">JPG, PNG o WebP; máximo 2 MB cada una y 7 MB entre todas.{{ empty($d['origen_item']) ? '' : ' Si no eliges otra, se conserva la imagen que tenía.' }}</div>
     @error("productos.$i.imagen")<div class="field-error">{{ $message }}</div>@enderror
   </div>
 </div>

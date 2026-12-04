@@ -135,7 +135,7 @@
             <td class="muted">{{ mb_strimwidth((string) $p->diseno, 0, 44, '…') }}</td>
             <td class="num muted nowrap">{{ fechaCorta($p->fecha_entrega) }}</td>
             <td class="right">@if ($p->saldo > 0){{ dinero($p->saldo) }}@else<span class="muted">—</span>@endif</td>
-            <td><span class="estado-tag estado-{{ $p->estado }}">{{ \App\Models\Pedido::ESTADOS[$p->estado] ?? $p->estado }}</span></td>
+            <td><span class="estado-tag estado-{{ $p->estado_clave }}">{{ $p->estado_etiqueta }}</span></td>
             <td class="nowrap"><div class="row-actions">
               <a class="btn btn-outline btn-small" href="{{ route('pedidos.index') }}">Abrir</a>
             </div></td>
