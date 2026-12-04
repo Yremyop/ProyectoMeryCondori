@@ -12,7 +12,11 @@ class FacturaController extends Controller
     {
         $venta->load(['cliente', 'usuario', 'detalles.producto']);
 
-        return view('facturas.show', ['venta' => $venta, 'imprimir' => $request->boolean('print')]);
+        return view('facturas.show', [
+            'venta' => $venta,
+            'imprimir' => $request->boolean('print'),
+            'cerrarModalVenta' => $request->boolean('venta_directa') || $request->boolean('venta_pedido'),
+        ]);
     }
 
     public function pdf(Venta $venta)

@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=42">
+<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=43">
 </head>
 <body class="@yield('body-class')">
 @php
@@ -120,7 +120,7 @@
           @endcan
         @elseif ($activo === 'ventas')
           @can('ventas.registrar')
-          <a class="btn btn-primary btn-small" href="{{ route('ventas.index', ['modal_venta' => 'directa']) }}" target="_blank" rel="noopener noreferrer" title="Se abre en una pestaña nueva">
+          <a class="btn btn-primary btn-small" href="{{ route('ventas.index', ['modal_venta' => 'directa']) }}">
             {{ icono('ventas', 15) }}<span>Venta directa</span>
           </a>
           <a class="btn btn-outline btn-small" href="{{ route('ventas.index', ['modal_venta' => 'pedido']) }}">
@@ -162,6 +162,6 @@
     </main>
   </div>
 </div>
-<script src="{{ asset('js/app.js') }}?v=38" defer></script>
+<script src="{{ asset('js/app.js') }}?v=41" defer></script>
 </body>
 </html>

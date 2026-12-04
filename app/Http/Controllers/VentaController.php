@@ -47,7 +47,7 @@ class VentaController extends Controller
                     ->orderByDesc('priorizado')->orderBy('id')->get()
                 : collect(),
             'pedidoEdicion' => $pedidoEdicion,
-            'historial' => Venta::with(['cliente', 'usuario', 'pedido', 'solicitante', 'detalles.producto'])->latest('id')->paginate(25)->withQueryString(),
+            'historial' => Venta::with(['cliente', 'usuario', 'pedido', 'solicitante', 'detalles.producto'])->latest('id')->paginate(15)->withQueryString(),
         ]);
     }
 
@@ -186,7 +186,12 @@ class VentaController extends Controller
             $request->session()->forget(self::CARRITO);
         }
 
-        return redirect()->route('facturas.show', $venta)->with('ok', 'Venta registrada correctamente.');
+        $destino = ['venta' => $venta];
+        if ($request->query('modal_venta') === 'directa') {
+            $destino['venta_directa'] = 1;
+        }
+
+        return redirect()->route('facturas.show', $destino)->with('ok', 'Venta registrada correctamente.');
     }
 
     private function normalizarDatosCliente(Request $request): void
@@ -273,7 +278,12 @@ class VentaController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return redirect()->route('facturas.show', $venta)->with('ok', 'Pedido convertido en venta y entregado.');
+        $destino = ['venta' => $venta];
+        if ($request->query('modal_venta') === 'pedido') {
+            $destino['venta_pedido'] = 1;
+        }
+
+        return redirect()->route('facturas.show', $destino)->with('ok', 'Pedido convertido en venta y entregado.');
     }
 
     /** El Vendedor pide anular una venta; queda pendiente hasta que el Administrador decida. */

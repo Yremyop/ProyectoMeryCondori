@@ -44,7 +44,11 @@ class PaginasTest extends TestCase
             ->assertSee('bajo el mínimo')
             ->assertSee('Ingresos por día')
             ->assertSee('Estado de pedidos')
+            ->assertDontSee('Accesos rápidos')
             ->assertDontSee('Usuarios'); // el vendedor no ve el menú de administración
+
+        $this->actingAs(Usuario::where('rol', 'Administrador')->first())
+            ->get('/')->assertOk()->assertDontSee('Accesos rápidos');
     }
 
     public function test_pantallas_de_operacion_cargan_para_el_vendedor(): void

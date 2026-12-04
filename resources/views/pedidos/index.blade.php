@@ -54,7 +54,12 @@
             @if ($atrasado)<br><span style="font-size:11px;">atrasado</span>@endif
           </td>
           <td class="right">{{ dinero($p->total_pedido) }}</td>
-          <td class="right muted">{{ dinero($p->adelanto) }}</td>
+          <td class="right">
+            {{ dinero($p->adelanto) }}
+            @if ($p->forma_pago_adelanto)
+              <div class="muted" style="font-size:11px;">{{ $p->forma_pago_adelanto }}</div>
+            @endif
+          </td>
           <td class="right">@if ($p->estado === 'Cancelado')<span class="muted">—</span>@elseif ($p->saldo > 0)<strong>{{ dinero($p->saldo) }}</strong>@else<span class="muted">Pagado</span>@endif</td>
           <td class="nowrap">
             {{-- El estado lo maneja el Administrador con sus botones (pedidos.partials.aprobacion); el Vendedor lo ve y puede cancelar. --}}
@@ -99,6 +104,13 @@
     </div>
     @if ($registro === 'definido')
     <div class="field"><div class="hint">Si hay stock disponible, el pedido queda Listo y sus cantidades pasan a <b>reserva</b>: siguen en el inventario y el stock baja solo cuando se factura la venta. Si no alcanza, queda Pendiente y pasa solo a Listo cuando el inventario cubra todas sus cantidades; el stock vuelve a verificarse al vender.</div></div>
+
+    <form id="pedido-definido-form" method="POST" action="{{ route('pedidos.store') }}">
+      @csrf
+      <input type="hidden" name="estado" value="Pendiente">
+      <input type="hidden" name="pedido_origen_id" value="{{ old('pedido_origen_id') }}">
+    </form>
+    @include('partials.cliente-selector', ['clientes' => $clientes, 'prefijoCliente' => 'pedido-definido', 'formId' => 'pedido-definido-form'])
 
     <form method="POST" action="{{ route('pedidos.carrito.agregar') }}">
       @csrf
@@ -185,32 +197,29 @@
       @endif
     </div>
 
-    <form method="POST" action="{{ route('pedidos.store') }}" class="pedido-form-section">
-      @csrf
-      <input type="hidden" name="estado" value="Pendiente">
-      <input type="hidden" name="pedido_origen_id" value="{{ old('pedido_origen_id') }}">
-      @include('partials.cliente-selector', ['clientes' => $clientes, 'prefijoCliente' => 'pedido-definido'])
+    <div class="pedido-form-section">
       <div class="form-row">
-        <div class="field"><label>Fecha de entrega</label><input type="date" name="fecha_entrega" value="{{ old('fecha_entrega') }}" required></div>
+        <div class="field"><label>Fecha de entrega</label><input type="date" name="fecha_entrega" value="{{ old('fecha_entrega') }}" form="pedido-definido-form" required></div>
       </div>
       <div class="form-row">
         <div class="field">
           <label>Adelanto (Bs)</label>
-          <input type="number" step="0.01" min="{{ $minimoAdelanto }}" name="adelanto" value="{{ old('adelanto', $minimoAdelanto) }}" required>
+          <input type="number" step="0.01" min="{{ $minimoAdelanto }}" name="adelanto" value="{{ old('adelanto', $minimoAdelanto) }}" form="pedido-definido-form" required>
           <div class="hint">Mínimo 50 % del total: {{ dinero($minimoAdelanto) }}</div>
         </div>
         <div class="field">
-          <label class="checkbox-field">
-            <input type="checkbox" name="priorizado" value="1" {{ old('priorizado') ? 'checked' : '' }}>
-            Marcar como prioritario
-          </label>
-          <div class="hint">Si comparten fecha de entrega, los prioritarios aparecen primero.</div>
+          <label for="pedido-definido-forma-pago-adelanto">Forma de pago del adelanto</label>
+          <select id="pedido-definido-forma-pago-adelanto" name="forma_pago_adelanto" form="pedido-definido-form" required>
+            @foreach (\App\Models\Venta::FORMAS_PAGO as $formaPago)
+              <option value="{{ $formaPago }}" {{ old('forma_pago_adelanto', 'Efectivo') === $formaPago ? 'selected' : '' }}>{{ $formaPago }}</option>
+            @endforeach
+          </select>
         </div>
       </div>
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary btn-block" data-confirm="¿Registrar el pedido de producto definido por {{ dinero($totalCarrito) }}? Revisa cantidades, fecha de entrega y adelanto.">Confirmar pedido de producto definido</button>
+        <button type="submit" form="pedido-definido-form" class="btn btn-primary btn-block" data-confirm="¿Registrar el pedido de producto definido por {{ dinero($totalCarrito) }}? Revisa cantidades, fecha de entrega y adelanto.">Confirmar pedido de producto definido</button>
       </div>
-    </form>
+    </div>
     @elseif ($registro === 'personalizado')
       <div class="field"><div class="hint">Agrega uno o varios productos, cada uno con sus colores y su diseño. Quedan guardados en el pedido y solo van al Catálogo si marcas la casilla; el administrador aprueba el pedido y, cuando lo entrega, queda Listo para facturar. Los personalizados se fabrican a pedido: no usan stock del inventario.</div></div>
       <form method="POST" action="{{ route('pedidos.personalizado.store') }}" enctype="multipart/form-data" data-pedido-personalizado>
@@ -262,6 +271,16 @@
             <label>Adelanto (Bs)</label>
             <input type="number" name="adelanto" value="{{ old('adelanto', $minimoPersonalizado) }}" min="{{ $minimoPersonalizado }}" step="0.01" required data-adelanto-personalizado>
             <div class="hint" data-resumen-personalizado>Total y adelanto mínimo se calculan según cantidad, tamaño y precio.</div>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="pedido-personalizado-forma-pago-adelanto">Forma de pago del adelanto</label>
+            <select id="pedido-personalizado-forma-pago-adelanto" name="forma_pago_adelanto" required>
+              @foreach (\App\Models\Venta::FORMAS_PAGO as $formaPago)
+                <option value="{{ $formaPago }}" {{ old('forma_pago_adelanto', 'Efectivo') === $formaPago ? 'selected' : '' }}>{{ $formaPago }}</option>
+              @endforeach
+            </select>
           </div>
         </div>
         <div class="form-actions">

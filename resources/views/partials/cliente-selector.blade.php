@@ -1,5 +1,6 @@
 @php
     $prefijoCliente = $prefijoCliente ?? 'cliente';
+    $formId = $formId ?? null;
     $clienteIdAntiguo = old('cliente_id');
     $clienteIdAntiguo = is_scalar($clienteIdAntiguo) ? (int) $clienteIdAntiguo : 0;
     $clienteSeleccionado = $clientes->firstWhere('id', $clienteIdAntiguo);
@@ -45,13 +46,15 @@
     </div>
     @error('cliente_id')<div class="field-error">{{ $message }}</div>@enderror
   </div>
-  <input type="hidden" name="cliente_id" value="{{ $idClienteFormulario }}" data-cliente-id>
+  <input type="hidden" name="cliente_id" value="{{ $idClienteFormulario }}" data-cliente-id
+         @if ($formId) form="{{ $formId }}" @endif>
 
   <div class="form-row cliente-selector-campos">
     <div class="field">
       <label for="{{ $prefijoCliente }}-nombre">Nombre completo</label>
       <input id="{{ $prefijoCliente }}-nombre" type="text" name="cliente_nombre" maxlength="150"
              value="{{ $nombreCliente }}" data-cliente-nombre autocomplete="name"
+             @if ($formId) form="{{ $formId }}" @endif
              @if ($errors->has('cliente_nombre')) aria-invalid="true" @endif>
       @error('cliente_nombre')<div class="field-error">{{ $message }}</div>@enderror
     </div>
@@ -59,6 +62,7 @@
       <label for="{{ $prefijoCliente }}-documento">CI / NIT</label>
       <input id="{{ $prefijoCliente }}-documento" type="text" name="cliente_documento" maxlength="50"
              value="{{ $documentoCliente }}" data-cliente-documento autocomplete="off"
+             @if ($formId) form="{{ $formId }}" @endif
              @if ($errors->has('cliente_documento')) aria-invalid="true" @endif>
       @error('cliente_documento')<div class="field-error">{{ $message }}</div>@enderror
     </div>
@@ -66,6 +70,7 @@
       <label for="{{ $prefijoCliente }}-telefono">Celular</label>
       <input id="{{ $prefijoCliente }}-telefono" type="tel" name="cliente_telefono" maxlength="9" pattern="[67][0-9]{3}[ \-]?[0-9]{4}" title="8 dígitos, de 60000000 a 79999999"
              value="{{ $telefonoCliente }}" data-cliente-telefono inputmode="tel" placeholder="70000000"
+             @if ($formId) form="{{ $formId }}" @endif
              @if ($errors->has('cliente_telefono')) aria-invalid="true" @endif>
       @error('cliente_telefono')<div class="field-error">{{ $message }}</div>@enderror
     </div>
@@ -73,6 +78,7 @@
       <label for="{{ $prefijoCliente }}-email">Email</label>
       <input id="{{ $prefijoCliente }}-email" type="text" name="cliente_email" maxlength="150"
              value="{{ $emailCliente }}" data-cliente-email inputmode="email" autocomplete="email"
+             @if ($formId) form="{{ $formId }}" @endif
              @if ($errors->has('cliente_email')) aria-invalid="true" @endif>
       @error('cliente_email')<div class="field-error">{{ $message }}</div>@enderror
     </div>

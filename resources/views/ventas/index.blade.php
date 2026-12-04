@@ -20,7 +20,7 @@
     <a class="app-dialog-close" href="{{ route('ventas.index') }}" aria-label="Cerrar ventana" title="Cerrar">&times;</a>
   </div>
   @include('partials.mensajes')
-  <form method="POST" action="{{ route('ventas.store', ['modal_venta' => 'directa']) }}">
+  <form method="POST" action="{{ route('ventas.store', ['modal_venta' => 'directa']) }}" target="_blank">
     @csrf
     @include('partials.cliente-selector', ['clientes' => $clientes, 'prefijoCliente' => 'venta-directa'])
     <h4 class="venta-modal-subtitle">Productos</h4>
@@ -131,7 +131,7 @@
       'pedido' => $pedidoEdicion,
       'modal_venta' => 'pedido',
       'editar_pedido_id' => $pedidoEdicion->id,
-  ]) }}">
+  ]) }}" target="_blank">
     @csrf
     <div class="table-responsive">
       <table>
@@ -229,8 +229,7 @@
         </span>
         @if ($pedido->estado === 'Listo')
         <a class="btn btn-outline btn-small"
-           href="{{ route('ventas.index', ['modal_venta' => 'pedido', 'editar_pedido_id' => $pedido->id]) }}"
-           target="_blank" rel="noopener noreferrer" title="Se abre en una pestaña nueva">Vender</a>
+           href="{{ route('ventas.index', ['modal_venta' => 'pedido', 'editar_pedido_id' => $pedido->id]) }}">Vender</a>
         @else
         <span class="btn btn-outline btn-small" aria-disabled="true">Aún no está listo</span>
         @endif

@@ -65,7 +65,7 @@
 <div class="card card-flush">
   <div class="card-head">
     <h2>Historial de precios</h2>
-    <span class="chip">{{ $historial->count() }} cambio(s)</span>
+    <span class="chip">{{ $historial->total() }} cambio(s)</span>
   </div>
   <div class="table-responsive">
     <table>
@@ -86,6 +86,7 @@
       </tbody>
     </table>
   </div>
+  {{ $historial->links('partials.paginacion') }}
 </div>
 @include('productos._precio-modal')
 @endif

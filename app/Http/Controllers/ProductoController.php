@@ -34,7 +34,9 @@ class ProductoController extends Controller
                 ? PedidoItem::where('producto_id', $producto->id)
                     ->whereHas('pedido', fn ($q) => $q->where('tipo_pedido', 'personalizado'))->latest('id')->first()
                 : null,
-            'historial' => Gate::allows('catalogo.editar') ? $producto->historialPrecios()->with('usuario')->latest('id')->get() : collect(),
+            'historial' => Gate::allows('catalogo.editar')
+                ? $producto->historialPrecios()->with('usuario')->latest('id')->paginate(15)->withQueryString()
+                : collect(),
         ]);
     }
 
@@ -84,7 +86,7 @@ class ProductoController extends Controller
                 ->with('ultimoCambioPrecio.usuario')
                 ->when($tipo === 'personalizado', fn ($query) => $query->personalizados())
                 ->when($tipo === 'catalogo', fn ($query) => $query->deCatalogo())
-                ->paginate(25)->withQueryString(),
+                ->paginate(15)->withQueryString(),
             // Pedidos personalizados vigentes: desde ellos el administrador publica el producto. Los ya entregados,
             // mientras les quede algún producto sin publicar.
             'pedidosPersonalizados' => $editando || $request->ajax() || Gate::denies('catalogo.registrar') ? collect()

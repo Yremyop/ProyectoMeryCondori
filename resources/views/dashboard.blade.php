@@ -138,7 +138,10 @@
         <h2>Estado de pedidos</h2>
         <p>Pedidos no cancelados</p>
       </div>
-      <span class="dashboard-donut-icon">{{ icono('pedidos', 18) }}</span>
+      <a class="dashboard-filter-link" href="{{ route('pedidos.index') }}">
+        Ver pedidos
+        {{ icono('flecha', 15) }}
+      </a>
     </div>
     <div class="dashboard-donut-wrap">
       <svg viewBox="0 0 100 100" role="img" aria-label="{{ $donut['porcentaje'] }} por ciento: {{ $donut['primario'] }}">
@@ -166,136 +169,125 @@
   </aside>
 </section>
 
-  <section class="grid grid-2 dashboard-details">
-    <div class="stack">
-      <article class="card">
-        <div class="section-head">
-          <h2>Pedidos en curso</h2>
-          <a href="{{ route('pedidos.index') }}" class="chip">Abrir tablero</a>
-        </div>
-        <div class="pipeline">
-          @foreach ($estados as $clave => $etiqueta)
-            <div class="pipe-col pipe-{{ $clave }}">
-              <div class="pipe-head">
-                <span class="name">{{ $etiqueta }}</span>
-                <span class="count">{{ $conteoEstados[$clave] }}</span>
-              </div>
-              @foreach ($tarjetas[$clave] as $pedido)
-                <div class="pipe-card">
-                  <div class="title">{{ $pedido->cliente->nombre ?? '—' }}</div>
-                  <div class="meta">
-                    @php $resumen = trim((string) $pedido->diseno); @endphp
-                    {{ $resumen !== '' ? mb_strimwidth($resumen, 0, 34, '…') : 'Sin detalle' }}
-                    · {{ fechaCorta($pedido->fecha_entrega) }}
-                  </div>
-                </div>
-              @endforeach
-              @php $restantes = $conteoEstados[$clave] - $tarjetas[$clave]->count(); @endphp
-              @if ($restantes > 0)
-                <div class="pipe-more">+{{ $restantes }} más</div>
-              @elseif ($conteoEstados[$clave] === 0)
-                <div class="pipe-more">Sin pedidos</div>
-              @endif
+  <section class="grid dashboard-details">
+    <article class="card dashboard-orders-card">
+      <div class="section-head">
+        <h2>Pedidos en curso</h2>
+        <a href="{{ route('pedidos.index') }}" class="dashboard-filter-link">
+          Ver pedidos
+          {{ icono('flecha', 15) }}
+        </a>
+      </div>
+      <div class="pipeline">
+        @foreach ($estados as $clave => $etiqueta)
+          <div class="pipe-col pipe-{{ $clave }}">
+            <div class="pipe-head">
+              <span class="name">{{ $etiqueta }}</span>
+              <span class="count">{{ $conteoEstados[$clave] }}</span>
             </div>
-          @endforeach
-        </div>
-      </article>
-
-      <article class="card card-flush">
-        <div class="card-head">
-          <h2>Últimas ventas</h2>
-          <a href="{{ route('ventas.index') }}" class="chip">Ver las {{ $ventasTotales }}</a>
-        </div>
-        <div class="table-responsive">
-          <table>
-            <thead>
-              <tr><th>Nº</th><th>Cliente</th><th>Vendedor</th><th>Fecha</th><th class="right">Total</th><th class="nowrap">Comprobante</th></tr>
-            </thead>
-            <tbody>
-              @forelse ($ultimasVentas as $v)
-                <tr>
-                  <td class="num muted">{{ $v->id }}</td>
-                  <td><strong>{{ $v->cliente->nombre ?? '—' }}</strong></td>
-                  <td class="muted">{{ $v->usuario->nombre ?? '—' }}</td>
-                  <td class="num muted nowrap">{{ fechaCorta($v->fecha) }}</td>
-                  <td class="right"><strong>{{ dinero($v->total) }}</strong></td>
-                  <td class="nowrap">
-                    <div class="row-actions">
-                      <a class="btn btn-outline btn-small" href="{{ route('facturas.show', $v) }}">{{ icono('documento', 14) }} Factura</a>
-                    </div>
-                  </td>
-                </tr>
-              @empty
-                <tr class="table-empty"><td colspan="6">Aún no hay ventas registradas.</td></tr>
-              @endforelse
-            </tbody>
-          </table>
-        </div>
-      </article>
-    </div>
-
-    <div class="stack" id="atencion">
-      <article class="card">
-        <div class="section-head"><h2>Requiere atención</h2></div>
-        @if ($productosBajos->isEmpty() && $porVencer->isEmpty() && $conSaldo->isEmpty())
-          <div class="empty">{{ icono('check', 30) }}No hay pendientes: stock por encima del mínimo y sin entregas próximas.</div>
-        @else
-          <div class="attn">
-            @if ($productosBajos->isNotEmpty())
-              <div class="attn-item is-alert">
-                <div class="attn-head">
-                  <span style="color:var(--wine);">{{ icono('alerta', 16) }}</span>
-                  <div>
-                    <div class="attn-title">{{ $stockBajoTotal }} producto{{ $stockBajoTotal === 1 ? '' : 's' }} bajo el mínimo</div>
-                    <div class="attn-meta">
-                      @php $codigos = $productosBajos->map(fn ($p) => $p->codigo ?: $p->nombre)->all(); @endphp
-                      {{ implode(', ', $codigos) }}@if ($stockBajoTotal > count($codigos)) y {{ $stockBajoTotal - count($codigos) }} más @endif
-                    </div>
-                  </div>
+            @foreach ($tarjetas[$clave] as $pedido)
+              <div class="pipe-card">
+                <div class="title">{{ $pedido->cliente->nombre ?? '—' }}</div>
+                <div class="meta">
+                  @php $resumen = trim((string) $pedido->diseno); @endphp
+                  {{ $resumen !== '' ? mb_strimwidth($resumen, 0, 34, '…') : 'Sin detalle' }}
+                  · {{ fechaCorta($pedido->fecha_entrega) }}
                 </div>
-                <a href="{{ route('inventario.index') }}" class="btn btn-wine btn-small btn-block">Ver inventario</a>
               </div>
-            @endif
-            @if ($porVencer->isNotEmpty())
-              <div class="attn-item is-warn">
-                <div class="attn-head">
-                  <span style="color:var(--gold);">{{ icono('reloj', 16) }}</span>
-                  <div>
-                    <div class="attn-title">{{ $porVencer->count() }} pedido{{ $porVencer->count() === 1 ? '' : 's' }} vence{{ $porVencer->count() === 1 ? '' : 'n' }} esta semana</div>
-                    <div class="attn-meta">El más próximo: {{ $porVencer->first()->cliente->nombre ?? '—' }}, {{ fechaCorta($porVencer->first()->fecha_entrega) }}</div>
-                  </div>
-                </div>
-                <a href="{{ route('pedidos.index') }}" class="btn btn-outline btn-small btn-block">Revisar pedidos</a>
-              </div>
-            @endif
-            @if ($conSaldo->isNotEmpty())
-              <div class="attn-item">
-                <div class="attn-head">
-                  <span style="color:var(--ink-soft);">{{ icono('sobre', 16) }}</span>
-                  <div>
-                    <div class="attn-title">{{ $conSaldo->count() }} pedido{{ $conSaldo->count() === 1 ? '' : 's' }} con saldo por cobrar</div>
-                    <div class="attn-meta">{{ dinero($saldoTotal) }} en total · mayor: {{ $conSaldo->first()->cliente->nombre ?? '—' }}</div>
-                  </div>
-                </div>
-                <a href="{{ route('pedidos.index') }}" class="btn btn-outline btn-small btn-block">Ver saldos</a>
-              </div>
+            @endforeach
+            @php $restantes = $conteoEstados[$clave] - $tarjetas[$clave]->count(); @endphp
+            @if ($restantes > 0)
+              <div class="pipe-more">+{{ $restantes }} más</div>
+            @elseif ($conteoEstados[$clave] === 0)
+              <div class="pipe-more">Sin pedidos</div>
             @endif
           </div>
-        @endif
-      </article>
+        @endforeach
+      </div>
+    </article>
 
-      <article class="card">
-        <div class="section-head"><h2>Accesos rápidos</h2></div>
-        <div class="quick-grid">
-          @can('ventas.registrar')<a href="{{ route('ventas.index') }}" class="btn btn-outline btn-small">Nueva venta</a>@endcan
-          @can('pedidos.registrar')<a href="{{ route('pedidos.index') }}" class="btn btn-outline btn-small">Nuevo pedido</a>@endcan
-          @can('clientes.registrar')<a href="{{ route('clientes.index') }}" class="btn btn-outline btn-small">Nuevo cliente</a>@endcan
-          <a href="{{ route('productos.index') }}" class="btn btn-outline btn-small">Catálogo</a>
-          @can('reportes.ver')
-            <a href="{{ route('reportes.index') }}" class="btn btn-outline btn-small">Reportes</a>
-          @endcan
+    <article class="card dashboard-attention-card" id="atencion">
+      <div class="section-head"><h2>Requiere atención</h2></div>
+      @if ($productosBajos->isEmpty() && $porVencer->isEmpty() && $conSaldo->isEmpty())
+        <div class="empty">{{ icono('check', 30) }}No hay pendientes: stock por encima del mínimo y sin entregas próximas.</div>
+      @else
+        <div class="attn">
+          @if ($productosBajos->isNotEmpty())
+            <div class="attn-item is-alert">
+              <div class="attn-head">
+                <span style="color:var(--wine);">{{ icono('alerta', 16) }}</span>
+                <div>
+                  <div class="attn-title">{{ $stockBajoTotal }} producto{{ $stockBajoTotal === 1 ? '' : 's' }} bajo el mínimo</div>
+                  <div class="attn-meta">
+                    @php $codigos = $productosBajos->map(fn ($p) => $p->codigo ?: $p->nombre)->all(); @endphp
+                    {{ implode(', ', $codigos) }}@if ($stockBajoTotal > count($codigos)) y {{ $stockBajoTotal - count($codigos) }} más @endif
+                  </div>
+                </div>
+              </div>
+              <a href="{{ route('inventario.index') }}" class="btn btn-wine btn-small btn-block">Ver inventario</a>
+            </div>
+          @endif
+          @if ($porVencer->isNotEmpty())
+            <div class="attn-item is-warn">
+              <div class="attn-head">
+                <span style="color:var(--gold);">{{ icono('reloj', 16) }}</span>
+                <div>
+                  <div class="attn-title">{{ $porVencer->count() }} pedido{{ $porVencer->count() === 1 ? '' : 's' }} vence{{ $porVencer->count() === 1 ? '' : 'n' }} esta semana</div>
+                  <div class="attn-meta">El más próximo: {{ $porVencer->first()->cliente->nombre ?? '—' }}, {{ fechaCorta($porVencer->first()->fecha_entrega) }}</div>
+                </div>
+              </div>
+              <a href="{{ route('pedidos.index') }}" class="btn btn-outline btn-small btn-block">Revisar pedidos</a>
+            </div>
+          @endif
+          @if ($conSaldo->isNotEmpty())
+            <div class="attn-item">
+              <div class="attn-head">
+                <span style="color:var(--ink-soft);">{{ icono('sobre', 16) }}</span>
+                <div>
+                  <div class="attn-title">{{ $conSaldo->count() }} pedido{{ $conSaldo->count() === 1 ? '' : 's' }} con saldo por cobrar</div>
+                  <div class="attn-meta">{{ dinero($saldoTotal) }} en total · mayor: {{ $conSaldo->first()->cliente->nombre ?? '—' }}</div>
+                </div>
+              </div>
+              <a href="{{ route('pedidos.index') }}" class="btn btn-outline btn-small btn-block">Ver saldos</a>
+            </div>
+          @endif
         </div>
-      </article>
-    </div>
+      @endif
+    </article>
+
+    <article class="card card-flush dashboard-sales-card">
+      <div class="card-head">
+        <h2>Últimas ventas</h2>
+        <a href="{{ route('ventas.index') }}" class="dashboard-filter-link">
+          Ver ventas
+          {{ icono('flecha', 15) }}
+        </a>
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr><th>Nº</th><th>Cliente</th><th>Vendedor</th><th>Fecha</th><th class="right">Total</th><th class="nowrap">Comprobante</th></tr>
+          </thead>
+          <tbody>
+            @forelse ($ultimasVentas as $v)
+              <tr>
+                <td class="num muted">{{ $v->id }}</td>
+                <td><strong>{{ $v->cliente->nombre ?? '—' }}</strong></td>
+                <td class="muted">{{ $v->usuario->nombre ?? '—' }}</td>
+                <td class="num muted nowrap">{{ fechaCorta($v->fecha) }}</td>
+                <td class="right"><strong>{{ dinero($v->total) }}</strong></td>
+                <td class="nowrap">
+                  <div class="row-actions">
+                    <a class="btn btn-outline btn-small" href="{{ route('facturas.show', $v) }}">{{ icono('documento', 14) }} Factura</a>
+                  </div>
+                </td>
+              </tr>
+            @empty
+              <tr class="table-empty"><td colspan="6">Aún no hay ventas registradas.</td></tr>
+            @endforelse
+          </tbody>
+        </table>
+      </div>
+    </article>
   </section>
 @endsection

@@ -7,7 +7,7 @@
 <div class="card card-flush">
   <div class="card-head">
     <h2>Usuarios del sistema</h2>
-    <span class="chip">{{ $usuarios->count() }} usuario(s)</span>
+    <span class="chip">{{ $usuarios->total() }} usuario(s)</span>
   </div>
   <div class="table-responsive">
     <table>
@@ -68,6 +68,7 @@
       </tbody>
     </table>
   </div>
+  {{ $usuarios->links('partials.paginacion') }}
 </div>
 
 @can('usuarios.registrar')

@@ -383,7 +383,12 @@ class ModulosTest extends TestCase
         $this->put(route('productos.update', $p), $datos + ['precio' => 9])->assertForbidden(); // vendedor
 
         $this->actingAs($this->admin);
-        $this->get(route('productos.edit', $p))->assertOk()->assertSee('name="precio" value="1.70"', false);
+        $this->get(route('productos.edit', $p))
+            ->assertOk()
+            ->assertSee('name="precio" value="1.70"', false)
+            ->assertSee('data-confirmar-cambio-tipo', false)
+            ->assertSee('data-tipo-original="' . $p->tipo_clave . '"', false)
+            ->assertSeeInOrder(['data-producto-tipo', '<label>Código</label>'], false);
         $this->get('/productos')->assertSee('name="precio"', false); // el alta también pide precio
 
         // Sin cambiarlo (mismo valor, vacío o ausente) se conserva y no se registra nada.
@@ -423,7 +428,7 @@ class ModulosTest extends TestCase
             ->assertOk()
             ->assertViewHas('productos', function ($productos) {
                 $this->assertSame(26, $productos->total());
-                $this->assertSame(25, $productos->count());
+                $this->assertSame(15, $productos->count());
                 $this->assertTrue(str_contains($productos->nextPageUrl(), 'categoria='));
                 $this->assertTrue(str_contains($productos->nextPageUrl(), 'color=Rojo'));
                 $this->assertTrue(str_contains($productos->nextPageUrl(), 'orden=desc'));
@@ -435,7 +440,63 @@ class ModulosTest extends TestCase
             ->assertOk()
             ->assertViewHas('productos', fn ($productos) => $productos->currentPage() === 2
                 && $productos->total() === 26
-                && $productos->count() === 1);
+                && $productos->count() === 11);
+    }
+
+    public function test_listados_de_pedidos_clientes_y_usuarios_paginan_de_15_en_15(): void
+    {
+        $cliente = $this->cliente();
+        for ($i = 1; $i <= 16; $i++) {
+            Pedido::create([
+                'cliente_id' => $cliente->id,
+                'diseno' => 'Pedido de prueba',
+                'fecha_entrega' => today()->addDays(3),
+                'adelanto' => 0,
+                'total_pedido' => 0,
+                'estado' => 'Pendiente',
+                'tipo_pedido' => 'definido',
+            ]);
+        }
+
+        $this->get(route('pedidos.index', ['page' => 2]))
+            ->assertOk()
+            ->assertSee('Página 2 de 2')
+            ->assertViewHas('pedidos', fn ($pedidos) => $pedidos->total() === 16
+                && $pedidos->perPage() === 15
+                && $pedidos->count() === 1);
+
+        for ($i = 1; $i <= 16; $i++) {
+            Cliente::create([
+                'nombre' => 'Cliente paginado ' . $i,
+                'documento' => 'DOC-PAG-' . $i,
+            ]);
+        }
+
+        $this->get(route('clientes.index', ['buscar' => 'paginado']))
+            ->assertOk()
+            ->assertSee('Siguiente')
+            ->assertViewHas('clientes', fn ($clientes) => $clientes->total() === 16
+                && $clientes->perPage() === 15
+                && $clientes->count() === 15
+                && str_contains($clientes->nextPageUrl(), 'buscar=paginado'));
+
+        for ($i = 1; $i <= 14; $i++) {
+            Usuario::create([
+                'nombre' => 'Usuario de prueba ' . $i,
+                'usuario' => 'usuario_prueba_' . $i,
+                'password' => 'password123',
+                'rol' => 'Vendedor',
+                'estado' => 'Activo',
+            ]);
+        }
+
+        $this->actingAs($this->admin)
+            ->get(route('usuarios.index', ['page' => 2]))
+            ->assertOk()
+            ->assertSee('Página 2 de 2')
+            ->assertViewHas('usuarios', fn ($usuarios) => $usuarios->total() === 16
+                && $usuarios->perPage() === 15
+                && $usuarios->count() === 1);
     }
 
     // ---------- Inventario ----------
@@ -571,6 +632,33 @@ class ModulosTest extends TestCase
         $this->assertSame(1, Venta::count());
     }
 
+    public function test_factura_de_venta_directa_cierra_el_modal_y_muestra_solo_imprimir_y_descargar(): void
+    {
+        $cliente = $this->cliente();
+        $producto = $this->producto(['stock' => 2]);
+
+        $respuesta = $this->post('/ventas?modal_venta=directa', [
+            'cliente_id' => $cliente->id,
+            'productos' => [['producto_id' => $producto->id, 'cantidad' => 1]],
+        ]);
+        $venta = Venta::firstOrFail();
+        $respuesta->assertRedirect(route('facturas.show', ['venta' => $venta, 'venta_directa' => 1]));
+
+        $this->get(route('facturas.show', ['venta' => $venta, 'venta_directa' => 1]))
+            ->assertOk()
+            ->assertSee('data-venta-modal-completada', false)
+            ->assertSee('Imprimir')
+            ->assertSee('Descargar PDF')
+            ->assertDontSee('Volver a ventas');
+
+        $this->get(route('facturas.show', $venta))
+            ->assertOk()
+            ->assertDontSee('data-venta-modal-completada', false)
+            ->assertSee('Imprimir')
+            ->assertSee('Descargar PDF')
+            ->assertDontSee('Volver a ventas');
+    }
+
     public function test_venta_directa_reutiliza_ci_existente_o_crea_cliente_nuevo(): void
     {
         $existente = $this->cliente(['nombre' => 'Cliente Existente', 'documento' => '12-345 678']);
@@ -675,11 +763,19 @@ class ModulosTest extends TestCase
         $this->assertSame(2, $item->fresh()->cantidad);
         $this->assertSame(0, Venta::count());
 
-        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
+        $respuesta = $this->post(route('ventas.pedido', [
+            'pedido' => $pedido,
+            'modal_venta' => 'pedido',
+            'editar_pedido_id' => $pedido->id,
+        ]), ['saldo_cobrado' => 1]);
         $venta = Venta::firstOrFail();
+        $respuesta->assertRedirect(route('facturas.show', ['venta' => $venta, 'venta_pedido' => 1]));
         $this->assertSame(8, $producto->fresh()->stock);
         $this->assertSame('Entregado', $pedido->fresh()->estado);
         $this->assertEquals(20.0, $venta->total);
+        $this->get(route('facturas.show', ['venta' => $venta, 'venta_pedido' => 1]))
+            ->assertOk()
+            ->assertSee('data-venta-modal-completada', false);
     }
 
     public function test_pedido_personalizado_muestra_el_detalle_guardado_en_pedidos_y_ventas(): void
@@ -699,10 +795,12 @@ class ModulosTest extends TestCase
             'fecha_entrega' => today()->addDays(3)->toDateString(),
             'estado' => 'Pendiente',
             'adelanto' => 10,
+            'forma_pago_adelanto' => 'Transferencia',
         ])->assertSessionHasNoErrors()->assertRedirect(route('pedidos.index') . '#pedidos-registrados');
 
         $pedido = Pedido::with(['productoBase', 'items.producto'])->latest('id')->firstOrFail();
         $producto = $pedido->items->firstOrFail()->producto;
+        $this->assertSame('Transferencia', $pedido->forma_pago_adelanto);
         $this->assertSame($base->id, $pedido->producto_base_id);
         $this->assertFalse($producto->es_generico);
         $this->assertTrue($producto->activo);
@@ -715,7 +813,8 @@ class ModulosTest extends TestCase
         $this->get(route('pedidos.index'))->assertOk()
             ->assertSee('Parche personalizado')
             ->assertSee('Base genérica: Base genérica')
-            ->assertSee('Flores bordadas');
+            ->assertSee('Flores bordadas')
+            ->assertSee('Transferencia');
 
         $this->get(route('ventas.index', ['modal_venta' => 'pedido']))->assertOk()
             ->assertSee('Pedido Nº ' . $pedido->id)
@@ -874,6 +973,24 @@ class ModulosTest extends TestCase
             ->assertSee('<dialog class="app-dialog" id="pedido-modal"', false)
             ->assertSee('data-open-on-load', false)
             ->assertSee('Pedido de producto definido')
+            ->assertSee('name="forma_pago_adelanto"', false)
+            ->assertSee('value="Transferencia"', false)
+            ->assertDontSee('Marcar como prioritario')
+            ->assertSeeInOrder([
+                'data-cliente-search',
+                'name="cliente_nombre"',
+                'name="cliente_documento"',
+                'name="cliente_telefono"',
+                'name="cliente_email"',
+                'name="producto_id"',
+                'name="cantidad"',
+                'Carrito del pedido',
+            ], false)
+            ->assertSeeInOrder([
+                'name="fecha_entrega"',
+                'name="adelanto"',
+                'name="forma_pago_adelanto"',
+            ], false)
             ->assertSee('Confirmar pedido de producto definido')
             ->assertDontSee('Confirmar pedido de producto personalizado');
 
@@ -881,6 +998,8 @@ class ModulosTest extends TestCase
             ->assertSee('<dialog class="app-dialog" id="pedido-modal"', false)
             ->assertSee('data-open-on-load', false)
             ->assertSee('Pedido de producto personalizado')
+            ->assertSee('name="forma_pago_adelanto"', false)
+            ->assertSee('value="QR"', false)
             ->assertDontSee('Guardar también como producto nuevo en el catálogo')
             ->assertSee('Confirmar pedido de producto personalizado')
             ->assertDontSee('Confirmar pedido de producto definido');
@@ -958,15 +1077,18 @@ class ModulosTest extends TestCase
         }
     }
 
-    public function test_venta_directa_y_vender_abren_en_una_pestana_nueva(): void
+    public function test_ventas_directa_y_por_pedido_abren_sus_modales_en_la_pestana_actual_y_factura_en_otra(): void
     {
         $pedido = $this->crearPedido($this->cliente(), $this->producto(['precio' => 10, 'stock' => 5]), 1, null, 'Listo');
         $html = $this->get('/ventas?modal_venta=pedido')->assertOk()->getContent();
-        $nueva = 'target="_blank" rel="noopener noreferrer"';
-        foreach (['modal_venta=directa', 'editar_pedido_id=' . $pedido->id] as $destino) {
-            $this->assertMatchesRegularExpression('/<a [^>]*href="[^"]*' . $destino . '"[[:space:]]+' . preg_quote($nueva, '/') . '/', $html, $destino);
-        }
-        // "Ventas por pedido" sigue abriendo su ventana en la misma pestaña.
+        $this->assertMatchesRegularExpression('/<a [^>]*href="[^"]*modal_venta=directa"(?![^>]*target="_blank")/', $html);
+        $enlacePedido = 'editar_pedido_id=' . $pedido->id;
+        $this->assertMatchesRegularExpression('/<a [^>]*href="[^"]*' . $enlacePedido . '"(?![^>]*target="_blank")/', $html, $enlacePedido);
+
+        $htmlDirecta = $this->get('/ventas?modal_venta=directa')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<form method="POST" action="[^"]*modal_venta=directa" target="_blank">/', $htmlDirecta);
+        $htmlPedido = $this->get('/ventas?modal_venta=pedido&editar_pedido_id=' . $pedido->id)->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<form method="POST" action="[^"]*modal_venta=pedido[^"]*" target="_blank">/', $htmlPedido);
         $this->assertMatchesRegularExpression('/<a class="btn btn-outline btn-small" href="[^"]*modal_venta=pedido">/', $html);
     }
 
@@ -1195,6 +1317,7 @@ class ModulosTest extends TestCase
 
         $this->assertEquals(60.0, $pedido->total_pedido);
         $this->assertEquals(30.0, $pedido->saldo);
+        $this->assertSame('Efectivo', $pedido->forma_pago_adelanto);
         $this->assertSame('definido', $pedido->tipo_pedido);
         $this->assertFalse($pedido->priorizado);
         $this->assertCount(1, $pedido->items);
@@ -1224,15 +1347,24 @@ class ModulosTest extends TestCase
             'fecha_entrega' => today()->addDays(3)->toDateString(),
             'estado' => 'Pendiente',
             'adelanto' => 10,
+            'forma_pago_adelanto' => 'Cheque',
+        ])->assertSessionHasErrors('forma_pago_adelanto');
+        $this->post('/pedidos', [
+            'cliente_id' => $cliente->id,
+            'fecha_entrega' => today()->addDays(3)->toDateString(),
+            'estado' => 'Pendiente',
+            'adelanto' => 10,
+            'forma_pago_adelanto' => 'QR',
             'priorizado' => '1',
         ])->assertSessionHasNoErrors();
 
         $prioritario = Pedido::latest('id')->firstOrFail();
         $this->assertSame('definido', $prioritario->tipo_pedido);
+        $this->assertSame('QR', $prioritario->forma_pago_adelanto);
         $this->assertTrue($prioritario->priorizado);
         $this->assertSame(0, $producto->fresh()->stock);
         $this->get('/pedidos')->assertViewHas('pedidos', fn ($pedidos) => $pedidos->first()->id === $prioritario->id
-            && $pedidos->first()->id !== $normal->id);
+            && $pedidos->first()->id !== $normal->id)->assertSee('QR');
     }
 
     public function test_pedido_definido_se_marca_listo_solo_si_hay_stock_disponible(): void
@@ -2529,6 +2661,12 @@ class ModulosTest extends TestCase
     public function test_alta_de_producto_guarda_el_tipo_elegido(): void
     {
         $this->actingAs($this->admin);
+        $this->get('/productos?nuevo=1')->assertOk()->assertSeeInOrder([
+            'data-producto-tipo',
+            '<label>Código</label>',
+            'name="nombre"',
+            'name="categoria"',
+        ], false);
         $base = ['categoria' => 'Esp. Aventureros', 'color' => 'Azul', 'stock' => 0, 'stock_minimo' => 1];
 
         $this->producto(['codigo' => 'GEN1', 'nombre' => 'Tipo generico', 'es_generico' => true]); // registro anterior

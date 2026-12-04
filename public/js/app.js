@@ -16,6 +16,7 @@
     initProductModal();
     initPedidoModal();
     initDirectSaleModal();
+    initVentaModalCompletion();
     initPedidoSaleModal();
     initResumenCobro();
     initInventoryIngress();
@@ -460,6 +461,9 @@
       var text = el.getAttribute('data-confirm') || '¿Continuar?';
       var confirmar = function () {
         if (el.form) {
+          if (el.form.hasAttribute('data-confirmar-cambio-tipo') && el.hasAttribute('data-confirm-second')) {
+            el.form.__productoTipoConfirmado = true;
+          }
           if (typeof el.form.requestSubmit === 'function') {
             el.form.requestSubmit(el);
           } else {
@@ -471,8 +475,17 @@
           window.location.href = el.getAttribute('href');
         }
       };
+      var confirmarSegundo = function () {
+        var segundoTexto = el.getAttribute('data-confirm-second');
+        if (!segundoTexto) {
+          confirmar();
+          return;
+        }
+        var segundoModal = createConfirmModal(segundoTexto, confirmar);
+        if (segundoModal) segundoModal.querySelector('[data-confirm-accept]').focus();
+      };
 
-      var modal = createConfirmModal(text, confirmar);
+      var modal = createConfirmModal(text, confirmarSegundo);
       if (modal) modal.querySelector('[data-confirm-accept]').focus();
     });
   }
@@ -496,6 +509,59 @@
     });
 
     var tipo = dialog.querySelector('[data-producto-tipo]');
+    var formularioProducto = dialog.querySelector('form');
+    var botonGuardarProducto = dialog.querySelector('[data-producto-guardar]');
+    if (tipo && formularioProducto && botonGuardarProducto && formularioProducto.hasAttribute('data-confirmar-cambio-tipo')) {
+      var tipoOriginal = tipo.getAttribute('data-tipo-original');
+      var etiquetaTipo = function (valor) {
+        var opcion = Array.prototype.filter.call(tipo.options, function (item) { return item.value === valor; })[0];
+        return opcion ? opcion.textContent.trim().replace(/\s+\(actual\)$/, '') : valor;
+      };
+      var actualizarConfirmacionTipo = function () {
+        formularioProducto.__productoTipoConfirmado = false;
+        if (tipo.value === tipoOriginal) {
+          botonGuardarProducto.removeAttribute('data-confirm-second');
+          return;
+        }
+        botonGuardarProducto.setAttribute(
+          'data-confirm-second',
+          'SEGUNDA CONFIRMACIÓN: ¿Cambiar el tipo de producto de "' + etiquetaTipo(tipoOriginal)
+            + '" a "' + etiquetaTipo(tipo.value) + '"? Este cambio puede afectar cómo se gestiona su stock y sus pedidos.'
+        );
+      };
+
+      tipo.addEventListener('change', actualizarConfirmacionTipo);
+      actualizarConfirmacionTipo();
+      formularioProducto.addEventListener('submit', function (event) {
+        if (tipo.value === tipoOriginal) return;
+        if (formularioProducto.__productoTipoConfirmado) {
+          formularioProducto.__productoTipoConfirmado = false;
+          return;
+        }
+
+        event.preventDefault();
+        var confirmarCambio = function () {
+          formularioProducto.__productoTipoConfirmado = true;
+          if (typeof formularioProducto.requestSubmit === 'function') {
+            formularioProducto.requestSubmit(botonGuardarProducto);
+          } else {
+            formularioProducto.submit();
+          }
+        };
+        var mostrarSegunda = function () {
+          var segundoModal = createConfirmModal(
+            botonGuardarProducto.getAttribute('data-confirm-second'),
+            confirmarCambio
+          );
+          if (segundoModal) segundoModal.querySelector('[data-confirm-accept]').focus();
+        };
+        var primerModal = createConfirmModal(
+          botonGuardarProducto.getAttribute('data-confirm') || '¿Guardar los cambios del producto?',
+          mostrarSegunda
+        );
+        if (primerModal) primerModal.querySelector('[data-confirm-accept]').focus();
+      });
+    }
 
     // Un producto personalizado no maneja stock: se ocultan y no se envían esos campos (alta y edición).
     var camposStock = dialog.querySelector('[data-campos-stock]');
@@ -722,6 +788,30 @@
 
     renumerarProductos();
     if (dialog.hasAttribute('data-open-on-load')) dialog.showModal();
+  }
+
+  function initVentaModalCompletion() {
+    var completada = document.querySelector('[data-venta-modal-completada]');
+    if (completada) {
+      var destino = completada.getAttribute('data-ventas-url');
+      if (window.opener && !window.opener.closed) {
+        window.opener.location.replace(destino);
+      } else if (typeof BroadcastChannel === 'function') {
+        var canalEmision = new BroadcastChannel('bordados-venta-modal');
+        canalEmision.postMessage('emitida');
+        canalEmision.close();
+      }
+      return;
+    }
+
+    if (!document.getElementById('venta-directa-modal') && !document.getElementById('venta-pedido-modal')) return;
+    if (typeof BroadcastChannel !== 'function') return;
+    var canalVenta = new BroadcastChannel('bordados-venta-modal');
+    canalVenta.addEventListener('message', function (event) {
+      if (event.data !== 'emitida') return;
+      window.location.replace(window.location.pathname);
+      canalVenta.close();
+    });
   }
 
   function initPedidoSaleModal() {

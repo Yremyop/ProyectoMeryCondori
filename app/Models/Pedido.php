@@ -36,7 +36,7 @@ class Pedido extends Model
     ];
 
     protected $fillable = [
-        'cliente_id', 'producto_base_id', 'diseno', 'tamano', 'colores', 'fecha_entrega', 'adelanto', 'total_pedido', 'estado', 'created_at',
+        'cliente_id', 'producto_base_id', 'diseno', 'tamano', 'colores', 'fecha_entrega', 'adelanto', 'forma_pago_adelanto', 'total_pedido', 'estado', 'created_at',
         'entregado_at', 'venta_id', 'tipo_pedido', 'priorizado',
         'aprobacion', 'aprobacion_motivo', 'aprobado_por', 'aprobado_at', 'color_fondo', 'pedido_origen_id', 'listo_por', 'listo_at',
     ];

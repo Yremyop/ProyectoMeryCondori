@@ -24,7 +24,7 @@ class ClienteController extends Controller
         $buscar = trim((string) $request->query('buscar', ''));
 
         return view('clientes.index', [
-            'clientes' => Cliente::buscar($buscar)->orderBy('nombre')->get(),
+            'clientes' => Cliente::buscar($buscar)->orderBy('nombre')->paginate(15)->withQueryString(),
             'buscar' => $buscar,
             'editando' => $editando,
         ]);
@@ -41,7 +41,8 @@ class ClienteController extends Controller
     {
         $cliente->update($this->validar($request, $cliente));
 
-        return redirect()->route('clientes.index')->with('ok', 'Cliente actualizado correctamente.');
+        return redirect()->route('clientes.index', $request->only(['buscar', 'page']))
+            ->with('ok', 'Cliente actualizado correctamente.');
     }
 
     public function destroy(Cliente $cliente)

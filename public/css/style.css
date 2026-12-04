@@ -1099,7 +1099,9 @@ button.rail-item { background: none; border: 0; width: 100%; font: inherit; colo
   background:#F59E0B;color:#FFFFFF;font-size:12px;font-weight:700;
 }
 .dashboard-cta:hover{background:#E58B00;color:#FFFFFF;}
+.dashboard-details{grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:stretch;}
 .dashboard-details .card{min-width:0;}
+.dashboard-details .dashboard-sales-card{grid-column:1/-1;}
 
 @media (max-width:1250px){
   .dashboard-kpis{gap:12px;}
@@ -1107,6 +1109,7 @@ button.rail-item { background: none; border: 0; width: 100%; font: inherit; colo
 @media (max-width:1080px){
   .dashboard-kpis{grid-template-columns:1fr;}
   .dashboard-overview{grid-template-columns:1fr;}
+  .dashboard-details{grid-template-columns:1fr;}
   .dashboard-donut-card{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(0,1fr);column-gap:18px;}
   .dashboard-donut-card>.dashboard-card-head{grid-column:1/-1;}
   .dashboard-donut-wrap{grid-row:2/6;grid-column:1;width:155px;height:155px;}

@@ -134,7 +134,6 @@
     <div class="hoja-pie">Gracias por su compra.</div>
 
     <div class="hoja-acciones no-print">
-      <a href="{{ route('ventas.index') }}" class="btn btn-outline">Volver a ventas</a>
       <button type="button" class="btn btn-outline" data-print>{{ icono('imprimir', 15) }} Imprimir</button>
       <a href="{{ route('facturas.pdf', $venta) }}" class="btn btn-primary">{{ icono('descargar', 15) }} Descargar PDF</a>
     </div>
@@ -143,6 +142,9 @@
 </div>
 
 @if ($imprimir)<div data-autoprint hidden></div>@endif
-<script src="{{ asset('js/app.js') }}?v=8" defer></script>
+@if ($cerrarModalVenta)
+<div data-venta-modal-completada data-ventas-url="{{ route('ventas.index') }}" hidden></div>
+@endif
+<script src="{{ asset('js/app.js') }}?v=10" defer></script>
 </body>
 </html>

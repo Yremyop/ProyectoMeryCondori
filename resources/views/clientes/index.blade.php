@@ -23,12 +23,12 @@
   <div class="card card-flush" data-live-results="clientes" aria-live="polite">
     <div class="card-head">
       <h2>Listado de clientes</h2>
-      <span class="chip">{{ $clientes->count() }} cliente(s)</span>
+      <span class="chip">{{ $clientes->total() }} cliente(s)</span>
     </div>
 
     @if ($buscar !== '')
     <div class="card-body clientes-search-result">
-      <strong>{{ $clientes->count() }}</strong> resultado(s) para “{{ $buscar }}”.
+      <strong>{{ $clientes->total() }}</strong> resultado(s) para “{{ $buscar }}”.
     </div>
     @endif
 
@@ -55,7 +55,7 @@
             <td class="nowrap">
               <div class="row-actions">
                 @can('clientes.editar')
-                <a class="btn btn-outline btn-small" href="{{ route('clientes.edit', $c) }}">Editar</a>
+                <a class="btn btn-outline btn-small" href="{{ route('clientes.edit', ['cliente' => $c, 'buscar' => $buscar, 'page' => $clientes->currentPage()]) }}">Editar</a>
                 <form method="POST" action="{{ route('clientes.destroy', $c) }}" style="display:inline">
                   @csrf @method('DELETE')
                   <button type="submit" class="btn btn-wine btn-small"
@@ -75,6 +75,7 @@
         </tbody>
       </table>
     </div>
+    {{ $clientes->links('partials.paginacion') }}
   </div>
 
   @if ($editando)
@@ -83,6 +84,8 @@
     <form method="POST" action="{{ route('clientes.update', $editando) }}">
       @csrf
       @method('PUT')
+      <input type="hidden" name="buscar" value="{{ $buscar }}">
+      <input type="hidden" name="page" value="{{ $clientes->currentPage() }}">
 
       <div class="field">
         <label>Nombre completo</label>
@@ -106,7 +109,7 @@
 
       <div class="form-actions">
         <button type="submit" class="btn btn-primary btn-block">Guardar cambios</button>
-        <a href="{{ route('clientes.index') }}" class="btn btn-outline btn-block">Cancelar edición</a>
+        <a href="{{ route('clientes.index', ['buscar' => $buscar, 'page' => $clientes->currentPage()]) }}" class="btn btn-outline btn-block">Cancelar edición</a>
       </div>
     </form>
   </div>

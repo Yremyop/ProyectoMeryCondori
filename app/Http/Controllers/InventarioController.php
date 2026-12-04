@@ -26,13 +26,13 @@ class InventarioController extends Controller
             'productos' => Producto::activos()->conStock()->filtrar($buscar, $categoria, $color, $orden)
                 ->when($estado === 'ok', fn ($query) => $query->where('stock', '>', 0))
                 ->when($estado === 'sin stock', fn ($query) => $query->where('stock', '<=', 0))
-                ->paginate(25)->withQueryString(),
+                ->paginate(15)->withQueryString(),
             // Unidades apartadas por pedidos Listo: siguen en stock hasta facturar; si el pedido se cancela, dejan de estar reservadas.
             'reservado' => Producto::reservadoPorProducto(),
             'historialPrecios' => PrecioHistorial::with(['producto', 'usuario'])->latest('id')
-                ->paginate(10, ['*'], 'pagina_precios')->withQueryString(),
+                ->paginate(15, ['*'], 'pagina_precios')->withQueryString(),
             'ingresos' => InventarioIngreso::with(['producto', 'usuario'])->latest('id')
-                ->paginate(10, ['*'], 'pagina_ingresos')->withQueryString(),
+                ->paginate(15, ['*'], 'pagina_ingresos')->withQueryString(),
             'productosParaIngreso' => Producto::disponiblesParaIngreso()
                 ->orderBy('nombre')->get(['id', 'codigo', 'nombre', 'activo']),
             'colores' => Producto::activos()->whereRaw("TRIM(COALESCE(color, '')) <> ''")->distinct()->orderBy('color')->pluck('color'),

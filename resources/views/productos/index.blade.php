@@ -149,9 +149,33 @@
       <button type="button" class="app-dialog-close" data-product-modal-close aria-label="Cerrar ventana" title="Cerrar">&times;</button>
       @endif
     </div>
-    <form method="POST" action="{{ $editando ? route('productos.update', $editando) : route('productos.store') }}" enctype="multipart/form-data">
+    <form method="POST" action="{{ $editando ? route('productos.update', $editando) : route('productos.store') }}" enctype="multipart/form-data"
+          @if ($editando && $esAdmin) data-confirmar-cambio-tipo @endif>
       @csrf
       @if ($editando) @method('PUT') @endif
+
+      @if ($editando)
+      <div class="field">
+        <label>Tipo de producto</label>
+        <select name="tipo" data-producto-tipo data-categoria-personalizada="{{ \App\Models\Producto::CATEGORIA_PERSONALIZADA }}"
+                @if ($esAdmin) data-tipo-original="{{ $editando->tipo_clave }}" @endif>
+          @foreach (\App\Models\Producto::tiposElegibles($editando) as $clave => $etiqueta)
+          <option value="{{ $clave }}" {{ old('tipo', $editando->tipo_clave) === $clave ? 'selected' : '' }}>{{ $etiqueta }}{{ $clave === 'generico' ? ' (actual)' : '' }}</option>
+          @endforeach
+        </select>
+        <div class="hint">Definido: se vende tal cual. Personalizado: se completa a partir de un pedido de producto personalizado.</div>
+      </div>
+      @else
+      <div class="field">
+        <label>Tipo de producto</label>
+        <select name="tipo" data-producto-tipo data-categoria-personalizada="{{ \App\Models\Producto::CATEGORIA_PERSONALIZADA }}">
+          @foreach (\App\Models\Producto::tiposElegibles() as $clave => $etiqueta)
+          <option value="{{ $clave }}" {{ old('tipo', 'catalogo') === $clave ? 'selected' : '' }}>{{ $etiqueta }}</option>
+          @endforeach
+        </select>
+        <div class="hint">Definido: se vende tal cual. Personalizado: se completa a partir de un pedido de producto personalizado.</div>
+      </div>
+      @endif
 
       <div class="field">
         <label>Código</label>
@@ -203,16 +227,6 @@
                min="{{ $editando && $editando->precio > 0 ? '0.01' : '0' }}" max="99999999" step="0.01" placeholder="0.00" {{ $editando ? '' : 'required' }}>
         @if ($editando)<div class="hint">Si no lo cambias, se conserva. Cada cambio queda registrado con tu usuario y la fecha; las ventas y pedidos ya registrados mantienen su precio.</div>@endif
         @error('precio')<div class="field-error">{{ $message }}</div>@enderror
-      </div>
-
-      <div class="field">
-        <label>Tipo de producto</label>
-        <select name="tipo" data-producto-tipo data-categoria-personalizada="{{ \App\Models\Producto::CATEGORIA_PERSONALIZADA }}">
-          @foreach (\App\Models\Producto::tiposElegibles($editando) as $clave => $etiqueta)
-          <option value="{{ $clave }}" {{ old('tipo', $editando->tipo_clave ?? 'catalogo') === $clave ? 'selected' : '' }}>{{ $etiqueta }}{{ $clave === 'generico' ? ' (actual)' : '' }}</option>
-          @endforeach
-        </select>
-        <div class="hint">Definido: se vende tal cual. Personalizado: se completa a partir de un pedido de producto personalizado.</div>
       </div>
 
       @unless ($editando)
@@ -290,7 +304,8 @@
       </div>
 
       <div class="form-actions">
-        <button type="submit" class="btn btn-primary btn-block" data-confirm="{{ $editando ? '¿Guardar los cambios del producto?' : '¿Agregar este producto al catálogo?' }}">{{ $editando ? 'Guardar cambios' : 'Agregar producto' }}</button>
+        <button type="submit" class="btn btn-primary btn-block" data-producto-guardar
+                data-confirm="{{ $editando ? '¿Guardar los cambios del producto?' : '¿Agregar este producto al catálogo?' }}">{{ $editando ? 'Guardar cambios' : 'Agregar producto' }}</button>
         @if ($editando)
           <a href="{{ route('productos.index') }}" class="btn btn-outline btn-block">Cancelar edición</a>
         @endif

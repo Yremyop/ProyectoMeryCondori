@@ -11,7 +11,7 @@ class UsuarioController extends Controller
 {
     public function index()
     {
-        return view('usuarios.index', ['usuarios' => Usuario::orderBy('nombre')->get()]);
+        return view('usuarios.index', ['usuarios' => Usuario::orderBy('nombre')->paginate(15)]);
     }
 
     public function store(Request $request)

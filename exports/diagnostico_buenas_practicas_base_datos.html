@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diagnóstico y buenas prácticas de base de datos</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202a35;
+      --muted: #566575;
+      --line: #cbd5df;
+      --paper: #fff;
+      --wash: #f2f6fa;
+      --blue: #175c91;
+      --blue-wash: #e8f2f9;
+      --amber: #805500;
+      --amber-wash: #fff4d8;
+      --red: #8b3030;
+      --red-wash: #fff0ef;
+    }
+    * { box-sizing: border-box; }
+    body {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 34px 42px 54px;
+      color: var(--ink);
+      background: var(--paper);
+      font: 15px/1.58 "Segoe UI", Arial, sans-serif;
+    }
+    h1, h2, h3 { line-height: 1.22; }
+    h1 { margin: 0 0 12px; font-size: 34px; letter-spacing: -.5px; }
+    h2 { margin: 34px 0 12px; padding-bottom: 8px; border-bottom: 2px solid var(--line); font-size: 24px; }
+    h3 { margin: 22px 0 7px; font-size: 18px; }
+    p { margin: 8px 0 12px; }
+    ul, ol { padding-left: 23px; }
+    li { margin: 5px 0; }
+    a { color: var(--blue); }
+    .eyebrow { color: var(--blue); font-size: 12px; font-weight: 700; letter-spacing: 1.3px; text-transform: uppercase; }
+    .subtitle { max-width: 780px; color: var(--muted); font-size: 17px; }
+    .meta, .callout, .summary, .stage { border: 1px solid var(--line); border-radius: 8px; padding: 14px 17px; }
+    .meta { margin: 20px 0; background: var(--wash); color: var(--muted); font-size: 13px; }
+    .summary { margin: 20px 0; border-left: 5px solid var(--blue); background: var(--blue-wash); }
+    .callout { margin: 14px 0; background: var(--amber-wash); border-color: #e4ce96; }
+    .warning { background: var(--red-wash); border-color: #e4b6b3; }
+    .toc { padding: 15px 19px; border: 1px solid var(--line); border-radius: 8px; background: var(--wash); }
+    .toc ol { margin: 5px 0 0; }
+    table { width: 100%; margin: 13px 0 20px; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 10px; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: var(--wash); }
+    code { padding: 1px 4px; border-radius: 3px; background: var(--wash); font: 12px Consolas, monospace; overflow-wrap: anywhere; }
+    .stage { margin: 12px 0; }
+    .stage h3 { margin-top: 0; }
+    .priority { white-space: nowrap; color: var(--blue); font-weight: 700; }
+    .small { color: var(--muted); font-size: 13px; }
+    .footer { margin-top: 38px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+    @media print {
+      body { max-width: none; padding: 15mm 16mm; font-size: 10.5pt; }
+      h1 { font-size: 26pt; }
+      h2 { margin-top: 22pt; font-size: 18pt; break-after: avoid; }
+      h3 { font-size: 13pt; break-after: avoid; }
+      table, .callout, .summary, .stage { break-inside: avoid; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="eyebrow">Revisión técnica · esquema relacional</div>
+    <h1>Diagnóstico y buenas prácticas de base de datos</h1>
+    <p class="subtitle">Análisis de normalización, tipos, relaciones, rendimiento e historial de pedidos, inventario y ventas.</p>
+    <div class="meta">
+      <strong>Alcance:</strong> migraciones, modelos Eloquent y flujos de pedidos/ventas del proyecto.
+      No se consultó la base de datos en vivo ni se modificó código o esquema. Por eso, las recomendaciones describen el diseño del repositorio y deben contrastarse con el esquema realmente desplegado antes de migrar.
+      La migración local <code>2026_12_11_000001_add_forma_pago_adelanto_a_pedidos</code> está presente en el código; este análisis no confirma si ya fue aplicada.
+    </div>
+  </header>
+
+  <section class="summary">
+    <strong>Conclusión ejecutiva.</strong>
+    La base tiene una estructura funcional y varias decisiones acertadas: entidades separadas, detalle de ventas/pedidos, claves foráneas, importes decimales y flujos transaccionales. Las prioridades son conservar los eventos de rechazo/anulación en tablas append-only, definir claramente qué datos de diseño viven en la cabecera y cuáles en cada línea, y llevar movimientos de stock y pagos a registros trazables. Los cambios deberían hacerse con migraciones graduales y datos de respaldo, no con una limpieza directa de columnas.
+  </section>
+
+  <nav class="toc" aria-label="Contenido">
+    <strong>Contenido</strong>
+    <ol>
+      <li><a href="#bien">Qué está bien implementado</a></li>
+      <li><a href="#normalizacion">Qué normalizar primero y orden de trabajo</a></li>
+      <li><a href="#tipos">Tipos de datos, longitudes y formatos</a></li>
+      <li><a href="#relaciones">Relaciones, claves foráneas, índices y consultas</a></li>
+      <li><a href="#historial">Trazabilidad e integridad</a></li>
+      <li><a href="#antes">Qué revisar antes de tocar la base</a></li>
+    </ol>
+  </nav>
+
+  <section id="bien">
+    <h2>1. Qué está bien en lo que tienes</h2>
+    <ul>
+      <li><strong>Entidades principales separadas:</strong> <code>usuarios</code>, <code>clientes</code>, <code>productos</code>, <code>pedidos</code>, <code>pedido_items</code>, <code>ventas</code> y <code>venta_detalle</code> evitan guardar todos los datos de la operación en una sola fila.</li>
+      <li><strong>Relación cabecera/detalle:</strong> un pedido puede tener múltiples líneas en <code>pedido_items</code> y una venta múltiples líneas en <code>venta_detalle</code>. Esto es una buena base para cumplir 1FN y evita listas de productos empaquetadas en un texto.</li>
+      <li><strong>Claves foráneas en relaciones importantes:</strong> cliente de pedido/venta, usuario de venta, producto en detalles, aprobador y usuario de inventario se relacionan mediante IDs. Las políticas <code>restrictOnDelete</code>, <code>nullOnDelete</code> y <code>cascadeOnDelete</code> muestran que ya se consideró el ciclo de vida de varias entidades.</li>
+      <li><strong>Precios históricos de línea:</strong> <code>precio_unitario</code> y <code>subtotal</code> en los detalles conservan el precio usado en esa operación, sin depender de que el precio actual de <code>productos</code> siga igual. En <code>pedido_items</code> también se copian nombre y código como una instantánea útil.</li>
+      <li><strong>Precisión monetaria en SQL:</strong> los importes se definen como <code>DECIMAL(10,2)</code>, formato adecuado para bolivianos con centavos; es mejor que <code>FLOAT</code> o <code>DOUBLE</code> en la base.</li>
+      <li><strong>Identificadores únicos donde corresponde:</strong> el código de producto y el nombre de usuario tienen unicidad; las claves primarias son IDs y no dependen de nombres editables.</li>
+      <li><strong>Datos controlados en la aplicación:</strong> estados, métodos de pago, tamaños y colores se validan en los controladores. Los hexadecimales personalizados se validan con patrón de seis dígitos, y las cantidades del pedido personalizado tienen límites.</li>
+      <li><strong>Índices iniciales y operaciones atómicas:</strong> hay índices para fecha de ventas, estado/fecha de entrega de pedidos y actividad de productos. Los flujos de pedidos/ventas usan transacciones y bloqueos en puntos críticos, lo que reduce carreras por doble entrega o consumo simultáneo de stock.</li>
+      <li><strong>Algunas decisiones de auditoría ya existen:</strong> se guardan actor y fecha de aprobación/entrega, solicitudes de anulación y entradas de inventario. La relación <code>pedido_origen_id</code> permite vincular un pedido corregido con el rechazado original.</li>
+    </ul>
+    <div class="callout">
+      <strong>Matiz importante:</strong> duplicar un precio, nombre o código en un detalle no siempre es una anomalía. Es correcto cuando representa una instantánea histórica de la transacción. La clave es diferenciar esa instantánea deliberada de una copia accidental que la aplicación pueda actualizar de forma inconsistente.
+    </div>
+  </section>
+
+  <section id="normalizacion">
+    <h2>2. Qué normalizar primero y orden sugerido</h2>
+    <p>La 1FN, 2FN y 3FN se aplican según el significado funcional de los datos, no solo por cantidad de columnas. En lo revisado, no se ve una lista actual de productos serializada en una sola columna: la estructura de líneas ya existe. Las oportunidades principales son consistencia entre cabecera y detalle, trazabilidad append-only y catálogos para valores que evolucionen.</p>
+
+    <div class="stage">
+      <h3><span class="priority">Etapa 1 · prioridad alta</span> Aclarar la fuente de verdad entre <code>pedidos</code> y <code>pedido_items</code></h3>
+      <p>La migración de varios personalizados pasa <code>color</code>, <code>color_fondo</code>, <code>color_borde</code>, <code>tamano</code> y <code>diseno</code> a cada línea, lo cual es correcto si cada producto puede diferir. Sin embargo, la cabecera aún conserva <code>diseno</code>, <code>tamano</code>, <code>colores</code> y <code>color_fondo</code>; el controlador genera un resumen de diseños y, si solo hay una línea, también copia algunos atributos allí.</p>
+      <ul>
+        <li>Definir que las especificaciones de fabricación viven en <code>pedido_items</code>; dejar la cabecera para cliente, fechas, tipo, estado, pagos y totales.</li>
+        <li>Si la cabecera necesita texto para mostrar, nombrarlo y tratarlo como <em>resumen derivado</em>, no como dato editable alternativo.</li>
+        <li>Hacer inventario de datos antiguos y consultas/vistas que leen los campos de la cabecera. Migrar o comparar los valores antes de retirar columnas; no borrarlas hasta verificar.</li>
+        <li><code>pedido_items.producto_nombre</code>, <code>producto_codigo</code> y precio son instantáneas razonables. Documentar que no deben sincronizarse con el catálogo después de registrar el pedido.</li>
+      </ul>
+      <p><strong>Normalización:</strong> evita dependencias parciales y valores repetidos en la cabecera cuando hay muchos ítems (2FN/3FN), sin perder los snapshots que preservan el acuerdo comercial.</p>
+    </div>
+
+    <div class="stage">
+      <h3><span class="priority">Etapa 2 · prioridad alta</span> Historial de estados y decisiones en registros separados</h3>
+      <p>Hoy el rechazo de un pedido queda en <code>pedidos.aprobacion_motivo</code>, <code>aprobado_por</code> y <code>aprobado_at</code>; el nombre <code>aprobado_*</code> también cubre el rechazo. El enlace al pedido de origen mantiene parte de la historia, pero la fila refleja principalmente el estado actual y no una secuencia completa de transiciones.</p>
+      <ul>
+        <li>Diseñar una tabla de eventos de pedido: <code>pedido_id</code>, estado anterior/nuevo o tipo de evento, motivo, actor, fecha/hora y metadatos estructurados mínimos.</li>
+        <li>Registrar creación, aprobación, rechazo, observación/corrección, paso a Listo, cancelación, entrega y vínculo de reemplazo como eventos inmutables.</li>
+        <li>Para solicitudes de anulación de ventas, usar una tabla de solicitudes/decisiones que preserve cada intento y su resultado, en vez de limpiar los campos de la venta al rechazarlo.</li>
+        <li>Evitar guardar la información primaria de auditoría únicamente como texto en <code>log_seguridad.detalle</code>; ese log puede complementar, no sustituir, las relaciones y columnas consultables.</li>
+      </ul>
+    </div>
+
+    <div class="stage">
+      <h3><span class="priority">Etapa 3 · prioridad alta si se aceptan pagos en partes</span> Registrar pagos como movimientos</h3>
+      <p><code>pedidos.adelanto</code> y <code>forma_pago_adelanto</code> describen un adelanto; <code>ventas.forma_pago</code> describe el pago al facturar. Es suficiente para un único adelanto y un único método por cada momento, pero no representa pagos parciales repetidos, pagos combinados (efectivo + QR) ni quién/cuándo recibió cada pago.</p>
+      <ul>
+        <li>Si esos casos son posibles o se requiere auditoría, agregar una entidad de pagos: pedido/venta asociada, importe, método, fecha/hora, usuario que registró, estado y referencia/comprobante cuando aplique.</li>
+        <li>Calcular el saldo a partir de pagos confirmados o mantener un total controlado transaccionalmente. Definir explícitamente cómo se concilia adelanto, descuento y saldo de factura.</li>
+        <li>Conservar el método en cada pago; no sobreescribir un método único cuando hay varias formas.</li>
+      </ul>
+      <p>Si el negocio garantiza un solo adelanto y un pago final por un solo medio, se puede posponer esta etapa y documentar esa regla.</p>
+    </div>
+
+    <div class="stage">
+      <h3><span class="priority">Etapa 4 · prioridad alta para inventario auditable</span> Pasar de entradas aisladas a movimientos de stock</h3>
+      <p><code>inventario_ingresos</code> registra entradas positivas con producto, usuario y cantidad. Las ventas reducen <code>productos.stock</code> y una anulación lo repone, pero no se aprecia un libro único que registre todas las salidas y ajustes con su causa. Además, el ingreso automático por faltante no tiene una FK directa al pedido que lo originó.</p>
+      <ul>
+        <li>Crear un historial de movimientos de inventario con producto, tipo (entrada/salida/ajuste), cantidad, instante, usuario, motivo y referencia explícita a pedido/venta u operación.</li>
+        <li>Registrar también ventas, devoluciones por anulación y ajustes manuales. Usar cantidades firmadas o tipo + cantidad positiva, pero escoger una convención única.</li>
+        <li>Mantener el saldo actual en <code>productos.stock</code> como caché actualizable dentro de la misma transacción; reconciliarlo periódicamente contra el historial.</li>
+      </ul>
+    </div>
+
+    <div class="stage">
+      <h3><span class="priority">Etapa 5 · prioridad media</span> Normalizar catálogos solo si el negocio los administra</h3>
+      <ul>
+        <li><strong>Tamaños:</strong> hoy son texto libre en la columna, aunque la aplicación ofrece una lista fija con precios. Un catálogo de tamaños/variantes tiene sentido si cambian, se traducen, se activan o se reportan independientemente. La línea debe conservar su precio acordado como snapshot.</li>
+        <li><strong>Colores:</strong> si se necesitan reportes por color, separar los colores controlados de los colores hexadecimales. No hace falta una tabla de colores solo para dibujar un tono en pantalla.</li>
+        <li><strong>Categorías y estados:</strong> una tabla de referencia o catálogo de códigos es útil cuando administradores podrán configurarlos. Para una lista pequeña y fija bastan códigos validados y restricciones de base de datos.</li>
+        <li><strong>Roles:</strong> el campo único <code>usuarios.rol</code> es suficiente si cada usuario tiene exactamente un rol. Si se agregan varios roles/permisos por usuario, recién entonces usar <code>roles</code>, <code>permisos</code> y tablas puente.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="tipos">
+    <h2>3. Tipos de datos, longitudes y formatos</h2>
+    <table>
+      <thead><tr><th>Dato/columnas observadas</th><th>Diagnóstico</th><th>Recomendación</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><code>total</code>, <code>total_pedido</code>, <code>adelanto</code>, <code>descuento</code>, precios y subtotales: <code>DECIMAL(10,2)</code></td>
+          <td>Elección apropiada para dinero con dos decimales. Los modelos convierten varios importes a <code>float</code>, que usa representación binaria aproximada.</td>
+          <td>Mantener DECIMAL en SQL. Para cálculos de negocio, usar centavos enteros o valores decimales exactos/strings y redondeo explícito; no comparar floats monetarios directamente. Definir límites de importe compatibles con la aplicación.</td>
+        </tr>
+        <tr>
+          <td><code>stock</code>, <code>stock_minimo</code>, cantidades de pedido/venta</td>
+          <td>Son enteros, pero varios están firmados y no se ve una restricción de BD que impida negativos o cero en líneas. La aplicación valida gran parte de los casos.</td>
+          <td>Añadir, según el motor, restricciones para stock y mínimo ≥ 0, cantidad de detalle &gt; 0 y subtotal/importe ≥ 0. No asumir que toda escritura pasará por los formularios web.</td>
+        </tr>
+        <tr>
+          <td>Estados, <code>tipo_pedido</code>, <code>aprobacion</code>, formas de pago y roles</td>
+          <td><code>pedidos.estado</code> empezó como ENUM; otras columnas son <code>string</code>. La aplicación limita varios valores, pero SQL admite valores fuera del conjunto. “Rechazado” se representa como <code>Cancelado</code> + <code>aprobacion='rechazado'</code>.</td>
+          <td>Definir códigos canónicos y restricciones CHECK o catálogos, considerando compatibilidad del motor. Validar combinaciones: rechazo implica estado cerrado y actor/fecha; solicitud de anulación pendiente no puede coexistir con venta ya anulada.</td>
+        </tr>
+        <tr>
+          <td>Colores: <code>productos.color</code> (40), campos de línea (60/150) y cabecera legacy (150)</td>
+          <td>En pedidos puede guardarse un nombre de paleta o un hexadecimal; hay longitudes distintas para el mismo concepto. El HEX validado tiene forma fija <code>#RRGGBB</code> (7 caracteres).</td>
+          <td>Elegir una representación uniforme: ID de color controlado o campos diferenciados para nombre y código HEX. Si solo se guarda HEX, usar longitud 7 y validar patrón; si se guarda etiqueta, limitarla coherentemente y normalizarla. No mantener “color” ambiguo que a veces sea nombre y a veces código.</td>
+        </tr>
+        <tr>
+          <td>Tamaño y diseño: <code>tamano</code> 80, <code>diseno</code> 200</td>
+          <td>El tamaño es una opción de catálogo con precio fijo en código; 80 caracteres deja valores arbitrarios en SQL. El diseño/descripcion permite hasta 200 caracteres en validación, coherente con su columna.</td>
+          <td>Usar clave de catálogo o códigos estables para tamaños; mantener etiqueta para mostrar. Verificar límites de descripción y encoding/collation con el motor usado.</td>
+        </tr>
+        <tr>
+          <td>Fecha: <code>ventas.fecha</code>, <code>pedidos.fecha_entrega</code>, <code>entregado_at</code> son DATE; otros eventos usan TIMESTAMP</td>
+          <td>La fecha de entrega real solo tiene precisión de día, mientras que “Listo” tiene hora. En pedidos, una fecha de pedido ingresada puede reemplazar <code>created_at</code>, mezclando fecha de negocio y momento de inserción.</td>
+          <td>Separar fecha declarada del pedido de <code>created_at</code> técnico inmutable. Acordar si la entrega necesita hora; usar TIMESTAMP/DATETIME si hay turnos u orden temporal intradía. Definir zona horaria común y conservar instantes en UTC si se despliega en varias zonas.</td>
+        </tr>
+        <tr>
+          <td>Cliente: documento 50 con default vacío, teléfono 30, correo 150</td>
+          <td>El texto vacío mezcla “sin documento” con un valor real, y no se observa unicidad de documento. Los números de teléfono no deben ser numéricos porque pueden tener prefijos/códigos y no se suman.</td>
+          <td>Representar ausencia con NULL; normalizar documento/teléfono antes de guardar. Añadir unicidad solo si la regla comercial lo permite, considerando documentos compartidos, extranjeros y clientes sin identificación.</td>
+        </tr>
+        <tr>
+          <td><code>forma_pago_adelanto</code> VARCHAR(20) nullable</td>
+          <td>La lista permitida está en la aplicación y se asigna Efectivo por defecto allí; la columna reciente no tiene default ni restricción propia.</td>
+          <td>Decidir si NULL significa “desconocido/histórico” o no permitido para nuevos pagos. Evitar completar retrospectivamente métodos no verificados. En una tabla de pagos, cada movimiento tendría su propio método.</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <strong>Sobre los totales:</strong> los totales de cabecera y subtotales son valores derivables desde las líneas, pero guardarlos puede ser válido como snapshot o para acelerar lecturas. Definir cuál es el valor autoritativo, recalcularlo en una transacción y probar que <code>total = suma(subtotales) - descuento</code> donde aplique. Una restricción SQL normal no suele verificar sumas entre filas; esa regla debe estar en el flujo transaccional y en pruebas de integridad.
+    </div>
+  </section>
+
+  <section id="relaciones">
+    <h2>4. Relaciones, claves foráneas, índices y consultas</h2>
+    <h3>Relaciones existentes y puntos que conviene reforzar</h3>
+    <ul>
+      <li><strong>Pedido–cliente–líneas:</strong> <code>pedidos.cliente_id</code> apunta a cliente y cada <code>pedido_items</code> apunta a pedido/producto. El snapshot de nombre/código permite entender pedidos incluso si el producto cambia; <code>producto_id</code> nullable con <code>nullOnDelete</code> permite borrar el catálogo y conservar esa descripción, aunque conviene preferir desactivar productos con movimientos en lugar de borrarlos.</li>
+      <li><strong>Pedido personalizado y producto base:</strong> <code>producto_base_id</code> y los productos ligados desde <code>pedido_items</code> parecen representar conceptos distintos (base de fabricación frente a producto resultante). Documentar esta diferencia para evitar confundir ambas relaciones y los reportes.</li>
+      <li><strong>Pedido–venta:</strong> <code>pedidos.venta_id</code> es nullable para permitir venta directa sin pedido y se usa como enlace de facturación. Si la regla es un máximo de una venta por pedido, una restricción UNIQUE nullable en esa columna refuerza el <code>hasOne</code> de la aplicación. Confirmar primero si el motor permite múltiples NULL en índices únicos y si hay datos duplicados.</li>
+      <li><strong>Pedido rechazado–reemplazo:</strong> <code>pedido_origen_id</code> forma una autorrelación. El bloqueo en la aplicación evita dobles reemplazos en el flujo actual; si solo se permite uno por origen, un índice UNIQUE en <code>pedido_origen_id</code> protege también escrituras paralelas o futuras rutas.</li>
+      <li><strong>Usuarios y roles:</strong> vendedor/administrador/almacenero están guardados en una columna de rol. Para la necesidad actual de un rol por persona es simple y suficiente. Los IDs de usuario ya aparecen en ventas, aprobación, entrega, inventario y anulaciones; falta registrar de forma relacional quién creó cada pedido y quién realizó cada rechazo (hoy rechazo reutiliza <code>aprobado_por</code>).</li>
+      <li><strong>Ventas y detalle:</strong> <code>venta_detalle</code> vincula producto y venta; <code>precio_unitario</code> y <code>subtotal</code> conservan el cálculo histórico. <code>ventas.total</code> debe reconciliarse con líneas y descuento. Para facturas históricas robustas, evaluar snapshot de código/nombre de producto y datos fiscales del cliente en la venta, ya que las relaciones actuales muestran datos maestros que pueden cambiar.</li>
+      <li><strong>Historial de rechazo y facturación anulada:</strong> la factura anulada conserva una marca y actor en la venta, pero el rechazo de una solicitud de anulación limpia solicitud, actor y motivo actuales. Los logs de texto no reemplazan una tabla de decisiones consultable.</li>
+    </ul>
+
+    <h3>Índices: candidatos a revisar con el motor real</h3>
+    <p>Ya hay índices explícitos de fecha en ventas, estado/fecha de entrega en pedidos y activo en productos. Las claves foráneas están declaradas; la indexación de las columnas referenciantes puede depender del motor y de la migración concreta, por lo que debe inspeccionarse el esquema final y no darse por garantizada.</p>
+    <table>
+      <thead><tr><th>Consulta/uso observado</th><th>Índice candidato a evaluar</th><th>Precaución</th></tr></thead>
+      <tbody>
+        <tr><td>Listar pedidos por estado, tipo, aprobación y fecha de entrega/prioridad</td><td>Compuesto que empiece por los filtros más usados, por ejemplo <code>(estado, tipo_pedido, fecha_entrega)</code> o uno adaptado a la consulta.</td><td>No crear todas las combinaciones; revisar filtros/orden con <code>EXPLAIN</code> y volumen real.</td></tr>
+        <tr><td>Sumar o buscar reservas por líneas de pedido y producto</td><td><code>pedido_items(producto_id, pedido_id)</code> o <code>(producto_id, pedido_id)</code> según plan de consulta; comprobar también índice de <code>pedido_id</code>.</td><td>Filtrar por estado requiere unir con <code>pedidos</code>; un índice de baja selectividad por estado solo puede no bastar.</td></tr>
+        <tr><td>Recuperar detalle por venta y producto</td><td><code>venta_detalle(venta_id)</code> y, si se consulta stock por producto, <code>venta_detalle(producto_id)</code>.</td><td>Verificar si el motor ya creó índices por las FKs.</td></tr>
+        <tr><td>Enlazar pedido con venta o reemplazo</td><td>UNIQUE nullable en <code>pedidos.venta_id</code> y <code>pedidos.pedido_origen_id</code> si se confirma relación uno-a-uno.</td><td>Comprobar duplicados antes; validar el comportamiento de NULL del motor.</td></tr>
+        <tr><td>Filtrar ventas vigentes/anulaciones por fecha</td><td>Índice compuesto como <code>(anulada_at, fecha)</code> o sobre solicitud pendiente, si el volumen y el plan lo justifican.</td><td>Un índice individual no siempre resuelve filtros combinados.</td></tr>
+        <tr><td>Buscar producto por categoría y color</td><td>Evaluar <code>(categoria, color)</code>; mantener único <code>codigo</code>.</td><td>La búsqueda con comodín inicial (<code>%texto%</code>) y expresiones normalizadas no aprovecha bien un B-tree convencional; considerar búsqueda full-text/trigram según motor y volumen.</td></tr>
+        <tr><td>Buscar cliente por documento</td><td>Índice o UNIQUE en documento normalizado si ese es un identificador de negocio.</td><td>Antes limpiar vacíos/duplicados y definir excepciones reales.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="historial">
+    <h2>5. Trazabilidad, historial y reglas de integridad</h2>
+    <h3>Pedidos rechazados, justificativos y reintentos</h3>
+    <ul>
+      <li><strong>Lo que ya se conserva:</strong> el pedido rechazado queda como cerrado, guarda el motivo, usuario/fecha de decisión y un nuevo pedido puede apuntar a él con <code>pedido_origen_id</code>. Esto es mejor que modificar el pedido rechazado para reutilizarlo.</li>
+      <li><strong>Lo que falta para auditoría completa:</strong> un historial de eventos con actor, momento, acción y motivo. La columna <code>aprobado_at</code> sirve también para rechazos, pero su nombre no expresa esa semántica. En un flujo con varias observaciones/correcciones no conviene sobrescribir el motivo de un evento anterior.</li>
+      <li><strong>Reglas sugeridas:</strong> un rechazo debe tener motivo no vacío, actor y fecha; un pedido rechazado debe estar cerrado; un reemplazo debe pertenecer al mismo flujo/tipo y no puede apuntarse a sí mismo; si solo hay un reemplazo, hacerlo único en base de datos.</li>
+    </ul>
+    <h3>Anulación de ventas</h3>
+    <p>La venta conserva la anulación aprobada, pero una solicitud rechazada borra sus propios datos de solicitud. Si se necesita demostrar quién pidió/rechazó, cuándo y por qué (o permitir varios intentos), almacenar cada solicitud y decisión separadamente. No eliminar la venta ni sus líneas para anularla: el patrón de marcarla como anulada conserva mejor el historial.</p>
+    <h3>Inventario y roles</h3>
+    <p>Para cada movimiento, conservar quién lo hizo, cuándo, cantidad, motivo y origen estructurado. Los roles deben validarse tanto en autorización de aplicación como en una lista de valores consistente; una FK de usuario por sí sola no prueba que ese actor tenía el rol adecuado en ese momento. Para auditorías estrictas, registrar también el rol efectivo o la acción autorizada sin confiar solo en el rol actual, que puede cambiar.</p>
+    <h3>Restricciones para reducir estados imposibles</h3>
+    <ul>
+      <li>FK para todos los vínculos; <code>RESTRICT</code> en datos financieros/auditables cuando un borrado rompería historial, y desactivación lógica en lugar de eliminar maestros con movimientos.</li>
+      <li>UNIQUE para códigos de producto y usuario (ya existen); añadir para relaciones realmente uno-a-uno como venta de pedido y reemplazo de rechazo.</li>
+      <li>CHECK para cantidades, saldos y valores no negativos; restricciones de dominio para tipo/estado/forma de pago según capacidades del motor.</li>
+      <li>Transacciones para actualizar stock, crear movimiento, emitir venta y cerrar pedido como una sola operación atómica. Ya hay transacciones y bloqueos en los flujos principales: preservar ese patrón al introducir nuevas tablas.</li>
+      <li>No depender de un CHECK entre filas para validar sumas de detalles; centralizar el cálculo en transacción y añadir pruebas de reconciliación.</li>
+    </ul>
+  </section>
+
+  <section id="antes">
+    <h2>6. Qué revisar antes de tocar la base de datos</h2>
+    <ol>
+      <li><strong>Identificar el entorno real:</strong> confirmar motor y versión, base/host, rama desplegada y salida de estado de migraciones. No asumir que las migraciones locales describen exactamente producción.</li>
+      <li><strong>Hacer una copia verificada:</strong> respaldo consistente y prueba de restauración en una base aislada. Para cambios de datos, guardar conteos y exportar las filas que se transformarán.</li>
+      <li><strong>Medir calidad de datos:</strong> localizar documentos vacíos/duplicados, valores fuera de catálogos, colores con formatos distintos, pedidos con cabecera y línea en desacuerdo, relaciones duplicadas de pedido-venta/reemplazo y totales que no coincidan con el detalle.</li>
+      <li><strong>Preparar migración compatible:</strong> primero agregar tablas/columnas nuevas, luego rellenar con un backfill reproducible, verificar resultados y recién después cambiar lecturas/escrituras. Retirar columnas antiguas en una migración posterior, cuando no haya consumidores.</li>
+      <li><strong>Probar en copia o staging:</strong> ejecutar migraciones de ida y vuelta donde sea seguro, probar pedidos definidos/personalizados, rechazo/reintento, adelantos, venta, anulación, devolución y concurrencia de stock.</li>
+      <li><strong>Validar integridad antes y después:</strong> comparar cantidad de pedidos, líneas, ventas, pagos, stock y sumas; registrar excepciones no migrables para revisión manual, sin inventar defaults históricos.</li>
+      <li><strong>Medir índices:</strong> capturar consultas frecuentes, usar <code>EXPLAIN</code>/<code>EXPLAIN ANALYZE</code> en staging con volumen representativo y revisar escrituras/espacio. Añadir índices gradualmente y según evidencia.</li>
+      <li><strong>Revisar operaciones irreversibles:</strong> cambios de ENUM, conversión a NOT NULL, drops y renombres pueden bloquear o perder datos. Programar ventana/estrategia de despliegue y plan de reversión probado.</li>
+      <li><strong>Proteger acceso:</strong> credenciales por entorno, privilegios mínimos, copias cifradas y evitar compartir dumps con información real de clientes.</li>
+    </ol>
+    <div class="callout warning">
+      <strong>No ejecutar una migración de producción solo porque exista en el repositorio.</strong>
+      Confirmar primero la versión desplegada, el motor, datos previos, respaldo y compatibilidad de cada operación. Este documento es diagnóstico y no aplica cambios.
+    </div>
+  </section>
+
+  <footer class="footer">
+    Análisis basado en el código y migraciones disponibles en el repositorio al 4 de diciembre de 2026. Recomendaciones sujetas al motor de base de datos, volumen real y reglas operativas del negocio. Ningún archivo de código ni base de datos fue modificado para elaborar este informe.
+  </footer>
+</body>
+</html>

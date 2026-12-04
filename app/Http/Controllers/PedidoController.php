@@ -8,6 +8,7 @@ use App\Models\LogSeguridad;
 use App\Models\Pedido;
 use App\Models\PedidoItem;
 use App\Models\Producto;
+use App\Models\Venta;
 use App\Models\VentaDetalle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -39,6 +40,7 @@ class PedidoController extends Controller
             if (!$request->session()->hasOldInput()) {
                 $request->session()->now('_old_input', $registro === 'personalizado' ? $this->formularioDesde($rechazado) : [
                     'pedido_origen_id' => $rechazado->id, 'cliente_id' => $rechazado->cliente_id, 'adelanto' => $rechazado->adelanto,
+                    'forma_pago_adelanto' => $rechazado->forma_pago_adelanto,
                     'fecha_entrega' => $rechazado->fecha_entrega?->gte(today()) ? $rechazado->fecha_entrega->toDateString() : '',
                     'priorizado' => $rechazado->priorizado,
                 ]);
@@ -77,7 +79,7 @@ class PedidoController extends Controller
                     . ' OR id IN (SELECT pedido_origen_id FROM pedidos WHERE pedido_origen_id IS NOT NULL))) THEN 1 ELSE 0 END')
                 ->orderBy('fecha_entrega')
                 ->orderByDesc('priorizado')
-                ->orderByDesc('id')->paginate(25),
+                ->orderByDesc('id')->paginate(15),
             'clientes' => Cliente::orderBy('nombre')->get(),
             'productos' => Producto::activos()->conStock()->orderBy('nombre')->get(),
             'productosGenericos' => Producto::activos()->genericos()->orderBy('nombre')->get(),
@@ -196,6 +198,7 @@ class PedidoController extends Controller
             'fecha_entrega' => ['required', 'date', Rule::when($request->filled('fecha_pedido'), 'after_or_equal:fecha_pedido')],
             'estado' => ['required', Rule::in(['Pendiente', 'Listo'])], // "En proceso" lo decide el Administrador
             'adelanto' => ['nullable', 'numeric', 'min:0'],
+            'forma_pago_adelanto' => ['nullable', Rule::in(Venta::FORMAS_PAGO)],
             'priorizado' => ['sometimes', 'boolean'],
             'pedido_origen_id' => ['nullable', 'integer'], // pedido rechazado que se vuelve a hacer
         ], [
@@ -259,6 +262,7 @@ class PedidoController extends Controller
                 'colores' => '',
                 'fecha_entrega' => $datos['fecha_entrega'],
                 'adelanto' => $adelanto,
+                'forma_pago_adelanto' => $datos['forma_pago_adelanto'] ?? 'Efectivo',
                 'total_pedido' => $total,
                 'estado' => $estado,
                 'listo_at' => $estado === 'Listo' ? now() : null,
@@ -321,6 +325,7 @@ class PedidoController extends Controller
             'fecha_entrega' => ['required', 'date', Rule::when($request->filled('fecha_pedido'), 'after_or_equal:fecha_pedido')],
             'estado' => ['required', Rule::in(['Pendiente', 'Listo'])], // "En proceso" lo decide el Administrador
             'adelanto' => ['nullable', 'numeric', 'min:0'],
+            'forma_pago_adelanto' => ['nullable', Rule::in(Venta::FORMAS_PAGO)],
             'productos' => ['required', 'array', 'min:1', 'max:' . Pedido::MAXIMO_PRODUCTOS],
             'productos.*' => ['array'],
             'productos.*.nombre' => ['required', 'string', 'max:150'],
@@ -434,6 +439,7 @@ class PedidoController extends Controller
                 'color_fondo' => $unica['color_fondo'] ?? null,
                 'fecha_entrega' => $datos['fecha_entrega'],
                 'adelanto' => $adelanto,
+                'forma_pago_adelanto' => $datos['forma_pago_adelanto'] ?? 'Efectivo',
                 'total_pedido' => $total,
                 'estado' => $datos['estado'],
                 'tipo_pedido' => 'personalizado',
@@ -503,6 +509,7 @@ class PedidoController extends Controller
             'producto_base_id' => $baseVigente ? $pedido->producto_base_id : 'ninguna',
             'fecha_entrega' => $pedido->fecha_entrega?->gte(today()) ? $pedido->fecha_entrega->toDateString() : '',
             'adelanto' => $pedido->adelanto,
+            'forma_pago_adelanto' => $pedido->forma_pago_adelanto,
             'productos' => $productos->values()->all(),
         ];
     }
