@@ -63,17 +63,17 @@
     <div class="hoja-partes">
       <div class="hoja-parte">
         <div class="label">Cliente</div>
-        <div class="valor">{{ $venta->cliente->nombre ?? 'Cliente' }}</div>
-        <div class="dato">NIT: {{ $venta->cliente->documento ?: '—' }}</div>
-        @if ($venta->cliente?->telefono)
-          <div class="dato">Tel. {{ $venta->cliente->telefono }}</div>
+        <div class="valor">{{ $venta->nombre_cliente ?? 'Cliente' }}</div>
+        <div class="dato">NIT: {{ $venta->documento_cliente ?: '—' }}</div>
+        @if ($venta->telefono_cliente)
+          <div class="dato">Tel. {{ $venta->telefono_cliente }}</div>
         @endif
       </div>
       <div class="hoja-parte">
         <div class="label">Atendido por</div>
         <div class="valor">{{ $venta->usuario->nombre ?? 'Sistema' }}</div>
         <div class="label" style="margin-top:10px;">Forma de pago</div>
-        <div class="valor">{{ $venta->forma_pago }}</div>
+        <div class="valor">{{ $venta->forma_pago_detalle }}</div>
       </div>
     </div>
 

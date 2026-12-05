@@ -134,10 +134,12 @@ class VentaController extends Controller
             'cliente_corregir' => ['nullable', 'boolean'],
             'cliente_nombre' => ['nullable', 'required_without:cliente_id', 'string', 'max:150'],
             'cliente_documento' => ['nullable', 'required_without:cliente_id', 'string', 'max:50'],
-            'cliente_telefono' => ['nullable', 'regex:/^[67]\d{7}$/'],
+            'cliente_telefono' => ['nullable', 'regex:/^[5-7]\d{7}$/'],
             'cliente_email' => ['nullable', 'email', 'max:150'],
             'descuento' => ['nullable', 'numeric', 'min:0'],
             'forma_pago' => ['nullable', Rule::in(Venta::FORMAS_PAGO)],
+            'pago_digital' => ['nullable', 'numeric', 'min:0.01'],
+            'pago_efectivo' => ['nullable', 'numeric', 'min:0.01'],
             'productos' => ['sometimes', 'array', 'min:1'],
             'productos.*' => ['required', 'array:producto_id,cantidad'],
             'productos.*.producto_id' => ['required', 'integer', 'exists:productos,id'],
@@ -146,7 +148,7 @@ class VentaController extends Controller
             'cliente_id.exists' => 'El cliente seleccionado ya no existe.',
             'cliente_nombre.required_without' => 'Ingresa el nombre completo del cliente.',
             'cliente_documento.required_without' => 'Ingresa el CI/NIT del cliente.',
-            'cliente_telefono.regex' => 'El celular debe tener 8 dígitos, de 60000000 a 79999999 (empieza con 6 o 7).',
+            'cliente_telefono.regex' => 'El celular debe tener 8 dígitos, de 50000000 a 79999999.',
         ]);
 
         $esVentaDesdeModal = array_key_exists('productos', $datos);
@@ -167,20 +169,30 @@ class VentaController extends Controller
 
                 // Se cobra el precio vigente al confirmar, no el que tenía al agregarse al carrito.
                 $subtotal = round(collect($carrito)->sum(fn ($l) => $l['cantidad'] * $productos[$l['producto_id']]->precio), 2);
+                $cobro = $this->conDescuento($subtotal, $datos['descuento'] ?? null);
+                if (!Venta::desglosePagoValido($datos['forma_pago'] ?? 'Efectivo', $datos['pago_digital'] ?? null, $datos['pago_efectivo'] ?? null, $cobro['total'])) {
+                    throw new VentaRechazada('El desglose de pago debe sumar exactamente ' . dinero($cobro['total']) . ' entre QR o transacción y efectivo.');
+                }
                 $cliente = Cliente::resolverDesdeFormulario($datos);
                 $venta = Venta::create([
                     'cliente_id' => $cliente->id,
+                    'cliente_nombre_snapshot' => $cliente->nombre,
+                    'cliente_documento_snapshot' => $cliente->documento,
+                    'cliente_telefono_snapshot' => $cliente->telefono,
+                    'cliente_email_snapshot' => $cliente->email,
                     'usuario_id' => $request->user()->id,
                     'fecha' => today(),
                     'forma_pago' => $datos['forma_pago'] ?? 'Efectivo',
-                ] + $this->conDescuento($subtotal, $datos['descuento'] ?? null));
+                    'monto_pago_digital' => Venta::esFormaPagoMixta($datos['forma_pago'] ?? null) ? round((float) ($datos['pago_digital'] ?? 0), 2) : null,
+                    'monto_pago_efectivo' => Venta::esFormaPagoMixta($datos['forma_pago'] ?? null) ? round((float) ($datos['pago_efectivo'] ?? 0), 2) : null,
+                ] + $cobro);
                 foreach ($carrito as $l) {
                     $this->registrarLinea($venta, $l['producto_id'], $l['cantidad'], $productos[$l['producto_id']]->precio);
                 }
                 return $venta;
             });
         } catch (VentaRechazada $e) {
-            return back()->with('error', $e->getMessage());
+            return back()->withInput()->with('error', $e->getMessage());
         }
 
         if (!$esVentaDesdeModal) {
@@ -222,6 +234,8 @@ class VentaController extends Controller
         $datos = $request->validate([
             'descuento' => ['nullable', 'numeric', 'min:0'],
             'forma_pago' => ['nullable', Rule::in(Venta::FORMAS_PAGO)],
+            'pago_digital' => ['nullable', 'numeric', 'min:0.01'],
+            'pago_efectivo' => ['nullable', 'numeric', 'min:0.01'],
             'saldo_cobrado' => ['sometimes', 'boolean'],
         ]);
 
@@ -256,14 +270,23 @@ class VentaController extends Controller
                 }
                 // La venta se ejecuta recién cuando se recibió el pago restante (total - descuento - adelanto).
                 $saldo = round($cobro['total'] - $pedido->adelanto, 2);
+                if (!Venta::desglosePagoValido($datos['forma_pago'] ?? 'Efectivo', $datos['pago_digital'] ?? null, $datos['pago_efectivo'] ?? null, $saldo)) {
+                    throw new VentaRechazada('El desglose de pago debe sumar exactamente ' . dinero($saldo) . ' entre QR o transacción y efectivo.');
+                }
                 if ($saldo > 0 && !$request->boolean('saldo_cobrado')) {
                     throw new VentaRechazada('Antes de emitir el comprobante confirma que recibiste el pago restante: ' . dinero($saldo) . '.');
                 }
                 $venta = Venta::create([
                     'cliente_id' => $pedido->cliente_id,
+                    'cliente_nombre_snapshot' => $pedido->cliente->nombre,
+                    'cliente_documento_snapshot' => $pedido->cliente->documento,
+                    'cliente_telefono_snapshot' => $pedido->cliente->telefono,
+                    'cliente_email_snapshot' => $pedido->cliente->email,
                     'usuario_id' => $request->user()->id,
                     'fecha' => today(),
                     'forma_pago' => $datos['forma_pago'] ?? 'Efectivo',
+                    'monto_pago_digital' => Venta::esFormaPagoMixta($datos['forma_pago'] ?? null) ? round((float) ($datos['pago_digital'] ?? 0), 2) : null,
+                    'monto_pago_efectivo' => Venta::esFormaPagoMixta($datos['forma_pago'] ?? null) ? round((float) ($datos['pago_efectivo'] ?? 0), 2) : null,
                 ] + $cobro);
                 foreach ($lineas as $l) {
                     $this->registrarLinea($venta, $l->producto_id, $l->cantidad, (float) $l->precio_unitario, $usaStock);
@@ -276,7 +299,7 @@ class VentaController extends Controller
                 return $venta;
             });
         } catch (VentaRechazada $e) {
-            return back()->with('error', $e->getMessage());
+            return back()->withInput()->with('error', $e->getMessage());
         }
 
         $destino = ['venta' => $venta];

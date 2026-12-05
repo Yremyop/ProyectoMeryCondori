@@ -104,7 +104,7 @@
           @foreach ($res['ventas'] as $v)
           <tr>
             <td class="num muted">{{ $v->id }}</td>
-            <td><strong>{{ $v->cliente->nombre ?? '—' }}</strong></td>
+            <td><strong>{{ $v->nombre_cliente ?? '—' }}</strong></td>
             <td class="num muted nowrap">{{ fechaCorta($v->fecha) }}</td>
             <td class="right"><strong>{{ dinero($v->total) }}</strong></td>
             <td class="nowrap"><div class="row-actions">

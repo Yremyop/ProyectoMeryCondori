@@ -52,7 +52,7 @@ class BusquedaController extends Controller
         foreach ($res['ventas'] as $venta) {
             $items->push([
                 'titulo' => 'Venta #' . $venta->id,
-                'detalle' => 'Venta · ' . ($venta->cliente->nombre ?? 'sin cliente'),
+                'detalle' => 'Venta · ' . ($venta->nombre_cliente ?? 'sin cliente'),
                 'url' => route('facturas.show', $venta),
             ]);
         }
@@ -83,7 +83,7 @@ class BusquedaController extends Controller
             ->orderByDesc('id')->limit(8)->get();
         $res['ventas'] = Venta::with('cliente')
             ->where(fn ($w) => $w->where('id', $id)
-                ->orWhereHas('cliente', fn ($c) => $c->whereRaw($nombreSql . ' LIKE ?', [$like])))
+                ->orWhereRaw(TextoBusqueda::expresionSql('cliente_nombre_snapshot') . ' LIKE ?', [$like]))
             ->orderByDesc('id')->limit(8)->get();
 
         return $res;

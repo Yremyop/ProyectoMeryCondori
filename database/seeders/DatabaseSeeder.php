@@ -40,7 +40,17 @@ class DatabaseSeeder extends Seeder
 
         // Dos ventas de ejemplo (el stock ya está descontado en los números de arriba).
         foreach ([[0, 0, now()->subDays(2), [[0, 20], [3, 5]]], [1, 1, now()->subDays(1), [[1, 10]]]] as [$ci, $u, $fecha, $lineas]) {
-            $venta = Venta::create(['cliente_id' => $clientes[$ci]->id, 'usuario_id' => [$admin, $vend][$u]->id, 'fecha' => $fecha->toDateString(), 'total' => 0]);
+            $cliente = $clientes[$ci];
+            $venta = Venta::create([
+                'cliente_id' => $cliente->id,
+                'cliente_nombre_snapshot' => $cliente->nombre,
+                'cliente_documento_snapshot' => $cliente->documento,
+                'cliente_telefono_snapshot' => $cliente->telefono,
+                'cliente_email_snapshot' => $cliente->email,
+                'usuario_id' => [$admin, $vend][$u]->id,
+                'fecha' => $fecha->toDateString(),
+                'total' => 0,
+            ]);
             $total = 0;
             foreach ($lineas as [$pi, $cant]) {
                 $precio = (float) $productos[$pi]->precio;

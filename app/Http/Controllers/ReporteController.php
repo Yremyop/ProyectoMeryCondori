@@ -156,7 +156,7 @@ class ReporteController extends Controller
         $filas = $detalle->map(fn ($d) => [
             $d->venta->fecha?->format('d/m/Y') ?? '',
             $d->venta_id,
-            $d->venta->cliente->nombre ?? '—',
+            $d->venta->nombre_cliente ?? '—',
             $d->producto->nombre ?? '—',
             $d->producto->categoria ?? '—',
             $d->producto->color ?? '—',

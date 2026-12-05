@@ -162,6 +162,6 @@
     </main>
   </div>
 </div>
-<script src="{{ asset('js/app.js') }}?v=44" defer></script>
+<script src="{{ asset('js/app.js') }}?v=45" defer></script>
 </body>
 </html>

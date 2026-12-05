@@ -87,11 +87,11 @@ class ClienteController extends Controller
                     $fail('El carnet/NIT ya está registrado para otro cliente.');
                 }
             }],
-            'telefono' => ['nullable', 'regex:/^[67]\d{7}$/'],
+            'telefono' => ['nullable', 'regex:/^[5-7]\d{7}$/'],
             'email' => ['nullable', 'email', 'max:150'],
         ], [
             'documento.required' => 'Ingresa el carnet/NIT del cliente.',
-            'telefono.regex' => 'El celular debe tener 8 dígitos, de 60000000 a 79999999 (empieza con 6 o 7).',
+            'telefono.regex' => 'El celular debe tener 8 dígitos, de 50000000 a 79999999.',
         ]);
 
         $datos['nombre'] = trim($datos['nombre']);

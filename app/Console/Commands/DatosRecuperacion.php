@@ -31,8 +31,8 @@ class DatosRecuperacion extends Command
 
         $v = Validator::make($datos, [
             'correo_recuperacion' => ['sometimes', 'email', 'max:150'],
-            'celular_recuperacion' => ['sometimes', 'regex:/^[67]\d{7}$/'],
-        ], ['celular_recuperacion.regex' => 'El celular debe tener 8 dígitos, de 60000000 a 79999999.']);
+            'celular_recuperacion' => ['sometimes', 'regex:/^[5-7]\d{7}$/'],
+        ], ['celular_recuperacion.regex' => 'El celular debe tener 8 dígitos, de 50000000 a 79999999.']);
         if ($v->fails()) {
             foreach ($v->errors()->all() as $error) {
                 $this->error($error);

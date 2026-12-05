@@ -41,13 +41,18 @@
     <div class="venta-modal-pago">
       <div class="field">
         <label for="venta-directa-forma-pago">Forma de pago</label>
-        <select id="venta-directa-forma-pago" name="forma_pago">
+        <select id="venta-directa-forma-pago" name="forma_pago" data-pago-mixto-select>
           @foreach (\App\Models\Venta::FORMAS_PAGO as $formaPago)
-          <option value="{{ $formaPago }}" {{ old('forma_pago', 'Efectivo') === $formaPago ? 'selected' : '' }}>{{ $formaPago }}</option>
+          <option value="{{ $formaPago }}" data-pago-mixto="{{ \App\Models\Venta::esFormaPagoMixta($formaPago) ? 'true' : 'false' }}"
+                  data-pago-digital-etiqueta="{{ $formaPago === 'Transaccion-Efectivo' ? 'Transacción' : 'QR' }}"
+                  {{ old('forma_pago', 'Efectivo') === $formaPago ? 'selected' : '' }}>
+            {{ $formaPago === 'Transaccion-Efectivo' ? 'Transacción-Efectivo' : $formaPago }}
+          </option>
           @endforeach
         </select>
       </div>
     </div>
+    @include('partials.pago-mixto', ['selectId' => 'venta-directa-forma-pago', 'campoDigital' => 'pago_digital', 'campoEfectivo' => 'pago_efectivo'])
     <div class="form-row venta-modal-footer">
       <div class="field">
         <label for="venta-directa-descuento">Descuento (Bs)</label>
@@ -112,9 +117,13 @@
     <div class="venta-modal-pago">
       <div class="field">
         <label for="pedido-forma-pago">Forma de pago del saldo</label>
-        <select id="pedido-forma-pago" name="forma_pago">
+        <select id="pedido-forma-pago" name="forma_pago" data-pago-mixto-select>
           @foreach (\App\Models\Venta::FORMAS_PAGO as $formaPago)
-          <option value="{{ $formaPago }}" {{ old('forma_pago', 'Efectivo') === $formaPago ? 'selected' : '' }}>{{ $formaPago }}</option>
+          <option value="{{ $formaPago }}" data-pago-mixto="{{ \App\Models\Venta::esFormaPagoMixta($formaPago) ? 'true' : 'false' }}"
+                  data-pago-digital-etiqueta="{{ $formaPago === 'Transaccion-Efectivo' ? 'Transacción' : 'QR' }}"
+                  {{ old('forma_pago', 'Efectivo') === $formaPago ? 'selected' : '' }}>
+            {{ $formaPago === 'Transaccion-Efectivo' ? 'Transacción-Efectivo' : $formaPago }}
+          </option>
           @endforeach
         </select>
       </div>
@@ -126,6 +135,7 @@
         <div class="hint">La venta se registra recién al confirmar el cobro del saldo.</div>
       </div>
     </div>
+    @include('partials.pago-mixto', ['selectId' => 'pedido-forma-pago', 'campoDigital' => 'pago_digital', 'campoEfectivo' => 'pago_efectivo'])
     <div class="form-row venta-modal-footer">
       <div class="field">
         <label for="pedido-modal-descuento">Descuento en el comprobante (Bs)</label>
@@ -221,7 +231,7 @@
         @forelse ($historial as $v)
         <tr>
           <td class="num muted">{{ $v->id }}</td>
-          <td><strong>{{ $v->cliente->nombre ?? '—' }}</strong></td>
+          <td><strong>{{ $v->nombre_cliente ?? '—' }}</strong></td>
           <td class="muted">{{ $v->usuario->nombre ?? '—' }}</td>
           <td class="num muted nowrap">{{ fechaCorta($v->fecha) }}</td>
           <td class="muted">{{ $v->items_texto }}</td>
@@ -232,7 +242,7 @@
               <strong>{{ dinero($v->total) }}</strong>
             @endif
           </td>
-          <td class="muted">{{ $v->forma_pago }}</td>
+          <td class="muted">{{ $v->forma_pago_detalle }}</td>
           <td class="nowrap">
             <div class="row-actions row-actions-linea">
               <a class="btn btn-outline btn-small" href="{{ route('facturas.show', $v) }}" target="_blank" rel="noopener noreferrer">{{ icono('documento', 14) }} Comprobante</a>
@@ -242,7 +252,7 @@
                 <form method="POST" action="{{ route('ventas.anular', $v) }}">
                   @csrf
                   <button type="submit" class="btn btn-wine btn-small"
-                          data-confirm="¿Aprobar la anulación de la venta Nº {{ $v->id }} de {{ $v->cliente->nombre ?? 'este cliente' }}? El stock vuelve al inventario{{ $v->pedido ? ' y el pedido Nº ' . $v->pedido->id . ' vuelve a Listo' : '' }}. No se puede deshacer.">Aprobar</button>
+                          data-confirm="¿Aprobar la anulación de la venta Nº {{ $v->id }} de {{ $v->nombre_cliente ?? 'este cliente' }}? El stock vuelve al inventario{{ $v->pedido ? ' y el pedido Nº ' . $v->pedido->id . ' vuelve a Listo' : '' }}. No se puede deshacer.">Aprobar</button>
                 </form>
                 <form method="POST" action="{{ route('ventas.anulacion.rechazar', $v) }}">
                   @csrf
@@ -254,7 +264,7 @@
                 {{-- El motivo se escribe en el modal "anulacion-modal" (al pie de la vista), que envía a esta misma ruta. --}}
                 <button type="button" class="btn btn-wine btn-small" data-abrir-dialogo="anulacion-modal"
                         data-accion="{{ route('ventas.anulacion.solicitar', $v) }}"
-                        data-etiqueta="Nº {{ $v->id }} · {{ $v->cliente->nombre ?? 'Cliente' }} · {{ dinero($v->total) }}">Solicitar anulación</button>
+                        data-etiqueta="Nº {{ $v->id }} · {{ $v->nombre_cliente ?? 'Cliente' }} · {{ dinero($v->total) }}">Solicitar anulación</button>
               @endif
             </div>
             @if ($v->anulacion_pendiente)

@@ -21,6 +21,7 @@
     initVentaModalCompletion();
     initPedidoSaleModal();
     initResumenCobro();
+    initFormasPagoMixtas();
     initInventoryIngress();
     initColorOtro();
     initSearchShortcut();
@@ -38,6 +39,51 @@
   });
 
   /* Reporte semanal: al cambiar el mes, rehace "Semana 1..5" con sus fechas (bloques de 7 días). */
+  function initFormasPagoMixtas() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-pago-mixto-select]'), function (select) {
+      var campos = document.querySelector('[data-pago-mixto-campos="' + select.id + '"]');
+      if (!campos) return;
+      var digital = campos.querySelector('[data-pago-digital]');
+      var efectivo = campos.querySelector('[data-pago-efectivo]');
+      var etiquetaDigital = campos.querySelector('[data-pago-digital-etiqueta]');
+      var formulario = select.form;
+
+      function montoEsperado() {
+        var resumenPedido = formulario.querySelector('[data-resumen-saldo]');
+        if (resumenPedido) {
+          var saldoTexto = resumenPedido.textContent.replace(/[^\d.,-]/g, '').replace(',', '.');
+          return parseFloat(saldoTexto) || 0;
+        }
+        var totalVenta = formulario.querySelector('[data-venta-total]');
+        if (totalVenta) {
+          var totalTexto = totalVenta.textContent.replace(/[^\d.,-]/g, '').replace(',', '.');
+          return parseFloat(totalTexto) || 0;
+        }
+        var adelanto = formulario.querySelector('[name="adelanto"]');
+        return adelanto ? (parseFloat(adelanto.value) || 0) : 0;
+      }
+
+      function actualizar() {
+        var opcion = select.selectedOptions[0];
+        var mixto = opcion && opcion.getAttribute('data-pago-mixto') === 'true';
+        var requiereDesglose = Boolean(mixto && montoEsperado() > 0);
+        campos.hidden = !mixto;
+        digital.required = requiereDesglose;
+        efectivo.required = requiereDesglose;
+        digital.disabled = !requiereDesglose;
+        efectivo.disabled = !requiereDesglose;
+        if (mixto && etiquetaDigital) {
+          etiquetaDigital.textContent = opcion.getAttribute('data-pago-digital-etiqueta') || 'QR';
+        }
+      }
+
+      select.addEventListener('change', actualizar);
+      formulario.addEventListener('input', actualizar);
+      formulario.addEventListener('change', actualizar);
+      actualizar();
+    });
+  }
+
   function initSemanasDelMes() {
     Array.prototype.forEach.call(document.querySelectorAll('select[data-mes-semanas]'), function (mes) {
       var semana = mes.form && mes.form.querySelector('select[data-semanas]');
@@ -712,23 +758,32 @@
 
   function initClientModal() {
     var dialog = document.getElementById('cliente-modal');
-    if (!dialog || typeof dialog.showModal !== 'function') return;
+    if (dialog && typeof dialog.showModal === 'function') {
+      var openButton = document.querySelector('[data-cliente-modal-open]');
+      if (openButton) {
+        openButton.addEventListener('click', function () {
+          if (!dialog.open) dialog.showModal();
+        });
+      }
 
-    var openButton = document.querySelector('[data-cliente-modal-open]');
-    if (openButton) {
-      openButton.addEventListener('click', function () {
-        if (!dialog.open) dialog.showModal();
+      var closeButton = dialog.querySelector('[data-cliente-modal-close]');
+      if (closeButton) closeButton.addEventListener('click', function () { dialog.close(); });
+
+      dialog.addEventListener('click', function (event) {
+        if (event.target === dialog) dialog.close();
       });
+
+      if (dialog.hasAttribute('data-open-on-load')) dialog.showModal();
     }
 
-    var closeButton = dialog.querySelector('[data-cliente-modal-close]');
-    if (closeButton) closeButton.addEventListener('click', function () { dialog.close(); });
+    var editDialog = document.getElementById('cliente-editar-modal');
+    if (editDialog && typeof editDialog.showModal === 'function') {
+      editDialog.addEventListener('click', function (event) {
+        if (event.target === editDialog) editDialog.close();
+      });
 
-    dialog.addEventListener('click', function (event) {
-      if (event.target === dialog) dialog.close();
-    });
-
-    if (dialog.hasAttribute('data-open-on-load')) dialog.showModal();
+      if (editDialog.hasAttribute('data-open-on-load')) editDialog.showModal();
+    }
   }
 
   function initPedidoModal() {

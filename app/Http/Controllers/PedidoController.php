@@ -76,6 +76,8 @@ class PedidoController extends Controller
         return [
             'pedido_origen_id' => $pedido->id, 'cliente_id' => $pedido->cliente_id, 'adelanto' => $pedido->adelanto,
             'forma_pago_adelanto' => $pedido->forma_pago_adelanto,
+            'adelanto_digital' => $pedido->monto_adelanto_digital,
+            'adelanto_efectivo' => $pedido->monto_adelanto_efectivo,
             'fecha_entrega' => $pedido->fecha_entrega?->gte(today()) ? $pedido->fecha_entrega->toDateString() : '',
             'priorizado' => $pedido->priorizado,
             'productos' => $disponibles->map(fn ($i) => ['producto_id' => $i->producto_id, 'cantidad' => $i->cantidad])->values()->all(),
@@ -90,13 +92,15 @@ class PedidoController extends Controller
             'cliente_corregir' => ['nullable', 'boolean'],
             'cliente_nombre' => ['nullable', 'required_without:cliente_id', 'string', 'max:150'],
             'cliente_documento' => ['nullable', 'required_without:cliente_id', 'string', 'max:50'],
-            'cliente_telefono' => ['nullable', 'regex:/^[67]\d{7}$/'],
+            'cliente_telefono' => ['nullable', 'regex:/^[5-7]\d{7}$/'],
             'cliente_email' => ['nullable', 'email', 'max:150'],
             'fecha_pedido' => ['nullable', 'date'],
             'fecha_entrega' => ['required', 'date', Rule::when($request->filled('fecha_pedido'), 'after_or_equal:fecha_pedido')],
             'estado' => ['required', Rule::in(['Pendiente', 'Listo'])], // "En proceso" lo decide el Administrador
             'adelanto' => ['nullable', 'numeric', 'min:0'],
             'forma_pago_adelanto' => ['nullable', Rule::in(Venta::FORMAS_PAGO)],
+            'adelanto_digital' => ['nullable', 'numeric', 'min:0.01'],
+            'adelanto_efectivo' => ['nullable', 'numeric', 'min:0.01'],
             'priorizado' => ['sometimes', 'boolean'],
             'pedido_origen_id' => ['nullable', 'integer'], // pedido rechazado que se vuelve a hacer
             'productos' => ['required', 'array', 'min:1', 'max:100'],
@@ -110,7 +114,7 @@ class PedidoController extends Controller
             'cliente_id.exists' => 'El cliente seleccionado ya no existe.',
             'cliente_nombre.required_without' => 'Ingresa el nombre completo del cliente.',
             'cliente_documento.required_without' => 'Ingresa el CI/NIT del cliente.',
-            'cliente_telefono.regex' => 'El celular debe tener 8 dígitos, de 60000000 a 79999999 (empieza con 6 o 7).',
+            'cliente_telefono.regex' => 'El celular debe tener 8 dígitos, de 50000000 a 79999999.',
             'fecha_entrega.required' => 'Indica la fecha de entrega.',
             'fecha_entrega.after_or_equal' => 'La fecha de entrega no puede ser anterior a la fecha del pedido.',
         ]);
@@ -138,6 +142,9 @@ class PedidoController extends Controller
         $minimo = Pedido::adelantoMinimo($total);
         if ($adelanto < $minimo) {
             return back()->withInput()->with('error', 'El adelanto debe ser al menos el 50 % del total: Bs ' . number_format($minimo, 2) . '.');
+        }
+        if (!Venta::desglosePagoValido($datos['forma_pago_adelanto'] ?? 'Efectivo', $datos['adelanto_digital'] ?? null, $datos['adelanto_efectivo'] ?? null, $adelanto)) {
+            return back()->withInput()->with('error', 'El desglose del adelanto debe sumar exactamente Bs ' . number_format($adelanto, 2) . ' entre QR o transacción y efectivo.');
         }
         $requerido = collect($lineas)->groupBy('producto_id')
             ->map(fn ($l) => $l->sum('cantidad'))->all();
@@ -171,6 +178,8 @@ class PedidoController extends Controller
                 'fecha_entrega' => $datos['fecha_entrega'],
                 'adelanto' => $adelanto,
                 'forma_pago_adelanto' => $datos['forma_pago_adelanto'] ?? 'Efectivo',
+                'monto_adelanto_digital' => Venta::esFormaPagoMixta($datos['forma_pago_adelanto'] ?? null) ? round((float) $datos['adelanto_digital'], 2) : null,
+                'monto_adelanto_efectivo' => Venta::esFormaPagoMixta($datos['forma_pago_adelanto'] ?? null) ? round((float) $datos['adelanto_efectivo'], 2) : null,
                 'total_pedido' => $total,
                 'estado' => $estado,
                 'listo_at' => $estado === 'Listo' ? now() : null,
@@ -217,7 +226,7 @@ class PedidoController extends Controller
             'cliente_corregir' => ['nullable', 'boolean'],
             'cliente_nombre' => ['nullable', 'required_without:cliente_id', 'string', 'max:150'],
             'cliente_documento' => ['nullable', 'required_without:cliente_id', 'string', 'max:50'],
-            'cliente_telefono' => ['nullable', 'regex:/^[67]\d{7}$/'],
+            'cliente_telefono' => ['nullable', 'regex:/^[5-7]\d{7}$/'],
             'cliente_email' => ['nullable', 'email', 'max:150'],
             // El campo está oculto en el formulario: vacío equivale a "Ninguna".
             'producto_base_id' => [
@@ -233,6 +242,8 @@ class PedidoController extends Controller
             'estado' => ['required', Rule::in(['Pendiente', 'Listo'])], // "En proceso" lo decide el Administrador
             'adelanto' => ['nullable', 'numeric', 'min:0'],
             'forma_pago_adelanto' => ['nullable', Rule::in(Venta::FORMAS_PAGO)],
+            'adelanto_digital' => ['nullable', 'numeric', 'min:0.01'],
+            'adelanto_efectivo' => ['nullable', 'numeric', 'min:0.01'],
             'productos' => ['required', 'array', 'min:1', 'max:' . Pedido::MAXIMO_PRODUCTOS],
             'productos.*' => ['array'],
             'productos.*.nombre' => ['required', 'string', 'max:150'],
@@ -253,7 +264,7 @@ class PedidoController extends Controller
             'cliente_id.exists' => 'El cliente seleccionado ya no existe.',
             'cliente_nombre.required_without' => 'Ingresa el nombre completo del cliente.',
             'cliente_documento.required_without' => 'Ingresa el CI/NIT del cliente.',
-            'cliente_telefono.regex' => 'El celular debe tener 8 dígitos, de 60000000 a 79999999 (empieza con 6 o 7).',
+            'cliente_telefono.regex' => 'El celular debe tener 8 dígitos, de 50000000 a 79999999.',
             'producto_base_id.required' => 'Selecciona un producto genérico como base.',
             'producto_base_id.exists' => 'El producto base seleccionado ya no está activo o no es genérico.',
             'fecha_entrega.required' => 'Indica la fecha de entrega.',
@@ -323,6 +334,9 @@ class PedidoController extends Controller
         if ($adelanto < $minimo) {
             return back()->withInput()->with('error', 'El adelanto debe ser al menos el 50 % del total: Bs ' . number_format($minimo, 2) . '.');
         }
+        if (!Venta::desglosePagoValido($datos['forma_pago_adelanto'] ?? 'Efectivo', $datos['adelanto_digital'] ?? null, $datos['adelanto_efectivo'] ?? null, $adelanto)) {
+            return back()->withInput()->with('error', 'El desglose del adelanto debe sumar exactamente Bs ' . number_format($adelanto, 2) . ' entre QR o transacción y efectivo.');
+        }
 
         $registrado = DB::transaction(function () use ($datos, $lineas, $total, $adelanto, $origen) {
             // Con bloqueo: dos envíos a la vez no deben crear dos reemplazos del mismo rechazado.
@@ -347,6 +361,8 @@ class PedidoController extends Controller
                 'fecha_entrega' => $datos['fecha_entrega'],
                 'adelanto' => $adelanto,
                 'forma_pago_adelanto' => $datos['forma_pago_adelanto'] ?? 'Efectivo',
+                'monto_adelanto_digital' => Venta::esFormaPagoMixta($datos['forma_pago_adelanto'] ?? null) ? round((float) $datos['adelanto_digital'], 2) : null,
+                'monto_adelanto_efectivo' => Venta::esFormaPagoMixta($datos['forma_pago_adelanto'] ?? null) ? round((float) $datos['adelanto_efectivo'], 2) : null,
                 'total_pedido' => $total,
                 'estado' => $datos['estado'],
                 'tipo_pedido' => 'personalizado',
@@ -417,6 +433,8 @@ class PedidoController extends Controller
             'fecha_entrega' => $pedido->fecha_entrega?->gte(today()) ? $pedido->fecha_entrega->toDateString() : '',
             'adelanto' => $pedido->adelanto,
             'forma_pago_adelanto' => $pedido->forma_pago_adelanto,
+            'adelanto_digital' => $pedido->monto_adelanto_digital,
+            'adelanto_efectivo' => $pedido->monto_adelanto_efectivo,
             'productos' => $productos->values()->all(),
         ];
     }

@@ -22,13 +22,20 @@ class Pdfs
         $pdf->texto(50, 725, 'Fecha: ' . $venta->fecha->format('Y-m-d'));
         $pdf->texto(380, 740, 'Bordados T&O');
         $pdf->texto(380, 725, 'Atendido por: ' . ($venta->usuario->nombre ?? 'Sistema'));
-        $pdf->texto(380, 710, 'Forma de pago: ' . $venta->forma_pago);
-        $pdf->texto(50, 690, 'Cliente: ' . ($venta->cliente->nombre ?? 'Cliente'));
+        if (Venta::esFormaPagoMixta($venta->forma_pago)) {
+            $digital = $venta->forma_pago === 'QR-Efectivo' ? 'QR' : 'Transacción';
+            $pdf->texto(380, 710, 'Forma de pago: ' . $digital . ' + Efectivo');
+            $pdf->texto(380, 695, $digital . ' Bs ' . number_format((float) $venta->monto_pago_digital, 2)
+                . ' + Efectivo Bs ' . number_format((float) $venta->monto_pago_efectivo, 2));
+        } else {
+            $pdf->texto(380, 710, 'Forma de pago: ' . $venta->forma_pago_detalle);
+        }
+        $pdf->texto(50, 690, 'Cliente: ' . ($venta->nombre_cliente ?? 'Cliente'));
         $yDatoCliente = 675;
-        $pdf->texto(50, $yDatoCliente, 'NIT: ' . ($venta->cliente->documento ?: '—'));
+        $pdf->texto(50, $yDatoCliente, 'NIT: ' . ($venta->documento_cliente ?: '—'));
         $yDatoCliente -= 15;
-        if ($venta->cliente?->telefono) {
-            $pdf->texto(50, $yDatoCliente, 'Tel: ' . $venta->cliente->telefono);
+        if ($venta->telefono_cliente) {
+            $pdf->texto(50, $yDatoCliente, 'Tel: ' . $venta->telefono_cliente);
         }
 
         $encabezado = function () use ($pdf, &$y) {
@@ -96,7 +103,7 @@ class Pdfs
                 $y = 705;
             }
             $items = $v->detalles->map(fn ($d) => $d->cantidad . 'x ' . ($d->producto->nombre ?? ''))->implode(', ');
-            $linea = $v->id . ' | ' . ($v->cliente->nombre ?? '') . ' | ' . $v->fecha->format('Y-m-d') . ' | ' . $items;
+            $linea = $v->id . ' | ' . ($v->nombre_cliente ?? '') . ' | ' . $v->fecha->format('Y-m-d') . ' | ' . $items;
             $pdf->texto(50, $y, mb_substr($linea, 0, 100), 8);
             $pdf->texto(470, $y, $v->anulada ? 'ANULADA' : self::bs($v->total), 8);
             $y -= 15;

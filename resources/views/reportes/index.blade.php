@@ -298,7 +298,7 @@
         <tr>
           <td class="num muted nowrap">{{ fechaCorta($d->venta->fecha) }}</td>
           <td class="num muted">{{ $d->venta_id }}</td>
-          <td><strong>{{ $d->venta->cliente->nombre ?? '—' }}</strong></td>
+          <td><strong>{{ $d->venta->nombre_cliente ?? '—' }}</strong></td>
           <td>{{ $d->producto->nombre ?? '—' }}</td>
           <td class="muted">{{ $d->producto->categoria ?? '—' }}</td>
           <td class="muted">{{ $d->producto->color ?? '—' }}</td>

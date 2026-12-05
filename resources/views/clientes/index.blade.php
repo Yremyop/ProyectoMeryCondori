@@ -18,7 +18,7 @@
 @endsection
 
 @section('contenido')
-<div class="clientes-grid{{ $editando ? '' : ' clientes-grid--single' }}">
+<div class="clientes-grid clientes-grid--single">
 
   <div class="card card-flush" data-live-results="clientes" aria-live="polite">
     <div class="card-head">
@@ -77,45 +77,52 @@
     {{ $clientes->links('partials.paginacion') }}
   </div>
 
-  @if ($editando)
-  <div class="modal-form">
-    <h3>Editar cliente</h3>
-    <form method="POST" action="{{ route('clientes.update', $editando) }}">
-      @csrf
-      @method('PUT')
-      <input type="hidden" name="buscar" value="{{ $buscar }}">
-      <input type="hidden" name="page" value="{{ $clientes->currentPage() }}">
-
-      <div class="field">
-        <label>Nombre completo</label>
-        <input type="text" name="nombre" value="{{ old('nombre', $editando->nombre) }}" required data-solo-texto title="Solo texto, sin números">
-        @error('nombre')<div class="field-error">{{ $message }}</div>@enderror
-      </div>
-
-      <div class="field">
-        <label>Carnet / NIT</label>
-        <input type="text" name="documento" value="{{ old('documento', $editando->documento) }}" required>
-      </div>
-
-      <div class="field">
-        <label>Celular</label>
-        <input type="tel" name="telefono" value="{{ old('telefono', $editando->telefono) }}" inputmode="numeric" maxlength="8" pattern="[67][0-9]{7}" title="8 dígitos, de 60000000 a 79999999" placeholder="70000000">
-      </div>
-
-      <div class="field">
-        <label>Email</label>
-        <input type="email" name="email" value="{{ old('email', $editando->email) }}">
-      </div>
-
-      <div class="form-actions">
-        <button type="submit" class="btn btn-primary btn-block">Guardar cambios</button>
-        <a href="{{ route('clientes.index', ['buscar' => $buscar, 'page' => $clientes->currentPage()]) }}" class="btn btn-outline btn-block">Cancelar edición</a>
-      </div>
-    </form>
-  </div>
-  @endif
-
 </div>
+
+@if ($editando)
+<dialog class="app-dialog cliente-modal" id="cliente-editar-modal" aria-labelledby="cliente-editar-modal-title" data-open-on-load>
+  <div class="app-dialog-head">
+    <h3 id="cliente-editar-modal-title">Editar cliente</h3>
+    <a class="app-dialog-close" href="{{ route('clientes.index', ['buscar' => $buscar, 'page' => $clientes->currentPage()]) }}"
+       aria-label="Cancelar edición" title="Cancelar edición">&times;</a>
+  </div>
+  <form method="POST" action="{{ route('clientes.update', $editando) }}">
+    @csrf
+    @method('PUT')
+    <input type="hidden" name="buscar" value="{{ $buscar }}">
+    <input type="hidden" name="page" value="{{ $clientes->currentPage() }}">
+
+    <div class="field">
+      <label for="cliente-editar-nombre">Nombre completo</label>
+      <input id="cliente-editar-nombre" type="text" name="nombre" value="{{ old('nombre', $editando->nombre) }}" required data-solo-texto title="Solo texto, sin números">
+      @error('nombre')<div class="field-error">{{ $message }}</div>@enderror
+    </div>
+
+    <div class="field">
+      <label for="cliente-editar-documento">Carnet / NIT</label>
+      <input id="cliente-editar-documento" type="text" name="documento" value="{{ old('documento', $editando->documento) }}" required>
+      @error('documento')<div class="field-error">{{ $message }}</div>@enderror
+    </div>
+
+    <div class="field">
+      <label for="cliente-editar-telefono">Celular</label>
+      <input id="cliente-editar-telefono" type="tel" name="telefono" value="{{ old('telefono', $editando->telefono) }}" inputmode="numeric" maxlength="8" pattern="[5-7][0-9]{7}" title="8 dígitos, de 50000000 a 79999999" placeholder="50000000">
+      @error('telefono')<div class="field-error">{{ $message }}</div>@enderror
+    </div>
+
+    <div class="field">
+      <label for="cliente-editar-email">Email</label>
+      <input id="cliente-editar-email" type="email" name="email" value="{{ old('email', $editando->email) }}">
+      @error('email')<div class="field-error">{{ $message }}</div>@enderror
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary btn-block">Guardar cambios</button>
+      <a href="{{ route('clientes.index', ['buscar' => $buscar, 'page' => $clientes->currentPage()]) }}" class="btn btn-outline btn-block">Cancelar edición</a>
+    </div>
+  </form>
+</dialog>
+@endif
 
 @can('clientes.registrar')
 <dialog class="app-dialog cliente-modal" id="cliente-modal" aria-labelledby="cliente-modal-title"
@@ -153,7 +160,7 @@
     <div class="field">
       <label for="cliente-telefono">CELULAR</label>
       <input id="cliente-telefono" type="tel" name="telefono" value="{{ $editando ? '' : old('telefono') }}"
-             inputmode="numeric" maxlength="8" pattern="[67][0-9]{7}" title="8 dígitos, de 60000000 a 79999999" placeholder="70000000"
+             inputmode="numeric" maxlength="8" pattern="[5-7][0-9]{7}" title="8 dígitos, de 50000000 a 79999999" placeholder="50000000"
              @if (!$editando && $errors->has('telefono')) aria-invalid="true" aria-describedby="cliente-telefono-error" @endif>
       @if (!$editando) @error('telefono')<div class="field-error" id="cliente-telefono-error">{{ $message }}</div>@enderror @endif
     </div>

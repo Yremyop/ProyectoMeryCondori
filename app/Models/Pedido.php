@@ -36,7 +36,8 @@ class Pedido extends Model
     ];
 
     protected $fillable = [
-        'cliente_id', 'producto_base_id', 'diseno', 'tamano', 'colores', 'fecha_entrega', 'adelanto', 'forma_pago_adelanto', 'total_pedido', 'estado', 'created_at',
+        'cliente_id', 'producto_base_id', 'diseno', 'tamano', 'colores', 'fecha_entrega', 'adelanto', 'forma_pago_adelanto',
+        'monto_adelanto_digital', 'monto_adelanto_efectivo', 'total_pedido', 'estado', 'created_at',
         'entregado_at', 'venta_id', 'tipo_pedido', 'priorizado',
         'aprobacion', 'aprobacion_motivo', 'aprobado_por', 'aprobado_at', 'color_fondo', 'pedido_origen_id', 'listo_por', 'listo_at',
     ];
@@ -50,7 +51,7 @@ class Pedido extends Model
     {
         return [
             'fecha_entrega' => 'date', 'entregado_at' => 'date', 'created_at' => 'datetime', 'aprobado_at' => 'datetime', 'listo_at' => 'datetime',
-            'adelanto' => 'float', 'total_pedido' => 'float',
+            'adelanto' => 'float', 'monto_adelanto_digital' => 'float', 'monto_adelanto_efectivo' => 'float', 'total_pedido' => 'float',
             'priorizado' => 'boolean',
         ];
     }
@@ -131,6 +132,17 @@ class Pedido extends Model
     public function getSaldoAttribute(): float
     {
         return $this->total_pedido - $this->adelanto;
+    }
+
+    public function getDesgloseAdelantoAttribute(): ?string
+    {
+        if (!Venta::esFormaPagoMixta($this->forma_pago_adelanto)) {
+            return null;
+        }
+        $digital = $this->forma_pago_adelanto === 'QR-Efectivo' ? 'QR' : 'Transacción';
+
+        return $digital . ' + Efectivo (' . $digital . ': Bs ' . number_format((float) $this->monto_adelanto_digital, 2)
+            . ' + Efectivo: Bs ' . number_format((float) $this->monto_adelanto_efectivo, 2) . ')';
     }
 
     /**

@@ -77,6 +77,50 @@ class ModulosTest extends TestCase
         $this->assertSame('Juan Pérez', $cliente->fresh()->nombre);
     }
 
+    public function test_ventas_conservan_los_datos_del_cliente_que_se_usaron_al_vender(): void
+    {
+        $cliente = $this->cliente([
+            'nombre' => 'Juan Peres',
+            'documento' => '111',
+            'telefono' => '50000000',
+            'email' => 'anterior@example.com',
+        ]);
+        $producto = $this->producto(['precio' => 10, 'stock' => 5]);
+        $productos = [['producto_id' => $producto->id, 'cantidad' => 1]];
+
+        $this->post('/ventas', [
+            'cliente_id' => $cliente->id,
+            'productos' => $productos,
+        ])->assertSessionHasNoErrors();
+        $ventaAnterior = Venta::latest('id')->firstOrFail();
+
+        $this->post('/ventas', [
+            'cliente_id' => $cliente->id,
+            'cliente_corregir' => '1',
+            'cliente_nombre' => 'Juan Pérez',
+            'cliente_documento' => '111',
+            'cliente_telefono' => '79999999',
+            'cliente_email' => 'nuevo@example.com',
+            'productos' => $productos,
+        ])->assertSessionHasNoErrors();
+        $ventaNueva = Venta::latest('id')->firstOrFail();
+
+        $this->assertSame(
+            ['Juan Peres', '111', '50000000', 'anterior@example.com'],
+            [$ventaAnterior->nombre_cliente, $ventaAnterior->documento_cliente, $ventaAnterior->telefono_cliente, $ventaAnterior->email_cliente]
+        );
+        $this->assertSame(
+            ['Juan Pérez', '111', '79999999', 'nuevo@example.com'],
+            [$ventaNueva->nombre_cliente, $ventaNueva->documento_cliente, $ventaNueva->telefono_cliente, $ventaNueva->email_cliente]
+        );
+        $this->get(route('facturas.show', $ventaAnterior))->assertOk()
+            ->assertSee('Juan Peres')->assertSee('NIT: 111')->assertSee('Tel. 50000000')
+            ->assertDontSee('Juan Pérez')->assertDontSee('79999999');
+        $this->get(route('facturas.show', $ventaNueva))->assertOk()
+            ->assertSee('Juan Pérez')->assertSee('NIT: 111')->assertSee('Tel. 79999999');
+        $this->get(route('buscar', ['q' => 'Juan Peres']))->assertOk()->assertSee('Juan Peres');
+    }
+
     public function test_el_comprobante_de_venta_no_se_llama_factura_en_pantalla(): void
     {
         $p = $this->producto(['precio' => 10, 'stock' => 3]);
@@ -150,10 +194,12 @@ class ModulosTest extends TestCase
         $this->assertSame('70000001', $ana->telefono);
         $this->get(route('clientes.index'))->assertOk()->assertSee('Ana');
 
-        // Celular boliviano: 8 dígitos, de 60000000 a 79999999.
-        foreach (['7000000', '50000000', '59999999', '80000000', '7000000a', '700000011'] as $malo) {
+        // Celular boliviano: 8 dígitos, de 50000000 a 79999999.
+        foreach (['7000000', '49999999', '80000000', '7000000a', '700000011'] as $malo) {
             $this->post('/clientes', ['nombre' => 'X', 'documento' => '999', 'telefono' => $malo])->assertSessionHasErrors('telefono');
         }
+        $this->put("/clientes/{$ana->id}", ['nombre' => 'Ana', 'documento' => '123456', 'telefono' => '50000000'])->assertSessionHasNoErrors();
+        $this->put("/clientes/{$ana->id}", ['nombre' => 'Ana', 'documento' => '123456', 'telefono' => '79999999'])->assertSessionHasNoErrors();
 
         // El mismo documento con espacios o guiones para otro cliente se rechaza.
         $this->post('/clientes', ['nombre' => 'Otra', 'documento' => '123- 456'])->assertSessionHasErrors('documento');
@@ -165,6 +211,24 @@ class ModulosTest extends TestCase
 
         $this->delete("/clientes/{$ana->id}")->assertSessionHas('ok');
         $this->assertSame(0, Cliente::count());
+    }
+
+    public function test_editar_cliente_se_muestra_en_una_ventana_flotante(): void
+    {
+        $cliente = $this->cliente(['nombre' => 'Ana Cliente', 'documento' => '123456']);
+        $href = route('clientes.edit', ['cliente' => $cliente, 'buscar' => '', 'page' => 1]);
+
+        $this->get(route('clientes.index'))
+            ->assertOk()
+            ->assertSee('href="' . e($href) . '"', false);
+
+        $this->get($href)
+            ->assertOk()
+            ->assertSee('<dialog class="app-dialog cliente-modal" id="cliente-editar-modal"', false)
+            ->assertSee('data-open-on-load', false)
+            ->assertSee('value="Ana Cliente"', false)
+            ->assertSee('value="123456"', false)
+            ->assertSee(route('clientes.update', $cliente), false);
     }
 
     public function test_busqueda_clientes_esta_en_la_barra_superior_sin_duplicarse(): void
@@ -244,7 +308,7 @@ class ModulosTest extends TestCase
             ->assertSee('CARNET / NIT')
             ->assertSee('CELULAR')
             ->assertSee('EMAIL')
-            ->assertSee('placeholder="70000000"', false)
+            ->assertSee('placeholder="50000000"', false)
             ->assertSee('Registrar cliente')
             ->assertSee('action="' . route('clientes.store') . '"', false);
 
@@ -839,6 +903,7 @@ class ModulosTest extends TestCase
             ->assertDontSee('Agregar producto')
             ->assertSee('Emitir comprobante');
 
+        $cliente->update(['nombre' => 'Cliente Actualizado']);
         $this->post("/ventas/pedido/{$pedido->id}", [
             'cantidades' => [$item->id => 1],
         ])->assertSessionHas('error', 'Las cantidades de un pedido Listo no se pueden editar.');
@@ -855,6 +920,7 @@ class ModulosTest extends TestCase
         $this->assertSame(8, $producto->fresh()->stock);
         $this->assertSame('Entregado', $pedido->fresh()->estado);
         $this->assertEquals(20.0, $venta->total);
+        $this->assertSame('Cliente Actualizado', $venta->nombre_cliente);
         $this->get(route('facturas.show', ['venta' => $venta, 'venta_pedido' => 1]))
             ->assertOk()
             ->assertSee('data-venta-modal-completada', false);
@@ -3119,8 +3185,14 @@ class ModulosTest extends TestCase
         $p = $this->producto(['precio' => 10, 'stock' => 10]);
         $pedido = $this->crearPedido($this->cliente(), $p, 4, 25, 'Listo'); // total 40, adelanto 25
 
-        $this->post("/ventas/pedido/{$pedido->id}", ['descuento' => 15])->assertSessionHasNoErrors(); // 40 - 15 - 25 = 0
+        $this->post("/ventas/pedido/{$pedido->id}", [
+            'descuento' => 15,
+            'forma_pago' => 'QR-Efectivo',
+        ])->assertSessionHasNoErrors(); // 40 - 15 - 25 = 0
         $this->assertSame('Entregado', $pedido->fresh()->estado);
+        $venta = Venta::firstOrFail();
+        $this->assertSame(0.0, $venta->monto_pago_digital);
+        $this->assertSame(0.0, $venta->monto_pago_efectivo);
     }
 
     public function test_forma_de_pago_se_guarda_se_valida_y_se_muestra(): void
@@ -3147,14 +3219,114 @@ class ModulosTest extends TestCase
 
         $this->get('/ventas?modal_venta=directa')->assertOk()
             ->assertSee('name="forma_pago"', false)
-            ->assertSee('Efectivo')->assertSee('QR')->assertSee('Transferencia');
+            ->assertSee('Efectivo')->assertSee('QR')->assertSee('Transferencia')
+            ->assertSee('QR-Efectivo')->assertSee('Transacción-Efectivo')
+            ->assertSee('name="pago_digital"', false)
+            ->assertSee('name="pago_efectivo"', false);
 
         $this->get(route('ventas.index', ['modal_venta' => 'pedido', 'editar_pedido_id' => $pedido->id]))->assertOk()
             ->assertSee('name="forma_pago"', false)
             ->assertSee('Efectivo')->assertSee('QR')->assertSee('Transferencia')
+            ->assertSee('QR-Efectivo')->assertSee('Transacción-Efectivo')
             ->assertSee('Total del pedido')->assertSee('Adelanto recibido')->assertSee('Saldo por cobrar')
             ->assertSee('name="saldo_cobrado"', false)
             ->assertSee('Recibí el pago restante');
+
+        $this->get(route('pedidos.index', ['registrar' => 'definido']))->assertOk()
+            ->assertSee('QR-Efectivo')->assertSee('Transacción-Efectivo')
+            ->assertSee('name="adelanto_digital"', false)
+            ->assertSee('name="adelanto_efectivo"', false);
+        $this->get(route('pedidos.index', ['registrar' => 'personalizado']))->assertOk()
+            ->assertSee('QR-Efectivo')->assertSee('Transacción-Efectivo')
+            ->assertSee('name="adelanto_digital"', false)
+            ->assertSee('name="adelanto_efectivo"', false);
+    }
+
+    public function test_pago_mixto_de_venta_y_adelanto_se_guarda_con_su_desglose(): void
+    {
+        $producto = $this->producto(['precio' => 10, 'stock' => 10]);
+        $cliente = $this->cliente();
+        $linea = [['producto_id' => $producto->id, 'cantidad' => 4]];
+
+        $this->post('/ventas', [
+            'cliente_id' => $cliente->id,
+            'productos' => $linea,
+            'forma_pago' => 'QR-Efectivo',
+            'pago_digital' => 10,
+            'pago_efectivo' => 29,
+        ])->assertSessionHas('error');
+        $this->assertSame(0, Venta::count());
+        $this->assertSame(10, $producto->fresh()->stock);
+
+        $this->post('/ventas', [
+            'cliente_id' => $cliente->id,
+            'productos' => $linea,
+            'forma_pago' => 'QR-Efectivo',
+            'pago_digital' => 10,
+            'pago_efectivo' => 30,
+        ])->assertSessionHasNoErrors();
+        $ventaDirecta = Venta::firstOrFail();
+        $this->assertSame('QR-Efectivo', $ventaDirecta->forma_pago);
+        $this->assertEquals(10.0, $ventaDirecta->monto_pago_digital);
+        $this->assertEquals(30.0, $ventaDirecta->monto_pago_efectivo);
+        $this->get(route('facturas.show', $ventaDirecta))
+            ->assertSee('QR + Efectivo')
+            ->assertSee('QR: Bs 10.00 + Efectivo: Bs 30.00');
+        $pdfDirecto = $this->get(route('facturas.pdf', $ventaDirecta))->assertOk()->getContent();
+        $this->assertStringContainsString('QR + Efectivo', $pdfDirecto);
+        $this->assertStringContainsString('QR Bs 10.00 + Efectivo Bs 30.00', $pdfDirecto);
+
+        $this->linea($producto->id, 4);
+        $this->registrarPedido([
+            'cliente_id' => $cliente->id,
+            'fecha_pedido' => today()->toDateString(),
+            'fecha_entrega' => today()->addDays(3)->toDateString(),
+            'estado' => 'Pendiente',
+            'adelanto' => 20,
+            'forma_pago_adelanto' => 'Transaccion-Efectivo',
+            'adelanto_digital' => 5,
+            'adelanto_efectivo' => 15,
+        ])->assertSessionHasNoErrors();
+        $pedido = Pedido::latest('id')->firstOrFail();
+        $this->assertEquals(5.0, $pedido->monto_adelanto_digital);
+        $this->assertEquals(15.0, $pedido->monto_adelanto_efectivo);
+        $this->assertSame('Transacción + Efectivo (Transacción: Bs 5.00 + Efectivo: Bs 15.00)', $pedido->desglose_adelanto);
+
+        $this->post("/ventas/pedido/{$pedido->id}", [
+            'saldo_cobrado' => 1,
+            'forma_pago' => 'QR-Efectivo',
+            'pago_digital' => 7,
+            'pago_efectivo' => 13,
+        ])->assertSessionHasNoErrors();
+        $ventaPedido = Venta::where('id', '>', $ventaDirecta->id)->firstOrFail();
+        $this->assertEquals(7.0, $ventaPedido->monto_pago_digital);
+        $this->assertEquals(13.0, $ventaPedido->monto_pago_efectivo);
+    }
+
+    public function test_adelanto_de_pedido_personalizado_guarda_pago_mixto(): void
+    {
+        $base = $this->productoGenerico();
+        $this->postPersonalizado([
+            'cliente_id' => $this->cliente()->id,
+            'producto_base_id' => $base->id,
+            'nombre_producto' => 'Parche combinado',
+            'color' => 'Azul',
+            'descripcion' => 'Diseño de prueba',
+            'cantidad' => 1,
+            'tamano' => 'Mediano',
+            'fecha_entrega' => today()->addDays(3)->toDateString(),
+            'estado' => 'Pendiente',
+            'adelanto' => 10,
+            'forma_pago_adelanto' => 'Transaccion-Efectivo',
+            'adelanto_digital' => 4,
+            'adelanto_efectivo' => 6,
+        ])->assertSessionHasNoErrors();
+
+        $pedido = Pedido::latest('id')->firstOrFail();
+        $this->assertSame('Transaccion-Efectivo', $pedido->forma_pago_adelanto);
+        $this->assertEquals(4.0, $pedido->monto_adelanto_digital);
+        $this->assertEquals(6.0, $pedido->monto_adelanto_efectivo);
+        $this->assertStringContainsString('Transacción: Bs 4.00', $pedido->desglose_adelanto);
     }
 
     // ---------- Reserva de stock por pedidos ----------

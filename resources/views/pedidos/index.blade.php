@@ -57,7 +57,10 @@
           <td class="right">
             {{ dinero($p->adelanto) }}
             @if ($p->forma_pago_adelanto)
-              <div class="muted" style="font-size:11px;">{{ $p->forma_pago_adelanto }}</div>
+              <div class="muted" style="font-size:11px;">{{ $p->forma_pago_adelanto === 'Transaccion-Efectivo' ? 'Transacción-Efectivo' : $p->forma_pago_adelanto }}</div>
+              @if ($p->desglose_adelanto)
+                <div class="muted" style="font-size:11px;">{{ $p->desglose_adelanto }}</div>
+              @endif
             @endif
           </td>
           <td class="right">@if ($p->estado === 'Cancelado')<span class="muted">—</span>@elseif ($p->saldo > 0)<strong>{{ dinero($p->saldo) }}</strong>@else<span class="muted">Pagado</span>@endif</td>
@@ -143,13 +146,18 @@
         </div>
         <div class="field">
           <label for="pedido-definido-forma-pago-adelanto">Forma de pago del adelanto</label>
-          <select id="pedido-definido-forma-pago-adelanto" name="forma_pago_adelanto" required>
+          <select id="pedido-definido-forma-pago-adelanto" name="forma_pago_adelanto" required data-pago-mixto-select>
             @foreach (\App\Models\Venta::FORMAS_PAGO as $formaPago)
-              <option value="{{ $formaPago }}" {{ old('forma_pago_adelanto', 'Efectivo') === $formaPago ? 'selected' : '' }}>{{ $formaPago }}</option>
+              <option value="{{ $formaPago }}" data-pago-mixto="{{ \App\Models\Venta::esFormaPagoMixta($formaPago) ? 'true' : 'false' }}"
+                      data-pago-digital-etiqueta="{{ $formaPago === 'Transaccion-Efectivo' ? 'Transacción' : 'QR' }}"
+                      {{ old('forma_pago_adelanto', 'Efectivo') === $formaPago ? 'selected' : '' }}>
+                {{ $formaPago === 'Transaccion-Efectivo' ? 'Transacción-Efectivo' : $formaPago }}
+              </option>
             @endforeach
           </select>
         </div>
       </div>
+      @include('partials.pago-mixto', ['selectId' => 'pedido-definido-forma-pago-adelanto', 'campoDigital' => 'adelanto_digital', 'campoEfectivo' => 'adelanto_efectivo'])
       <div class="form-actions">
         <button type="submit" class="btn btn-primary btn-block" data-confirm="¿Registrar el pedido de producto definido? Revisa cantidades, fecha de entrega y adelanto.">Confirmar pedido de producto definido</button>
       </div>
@@ -211,13 +219,18 @@
         <div class="form-row">
           <div class="field">
             <label for="pedido-personalizado-forma-pago-adelanto">Forma de pago del adelanto</label>
-            <select id="pedido-personalizado-forma-pago-adelanto" name="forma_pago_adelanto" required>
+            <select id="pedido-personalizado-forma-pago-adelanto" name="forma_pago_adelanto" required data-pago-mixto-select>
               @foreach (\App\Models\Venta::FORMAS_PAGO as $formaPago)
-                <option value="{{ $formaPago }}" {{ old('forma_pago_adelanto', 'Efectivo') === $formaPago ? 'selected' : '' }}>{{ $formaPago }}</option>
+                <option value="{{ $formaPago }}" data-pago-mixto="{{ \App\Models\Venta::esFormaPagoMixta($formaPago) ? 'true' : 'false' }}"
+                        data-pago-digital-etiqueta="{{ $formaPago === 'Transaccion-Efectivo' ? 'Transacción' : 'QR' }}"
+                        {{ old('forma_pago_adelanto', 'Efectivo') === $formaPago ? 'selected' : '' }}>
+                  {{ $formaPago === 'Transaccion-Efectivo' ? 'Transacción-Efectivo' : $formaPago }}
+                </option>
               @endforeach
             </select>
           </div>
         </div>
+        @include('partials.pago-mixto', ['selectId' => 'pedido-personalizado-forma-pago-adelanto', 'campoDigital' => 'adelanto_digital', 'campoEfectivo' => 'adelanto_efectivo'])
         <div class="form-actions">
           <button type="submit" class="btn btn-primary btn-block" data-confirm="¿Registrar este pedido personalizado? Revisa productos, fecha de entrega y adelanto.">Confirmar pedido de producto personalizado</button>
         </div>
