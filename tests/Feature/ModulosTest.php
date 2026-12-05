@@ -1173,6 +1173,18 @@ class ModulosTest extends TestCase
         $htmlPedido = $this->get('/ventas?modal_venta=pedido&editar_pedido_id=' . $pedido->id)->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/<form method="POST" action="[^"]*modal_venta=pedido[^"]*" target="_blank">/', $htmlPedido);
         $this->assertMatchesRegularExpression('/<a class="btn btn-outline btn-small" href="[^"]*modal_venta=pedido">/', $html);
+
+        $venta = Venta::create([
+            'cliente_id' => $pedido->cliente_id,
+            'usuario_id' => $this->vendedor->id,
+            'fecha' => today(),
+            'total' => 10,
+            'descuento' => 0,
+            'forma_pago' => 'Efectivo',
+        ]);
+        $htmlHistorial = $this->get('/ventas')->assertOk()->getContent();
+        $comprobante = e(route('facturas.show', $venta));
+        $this->assertStringContainsString('href="' . $comprobante . '" target="_blank" rel="noopener noreferrer"', $htmlHistorial);
     }
 
     /** Envía un pedido personalizado de un solo producto escrito en plano (como un único bloque del formulario). */

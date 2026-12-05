@@ -235,7 +235,7 @@
           <td class="muted">{{ $v->forma_pago }}</td>
           <td class="nowrap">
             <div class="row-actions row-actions-linea">
-              <a class="btn btn-outline btn-small" href="{{ route('facturas.show', $v) }}">{{ icono('documento', 14) }} Comprobante</a>
+              <a class="btn btn-outline btn-small" href="{{ route('facturas.show', $v) }}" target="_blank" rel="noopener noreferrer">{{ icono('documento', 14) }} Comprobante</a>
               @if ($v->anulacion_pendiente)
                 <span class="chip chip-warn">Anulación solicitada</span>
                 @can('ventas.anular')
