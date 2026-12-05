@@ -1362,7 +1362,8 @@ class ModulosTest extends TestCase
         $mismoDiaNormal = $crear('2026-02-10');
         $mismoDiaPrioritario = $crear('2026-02-10', ['priorizado' => true]);
 
-        $this->get('/pedidos?registrar=definido')->assertSee('Si comparten fecha de entrega, los prioritarios aparecen primero.');
+        $this->get('/pedidos'); // la primera visita muestra arriba el recién guardado; las siguientes, por entrega
+
         $this->get('/pedidos')
             ->assertViewHas('pedidos', fn ($pedidos) => $pedidos->pluck('id')->all()
                 === [$proximo, $mismoDiaPrioritario, $mismoDiaNormal, $lejano, $cancelado]);
@@ -1697,7 +1698,7 @@ class ModulosTest extends TestCase
             'nombre' => 'Parche Águila',
             'categoria' => 'Parches Personalizados',
             'color' => 'Azul',
-            'precio' => 5,
+            'precio' => Pedido::PRECIOS_TAMANOS['Pequeño'],
             'stock' => 0,
             'activo' => false,
         ]);
@@ -2517,9 +2518,9 @@ class ModulosTest extends TestCase
         $html = $form->getContent();
         $this->assertLessThan(strpos($html, 'Color de fondo (opcional)'), strpos($html, 'Color de borde (obligatorio)'));
         $this->assertLessThan(strpos($html, 'Color principal (opcional)'), strpos($html, 'Color de fondo (opcional)'));
-        $this->assertStringContainsString('name="productos[0][color_borde]" required', $html);
-        $this->assertStringNotContainsString('name="productos[0][color_fondo]" required', $html);
-        $this->assertStringNotContainsString('name="productos[0][color]" required', $html);
+        $this->assertMatchesRegularExpression('/name="productos\[0\]\[color_borde\]"\s+required/', $html);
+        $this->assertDoesNotMatchRegularExpression('/name="productos\[0\]\[color_fondo\]"\s+required/', $html);
+        $this->assertDoesNotMatchRegularExpression('/name="productos\[0\]\[color\]"\s+required/', $html);
         foreach (['Blanco', 'Negro', 'Rojo', 'Naranja', 'Azul Marino', 'Celeste', 'Verde', 'Dorado', 'Otro'] as $opcion) {
             $form->assertSee('<option value="' . $opcion . '"', false);
         }

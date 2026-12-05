@@ -286,7 +286,7 @@ class AccesoTest extends TestCase
         $this->get('/inventario')->assertOk()->assertSee('Ingresar productos');
 
         $this->actingAs($this->vendedor());
-        $this->get('/')->assertOk()->assertDontSee('Reportes')->assertDontSee('Usuarios')->assertSee('Nueva venta');
+        $this->get('/')->assertOk()->assertDontSee('Reportes')->assertDontSee('Usuarios')->assertSee('href="' . route('ventas.index') . '"', false);
         $this->get('/productos')->assertOk()->assertDontSee('Nuevo producto')->assertDontSee('Editar');
         $this->get('/inventario')->assertOk()->assertDontSee('Ingresar productos');
         $this->get('/pedidos')->assertOk()->assertSee('<span>Producto definido</span>', false);
