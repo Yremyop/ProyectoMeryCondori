@@ -30,6 +30,15 @@ class ClienteController extends Controller
         ]);
     }
 
+    /** Quién cambió cada dato del cliente y cuándo, lo más reciente primero. */
+    public function historial(Cliente $cliente)
+    {
+        return view('clientes.historial', [
+            'cliente' => $cliente,
+            'cambios' => $cliente->cambios()->with('usuario')->latest('id')->paginate(25),
+        ]);
+    }
+
     public function store(Request $request)
     {
         Cliente::create($this->validar($request));
@@ -65,7 +74,12 @@ class ClienteController extends Controller
         ]);
 
         $datos = $request->validate([
-            'nombre' => ['required', 'string', 'max:150'],
+            'nombre' => ['required', 'string', 'max:150', function ($attr, $valor, $fail) use ($actual) {
+                // Un nombre antiguo que no se toca no impide corregir los otros datos.
+                if (trim($valor) !== trim((string) $actual?->nombre) && !preg_match(Cliente::NOMBRE_VALIDO, trim($valor))) {
+                    $fail(Cliente::ERROR_NOMBRE);
+                }
+            }],
             'documento' => ['required', 'string', 'max:50', function ($attr, $valor, $fail) use ($actual) {
                 $existe = Cliente::conDocumentoNormalizado($valor)
                     ->when($actual, fn ($q) => $q->where('id', '<>', $actual->id))->exists();

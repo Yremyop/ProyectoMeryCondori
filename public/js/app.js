@@ -15,6 +15,8 @@
     initConfirm();
     initProductModal();
     initPedidoModal();
+    initPedidoDefinido();
+    initSoloTexto();
     initDirectSaleModal();
     initVentaModalCompletion();
     initPedidoSaleModal();
@@ -143,6 +145,17 @@
     return valor.toLowerCase();
   }
 
+  /* Campos de nombre (data-solo-texto): los números no llegan a escribirse. El servidor lo vuelve a comprobar. */
+  function initSoloTexto() {
+    document.addEventListener('input', function (event) {
+      var campo = event.target;
+      if (!campo.matches || !campo.matches('[data-solo-texto]') || !/\d/.test(campo.value)) return;
+      var cursor = campo.value.slice(0, campo.selectionStart).replace(/\d/g, '').length;
+      campo.value = campo.value.replace(/\d/g, '');
+      campo.setSelectionRange(cursor, cursor);
+    }, true); // en captura: antes de que otros lean el valor
+  }
+
   function initClienteSelectors() {
     var selectores = document.querySelectorAll('[data-cliente-selector]');
     Array.prototype.forEach.call(selectores, function (selector) {
@@ -160,6 +173,52 @@
       function normalizarDocumento(texto) {
         return normalizarBusqueda(texto).replace(/[\s-]+/g, '');
       }
+
+      var panel = selector.querySelector('[data-cliente-elegido]');
+      var corregir = selector.querySelector('[data-cliente-corregir]');
+      var campos = [[nombre, 'nombre', 'Nombre'], [documento, 'documento', 'CI/NIT'], [telefono, 'telefono', 'Celular'], [email, 'email', 'Email']]
+        .filter(function (c) { return c[0]; });
+
+      function opcionElegida() {
+        return clienteId.value ? selector.querySelector('[data-cliente-opcion-id="' + clienteId.value + '"]') : null;
+      }
+
+      // Con un cliente elegido: dice qué se va a corregir y ofrece deshacer, elegir otro o ver su historial.
+      function mostrarElegido() {
+        var opcion = opcionElegida();
+        panel.hidden = !opcion;
+        if (!opcion) { corregir.value = ''; return; }
+        var distintos = campos.filter(function (c) {
+          return c[0].value.trim() !== (opcion.getAttribute('data-cliente-opcion-' + c[1]) || '').trim();
+        }).map(function (c) {
+          return c[2] + ': «' + (opcion.getAttribute('data-cliente-opcion-' + c[1]) || 'vacío') + '» → «' + (c[0].value.trim() || 'vacío') + '»';
+        });
+        corregir.value = distintos.length ? '1' : '';
+        panel.classList.toggle('is-cambiado', distintos.length > 0);
+        selector.querySelector('[data-cliente-elegido-texto]').textContent = distintos.length
+          ? 'Se corregirá este cliente al guardar (queda en su historial). ' + distintos.join(' · ')
+          : 'Cliente elegido. Si algún dato está mal, corrígelo en estos campos y se guardará con la operación.';
+        selector.querySelector('[data-cliente-deshacer]').hidden = !distintos.length;
+        selector.querySelector('[data-cliente-historial]').href = opcion.getAttribute('data-cliente-opcion-historial');
+      }
+
+      function rellenar(opcion) {
+        campos.forEach(function (c) { c[0].value = opcion.getAttribute('data-cliente-opcion-' + c[1]) || ''; });
+      }
+
+      campos.forEach(function (c) { c[0].addEventListener('input', mostrarElegido); });
+      selector.querySelector('[data-cliente-deshacer]').addEventListener('click', function () {
+        rellenar(opcionElegida());
+        mostrarElegido();
+      });
+      selector.querySelector('[data-cliente-quitar]').addEventListener('click', function (event) {
+        event.stopPropagation();
+        clienteId.value = '';
+        busqueda.value = '';
+        campos.forEach(function (c) { c[0].value = ''; });
+        mostrarElegido();
+        busqueda.focus();
+      });
 
       function filtrar(actualizarCampos) {
         var termino = busqueda.value.trim();
@@ -203,9 +262,10 @@
             nombre.value = '';
             documento.value = termino;
           } else {
-            nombre.value = termino;
+            nombre.value = termino.replace(/\d/g, '');
             documento.value = '';
           }
+          mostrarElegido();
         }
       }
 
@@ -228,13 +288,11 @@
         if (!opcion) return;
 
         clienteId.value = opcion.getAttribute('data-cliente-opcion-id');
-        nombre.value = opcion.getAttribute('data-cliente-opcion-nombre') || '';
-        documento.value = opcion.getAttribute('data-cliente-opcion-documento') || '';
-        if (telefono) telefono.value = opcion.getAttribute('data-cliente-opcion-telefono') || '';
-        if (email) email.value = opcion.getAttribute('data-cliente-opcion-email') || '';
+        rellenar(opcion);
         busqueda.value = nombre.value + (documento.value ? ' — ' + documento.value : '');
         sugerencias.hidden = true;
         if (sinResultados) sinResultados.hidden = true;
+        mostrarElegido();
       });
 
       document.addEventListener('click', function (event) {
@@ -242,6 +300,7 @@
       });
 
       if (busqueda.value.trim() && !clienteId.value) filtrar(false);
+      mostrarElegido();
     });
   }
 
@@ -683,13 +742,11 @@
     if (dialog.hasAttribute('data-open-on-load')) dialog.showModal();
   }
 
-  function initDirectSaleModal() {
-    var dialog = document.getElementById('venta-directa-modal');
-    if (!dialog || typeof dialog.showModal !== 'function') return;
-
-    var list = dialog.querySelector('[data-venta-productos-list]');
-    var template = dialog.querySelector('[data-venta-product-template]');
-    var addButton = dialog.querySelector('[data-venta-product-add]');
+  /** Líneas "producto + cantidad" (venta directa y pedido definido): buscar, agregar, quitar y renumerar. */
+  function initFilasProducto(raiz, prefijo, alCambiarFilas) {
+    var list = raiz.querySelector('[data-venta-productos-list]');
+    var template = raiz.querySelector('[data-venta-product-template]');
+    var addButton = raiz.querySelector('[data-venta-product-add]');
 
     function renumerarProductos() {
       var rows = list.querySelectorAll('[data-venta-product-row]');
@@ -702,42 +759,18 @@
         var removeButton = row.querySelector('[data-venta-product-remove]');
 
         producto.name = 'productos[' + index + '][producto_id]';
-        producto.id = 'venta-modal-producto-' + index;
+        producto.id = prefijo + '-producto-' + index;
         productoLabel.htmlFor = producto.id;
         productoLabel.textContent = 'Producto ' + (index + 1);
-        buscarProducto.id = 'venta-modal-buscar-' + index;
+        buscarProducto.id = prefijo + '-buscar-' + index;
         buscarProducto.setAttribute('aria-controls', producto.id);
         cantidad.name = 'productos[' + index + '][cantidad]';
-        cantidad.id = 'venta-modal-cantidad-' + index;
+        cantidad.id = prefijo + '-cantidad-' + index;
         cantidadLabel.htmlFor = cantidad.id;
         removeButton.hidden = rows.length === 1;
         vincularBusquedaProducto(buscarProducto, producto);
       });
-      recalcularTotales();
-    }
-
-    /** Precio unitario y subtotal por línea, y el total a cobrar con el descuento. */
-    function recalcularTotales() {
-      var bs = function (n) { return 'Bs ' + n.toFixed(2); };
-      var subtotal = 0;
-      Array.prototype.forEach.call(list.querySelectorAll('[data-venta-product-row]'), function (row) {
-        var opcion = row.querySelector('select').selectedOptions[0];
-        var linea = row.querySelector('[data-venta-linea]');
-        var precio = opcion ? parseFloat(opcion.getAttribute('data-precio')) : NaN;
-        var cantidad = parseInt(row.querySelector('input[type="number"]').value, 10);
-        if (isNaN(precio) || isNaN(cantidad) || cantidad < 1) {
-          linea.hidden = true;
-          return;
-        }
-        var importe = Math.round(precio * cantidad * 100) / 100;
-        subtotal += importe;
-        linea.hidden = false;
-        linea.textContent = 'Precio unitario ' + bs(precio) + ' × ' + cantidad + ' = ' + bs(importe);
-      });
-      var descuento = Math.max(0, parseFloat(dialog.querySelector('[name="descuento"]').value) || 0);
-      dialog.querySelector('[data-venta-subtotal]').textContent = bs(subtotal);
-      dialog.querySelector('[data-venta-descuento]').textContent = '− ' + bs(descuento);
-      dialog.querySelector('[data-venta-total]').textContent = bs(Math.max(0, Math.round((subtotal - descuento) * 100) / 100));
+      alCambiarFilas();
     }
 
     function vincularBusquedaProducto(buscarProducto, producto) {
@@ -764,9 +797,6 @@
       buscarProducto.setAttribute('data-search-bound', 'true');
     }
 
-    dialog.addEventListener('input', recalcularTotales);
-    dialog.addEventListener('change', recalcularTotales);
-
     list.addEventListener('click', function (event) {
       var removeButton = event.target.closest('[data-venta-product-remove]');
       if (!removeButton || list.querySelectorAll('[data-venta-product-row]').length <= 1) return;
@@ -782,11 +812,104 @@
       row.querySelector('select').focus();
     });
 
+    renumerarProductos();
+  }
+
+  /** Pedido de producto definido: precio y disponibilidad por línea, total y adelanto mínimo del 50 %. */
+  function initPedidoDefinido() {
+    var form = document.querySelector('[data-pedido-definido]');
+    if (!form) return;
+    var list = form.querySelector('[data-venta-productos-list]');
+    var adelanto = form.querySelector('[name="adelanto"]');
+    var boton = form.querySelector('[type="submit"]');
+    var bs = function (n) { return 'Bs ' + n.toFixed(2); };
+
+    function recalcular() {
+      var filas = Array.prototype.map.call(list.querySelectorAll('[data-venta-product-row]'), function (row) {
+        var opcion = row.querySelector('select').selectedOptions[0];
+        return {
+          opcion: opcion && opcion.value ? opcion : null,
+          cantidad: parseInt(row.querySelector('input[type="number"]').value, 10),
+          linea: row.querySelector('[data-venta-linea]')
+        };
+      });
+      var pedidas = {}; // el mismo producto en dos líneas suma
+      filas.forEach(function (f) {
+        if (f.opcion && f.cantidad > 0) pedidas[f.opcion.value] = (pedidas[f.opcion.value] || 0) + f.cantidad;
+      });
+      var total = 0, completas = 0, faltaStock = false;
+      filas.forEach(function (f) {
+        f.linea.hidden = !(f.opcion && f.cantidad > 0);
+        if (f.linea.hidden) return;
+        var dato = function (n) { return parseFloat(f.opcion.getAttribute('data-' + n)) || 0; };
+        var importe = Math.round(dato('precio') * f.cantidad * 100) / 100;
+        var disponible = Math.max(0, dato('stock') - dato('reservado'));
+        var faltan = Math.max(0, pedidas[f.opcion.value] - disponible);
+        var detalle = f.opcion.getAttribute('data-detalle');
+        total += importe;
+        completas += 1;
+        faltaStock = faltaStock || faltan > 0;
+        f.linea.classList.toggle('is-falta', faltan > 0);
+        f.linea.textContent = 'Precio unitario ' + bs(dato('precio')) + ' × ' + f.cantidad + ' = ' + bs(importe)
+          + ' · Stock ' + dato('stock') + ' · En reserva ' + dato('reservado') + ' · Disponible ' + disponible
+          + ' · ' + (faltan > 0 ? 'Faltan ' + faltan : 'Hay stock') + (detalle ? ' · Reservado por: ' + detalle : '');
+      });
+      total = Math.round(total * 100) / 100;
+      var minimo = Math.ceil(Math.round(total * 50 * 10000) / 10000) / 100;
+      form.querySelector('[data-pedido-total]').textContent = bs(total);
+      form.querySelector('[data-pedido-minimo]').textContent = bs(minimo);
+      form.querySelector('[data-pedido-resultado]').textContent = !completas ? '' : faltaStock
+        ? 'Falta stock en algún producto: el pedido quedará Pendiente, sin reservar nada, y pasará solo a Listo cuando el inventario alcance.'
+        : 'Este pedido quedará Listo: sus cantidades se pondrán en reserva y el stock no baja hasta emitir el comprobante de venta.';
+      adelanto.min = minimo.toFixed(2);
+      var actual = parseFloat(adelanto.value) || 0;
+      if (total > 0 && (!adelanto.value || actual < minimo || actual > total)) adelanto.value = minimo.toFixed(2);
+      boton.setAttribute('data-confirm', '¿Registrar el pedido de producto definido por ' + bs(total) + '? Revisa cantidades, fecha de entrega y adelanto.');
+    }
+
+    initFilasProducto(form, 'pedido-definido', recalcular);
+    list.addEventListener('input', recalcular);
+    list.addEventListener('change', recalcular);
+  }
+
+  function initDirectSaleModal() {
+    var dialog = document.getElementById('venta-directa-modal');
+    if (!dialog || typeof dialog.showModal !== 'function') return;
+
+    var list = dialog.querySelector('[data-venta-productos-list]');
+
+    /** Precio unitario y subtotal por línea, y el total a cobrar con el descuento. */
+    function recalcularTotales() {
+      var bs = function (n) { return 'Bs ' + n.toFixed(2); };
+      var subtotal = 0;
+      Array.prototype.forEach.call(list.querySelectorAll('[data-venta-product-row]'), function (row) {
+        var opcion = row.querySelector('select').selectedOptions[0];
+        var linea = row.querySelector('[data-venta-linea]');
+        var precio = opcion ? parseFloat(opcion.getAttribute('data-precio')) : NaN;
+        var cantidad = parseInt(row.querySelector('input[type="number"]').value, 10);
+        if (isNaN(precio) || isNaN(cantidad) || cantidad < 1) {
+          linea.hidden = true;
+          return;
+        }
+        var importe = Math.round(precio * cantidad * 100) / 100;
+        subtotal += importe;
+        linea.hidden = false;
+        linea.textContent = 'Precio unitario ' + bs(precio) + ' × ' + cantidad + ' = ' + bs(importe);
+      });
+      var descuento = Math.max(0, parseFloat(dialog.querySelector('[name="descuento"]').value) || 0);
+      dialog.querySelector('[data-venta-subtotal]').textContent = bs(subtotal);
+      dialog.querySelector('[data-venta-descuento]').textContent = '− ' + bs(descuento);
+      dialog.querySelector('[data-venta-total]').textContent = bs(Math.max(0, Math.round((subtotal - descuento) * 100) / 100));
+    }
+
+    initFilasProducto(dialog, 'venta-modal', recalcularTotales);
+    dialog.addEventListener('input', recalcularTotales);
+    dialog.addEventListener('change', recalcularTotales);
+
     dialog.addEventListener('click', function (event) {
       if (event.target === dialog) dialog.close();
     });
 
-    renumerarProductos();
     if (dialog.hasAttribute('data-open-on-load')) dialog.showModal();
   }
 

@@ -81,7 +81,7 @@
               <span style="font-size:11px;color:var(--wine);font-weight:600;">con retraso ({{ $p->dias_retraso }} {{ $p->dias_retraso === 1 ? 'día' : 'días' }})</span>
             @endif
             @if ($p->venta_id)
-              <a href="{{ route('facturas.show', $p->venta_id) }}" style="font-size:11px;">✓ Facturado</a>
+              <a href="{{ route('facturas.show', $p->venta_id) }}" style="font-size:11px;">✓ Comprobante emitido</a>
             @endif
             @include('pedidos.partials.aprobacion', ['p' => $p])
             </div>
@@ -103,113 +103,47 @@
       <a class="app-dialog-close" href="{{ route('pedidos.index') }}" aria-label="Cerrar ventana" title="Cerrar">&times;</a>
     </div>
     @if ($registro === 'definido')
-    <div class="field"><div class="hint">Si hay stock disponible, el pedido queda Listo y sus cantidades pasan a <b>reserva</b>: siguen en el inventario y el stock baja solo cuando se factura la venta. Si no alcanza, queda Pendiente y pasa solo a Listo cuando el inventario cubra todas sus cantidades; el stock vuelve a verificarse al vender.</div></div>
+    <div class="field"><div class="hint">Si hay stock disponible, el pedido queda Listo y sus cantidades pasan a <b>reserva</b>: siguen en el inventario y el stock baja solo cuando se emite el comprobante de venta. Si no alcanza, queda Pendiente y pasa solo a Listo cuando el inventario cubra todas sus cantidades; el stock vuelve a verificarse al vender.</div></div>
 
-    <form id="pedido-definido-form" method="POST" action="{{ route('pedidos.store') }}">
+    <form id="pedido-definido-form" method="POST" action="{{ route('pedidos.store') }}" data-pedido-definido>
       @csrf
       <input type="hidden" name="estado" value="Pendiente">
       <input type="hidden" name="pedido_origen_id" value="{{ old('pedido_origen_id') }}">
-    </form>
-    @include('partials.cliente-selector', ['clientes' => $clientes, 'prefijoCliente' => 'pedido-definido', 'formId' => 'pedido-definido-form'])
+      @include('partials.cliente-selector', ['clientes' => $clientes, 'prefijoCliente' => 'pedido-definido'])
 
-    <form method="POST" action="{{ route('pedidos.carrito.agregar') }}">
-      @csrf
-      <div class="field">
-        <label for="pedido-producto">Producto</label>
-        <input class="pedido-search" type="search" data-filtro="pedido-producto" placeholder="Buscar por código o nombre…" aria-label="Buscar producto">
-        <select name="producto_id" id="pedido-producto" required>
-          @foreach ($productos as $p)
-            <option value="{{ $p->id }}">{{ $p->codigo }} — {{ $p->nombre }} (stock {{ $p->stock }} · en reserva {{ $reservado[$p->id] ?? 0 }})</option>
-          @endforeach
-        </select>
-      </div>
-      <div class="form-row">
-        <div class="field"><label>Cantidad</label><input type="number" name="cantidad" value="1" min="1"></div>
-        <div class="field">
-          <label>&nbsp;</label>
-          <button type="submit" class="btn btn-outline btn-block">Añadir al carrito</button>
-        </div>
-      </div>
-    </form>
-
-    <div class="pedido-form-section">
-      <div class="section-head"><h2>Carrito del pedido</h2></div>
-      @if (empty($carrito))
-        <div class="empty pedido-cart-empty">{{ icono('caja', 26) }}El carrito está vacío.</div>
-      @else
-        @foreach ($carrito as $i => $l)
-          <div class="cart-line">
-            <div class="pedido-cart-line-main">
-              <span>{{ $l['nombre'] }}<br><small class="muted">Precio unitario: {{ dinero($l['precio']) }}</small></span>
-              <form method="POST" action="{{ route('pedidos.carrito.actualizar', $i) }}" class="pedido-cart-quantity">
-                @csrf @method('PATCH')
-                <input type="number" name="cantidad" value="{{ (int)$l['cantidad'] }}" min="0" step="1">
-                <button type="submit" class="btn btn-outline btn-small">Guardar</button>
-              </form>
-            </div>
-            <span class="cart-amount">
-              {{ dinero($l['cantidad'] * $l['precio']) }}
-              <form method="POST" action="{{ route('pedidos.carrito.quitar', $i) }}">
-                @csrf @method('DELETE')
-                <button type="submit" class="btn btn-wine btn-small btn-icon" title="Quitar del carrito" aria-label="Quitar del carrito">{{ icono('cerrar', 13) }}</button>
-              </form>
-            </span>
-          </div>
+      {{-- Productos: la misma forma que en Venta directa. --}}
+      <h4 class="venta-modal-subtitle">Productos</h4>
+      @php
+        $filas = array_values(array_filter((array) old('productos'), 'is_array')) ?: [[]];
+        $comun = ['prefijo' => 'pedido-definido', 'enPedido' => true, 'detalles' => $detallesReserva];
+      @endphp
+      <div class="venta-modal-productos" data-venta-productos-list>
+        @foreach ($filas as $i => $linea)
+          @include('partials.fila-producto', $comun + ['i' => $i, 'linea' => $linea, 'unica' => count($filas) === 1])
         @endforeach
-        <div class="cart-total"><span>Total</span><span>{{ dinero($totalCarrito) }}</span></div>
-
-        <div class="table-responsive pedido-reserva">
-          <table>
-            <thead>
-              <tr>
-                <th>Producto</th><th class="right">Pedido</th><th class="right">Stock</th>
-                <th class="right">En reserva</th><th class="right">Disponible</th><th>Resultado</th>
-              </tr>
-            </thead>
-            <tbody>
-              @foreach ($detalleReserva as $d)
-              <tr>
-                <td>{{ $d['producto']->nombre }}</td>
-                <td class="right">{{ $d['pedido'] }}</td>
-                <td class="right">{{ $d['stock'] }}</td>
-                <td class="right">
-                  {{ $d['reservado'] }}
-                  @foreach ($d['detalle'] as $linea)<div class="muted" style="font-size:11px;">{{ $linea }}</div>@endforeach
-                </td>
-                <td class="right">{{ $d['disponible'] }}</td>
-                <td>
-                  @if ($d['falta'] === 0)
-                    <span class="chip chip-quiet">Hay stock</span>
-                  @else
-                    <span class="chip chip-warn">Faltan {{ $d['falta'] }}</span>
-                  @endif
-                </td>
-              </tr>
-              @endforeach
-            </tbody>
-          </table>
-        </div>
-        @if ($detalleReserva->every(fn ($d) => $d['falta'] === 0))
-          <div class="hint">Este pedido quedará <b>Listo</b>: sus cantidades se pondrán en reserva y el stock no baja hasta facturar la venta.</div>
-        @else
-          <div class="hint">Falta stock en algún producto: el pedido quedará <b>Pendiente</b>, sin reservar nada, y pasará solo a Listo cuando el inventario alcance.</div>
-        @endif
-      @endif
-    </div>
+      </div>
+      <template data-venta-product-template>
+        @include('partials.fila-producto', $comun + ['i' => null, 'linea' => []])
+      </template>
+      <button type="button" class="btn btn-outline btn-small" data-venta-product-add>Agregar otro producto</button>
+      <div class="venta-resumen-cobro">
+        <div><span>Adelanto mínimo (50 %)</span><b data-pedido-minimo>Bs 0.00</b></div>
+        <div class="is-saldo"><span>Total del pedido</span><b data-pedido-total>Bs 0.00</b></div>
+      </div>
+      <div class="hint" data-pedido-resultado></div>
 
     <div class="pedido-form-section">
       <div class="form-row">
-        <div class="field"><label>Fecha de entrega</label><input type="date" name="fecha_entrega" value="{{ old('fecha_entrega') }}" form="pedido-definido-form" required></div>
+        <div class="field"><label>Fecha de entrega</label><input type="date" name="fecha_entrega" value="{{ old('fecha_entrega') }}" required></div>
       </div>
       <div class="form-row">
         <div class="field">
           <label>Adelanto (Bs)</label>
-          <input type="number" step="0.01" min="{{ $minimoAdelanto }}" name="adelanto" value="{{ old('adelanto', $minimoAdelanto) }}" form="pedido-definido-form" required>
-          <div class="hint">Mínimo 50 % del total: {{ dinero($minimoAdelanto) }}</div>
+          <input type="number" step="0.01" min="0" name="adelanto" value="{{ old('adelanto') }}" required>
         </div>
         <div class="field">
           <label for="pedido-definido-forma-pago-adelanto">Forma de pago del adelanto</label>
-          <select id="pedido-definido-forma-pago-adelanto" name="forma_pago_adelanto" form="pedido-definido-form" required>
+          <select id="pedido-definido-forma-pago-adelanto" name="forma_pago_adelanto" required>
             @foreach (\App\Models\Venta::FORMAS_PAGO as $formaPago)
               <option value="{{ $formaPago }}" {{ old('forma_pago_adelanto', 'Efectivo') === $formaPago ? 'selected' : '' }}>{{ $formaPago }}</option>
             @endforeach
@@ -217,11 +151,12 @@
         </div>
       </div>
       <div class="form-actions">
-        <button type="submit" form="pedido-definido-form" class="btn btn-primary btn-block" data-confirm="¿Registrar el pedido de producto definido por {{ dinero($totalCarrito) }}? Revisa cantidades, fecha de entrega y adelanto.">Confirmar pedido de producto definido</button>
+        <button type="submit" class="btn btn-primary btn-block" data-confirm="¿Registrar el pedido de producto definido? Revisa cantidades, fecha de entrega y adelanto.">Confirmar pedido de producto definido</button>
       </div>
     </div>
+    </form>
     @elseif ($registro === 'personalizado')
-      <div class="field"><div class="hint">Agrega uno o varios productos, cada uno con sus colores y su diseño. Quedan guardados en el pedido y solo van al Catálogo si marcas la casilla; el administrador aprueba el pedido y, cuando lo entrega, queda Listo para facturar. Los personalizados se fabrican a pedido: no usan stock del inventario.</div></div>
+      <div class="field"><div class="hint">Agrega uno o varios productos, cada uno con sus colores y su diseño. Quedan guardados en el pedido y solo van al Catálogo si marcas la casilla; el administrador aprueba el pedido y, cuando lo entrega, queda Listo para emitir su comprobante. Los personalizados se fabrican a pedido: no usan stock del inventario.</div></div>
       <form method="POST" action="{{ route('pedidos.personalizado.store') }}" enctype="multipart/form-data" data-pedido-personalizado>
         @csrf
         <input type="hidden" name="estado" value="Pendiente">

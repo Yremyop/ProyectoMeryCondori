@@ -131,6 +131,7 @@ class VentaController extends Controller
         $this->normalizarDatosCliente($request);
         $datos = $request->validate([
             'cliente_id' => ['nullable', 'integer', 'exists:clientes,id'],
+            'cliente_corregir' => ['nullable', 'boolean'],
             'cliente_nombre' => ['nullable', 'required_without:cliente_id', 'string', 'max:150'],
             'cliente_documento' => ['nullable', 'required_without:cliente_id', 'string', 'max:50'],
             'cliente_telefono' => ['nullable', 'regex:/^[67]\d{7}$/'],
@@ -256,7 +257,7 @@ class VentaController extends Controller
                 // La venta se ejecuta recién cuando se recibió el pago restante (total - descuento - adelanto).
                 $saldo = round($cobro['total'] - $pedido->adelanto, 2);
                 if ($saldo > 0 && !$request->boolean('saldo_cobrado')) {
-                    throw new VentaRechazada('Antes de facturar confirma que recibiste el pago restante: ' . dinero($saldo) . '.');
+                    throw new VentaRechazada('Antes de emitir el comprobante confirma que recibiste el pago restante: ' . dinero($saldo) . '.');
                 }
                 $venta = Venta::create([
                     'cliente_id' => $pedido->cliente_id,

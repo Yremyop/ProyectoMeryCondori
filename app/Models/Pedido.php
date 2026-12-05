@@ -194,7 +194,7 @@ class Pedido extends Model
     /** Texto para avisar al usuario de los pedidos que pasaron solos a Listo ('' si no hubo). */
     public static function avisoPromovidos(array $ids): string
     {
-        return $ids === [] ? '' : ' Pasaron a Listo y ya se pueden facturar: pedido(s) Nº ' . implode(', ', $ids) . '.';
+        return $ids === [] ? '' : ' Pasaron a Listo y ya se puede emitir su comprobante: pedido(s) Nº ' . implode(', ', $ids) . '.';
     }
 
     /** Lo que falta cobrar: 0 si el pedido ya se entregó (se cobró en la venta) o se canceló. */

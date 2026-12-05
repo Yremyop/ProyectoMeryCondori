@@ -27,7 +27,7 @@ class PaginasTest extends TestCase
             '/pedidos', '/reportes', '/reportes?periodo=semanal&desde=2020-01-01&hasta=2099-12-31',
             '/reportes?periodo=diario', '/reportes?pdf=1', '/usuarios',
             '/buscar', '/buscar?q=Juan', '/buscar?q=1', '/buscar?q=zzzzzz',
-            "/ventas/{$venta->id}/factura", "/ventas/{$venta->id}/factura?print=1",
+            "/ventas/{$venta->id}/comprobante", "/ventas/{$venta->id}/comprobante?print=1",
         ];
         foreach ($rutas as $ruta) {
             $this->get($ruta)->assertOk();
@@ -70,7 +70,7 @@ class PaginasTest extends TestCase
         $this->actingAs(Usuario::first());
         $venta = Venta::first();
 
-        foreach (["/ventas/{$venta->id}/factura.pdf", '/ventas/historial.pdf'] as $ruta) {
+        foreach (["/ventas/{$venta->id}/comprobante.pdf", '/ventas/historial.pdf'] as $ruta) {
             $r = $this->get($ruta)->assertOk()->assertHeader('Content-Type', 'application/pdf');
             $this->assertStringStartsWith('%PDF-1.4', $r->getContent());
         }

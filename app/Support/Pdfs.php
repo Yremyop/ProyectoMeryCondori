@@ -17,7 +17,7 @@ class Pdfs
         $venta->loadMissing(['cliente', 'usuario', 'detalles.producto']);
         $pdf = new SimplePdf();
 
-        $pdf->texto(50, 760, 'Factura de venta', 16);
+        $pdf->texto(50, 760, 'Comprobante de venta', 16);
         $pdf->texto(50, 740, 'Nº: #' . $venta->id);
         $pdf->texto(50, 725, 'Fecha: ' . $venta->fecha->format('Y-m-d'));
         $pdf->texto(380, 740, 'Bordados T&O');

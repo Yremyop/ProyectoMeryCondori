@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Factura Nº {{ $venta->id }} · Bordados T&amp;O</title>
+  <title>Comprobante Nº {{ $venta->id }} · Bordados T&amp;O</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -54,7 +54,7 @@
         </div>
       </div>
       <div class="hoja-meta">
-        <div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;">Factura de venta</div>
+        <div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;font-weight:600;">Comprobante de venta</div>
         <div class="n">Nº {{ $venta->id }}</div>
         <div>{{ fechaCorta($venta->fecha) }}</div>
       </div>

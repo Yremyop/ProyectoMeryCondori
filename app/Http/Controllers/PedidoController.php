@@ -20,12 +20,8 @@ use Illuminate\Validation\Rule;
 
 class PedidoController extends Controller
 {
-    private const CARRITO = 'carrito_pedido';
-
     public function index(Request $request)
     {
-        $carrito = $request->session()->get(self::CARRITO, []);
-        $totalCarrito = collect($carrito)->sum(fn ($l) => $l['cantidad'] * $l['precio']);
         $registro = $request->query('registrar');
         if (!in_array($registro, ['definido', 'personalizado'], true) || Gate::denies('pedidos.registrar')) {
             $registro = null;
@@ -38,38 +34,17 @@ class PedidoController extends Controller
             }
             // Salvo que se vuelva de un envío con errores, el formulario se abre con los datos del rechazado (los lee old()).
             if (!$request->session()->hasOldInput()) {
-                $request->session()->now('_old_input', $registro === 'personalizado' ? $this->formularioDesde($rechazado) : [
-                    'pedido_origen_id' => $rechazado->id, 'cliente_id' => $rechazado->cliente_id, 'adelanto' => $rechazado->adelanto,
-                    'forma_pago_adelanto' => $rechazado->forma_pago_adelanto,
-                    'fecha_entrega' => $rechazado->fecha_entrega?->gte(today()) ? $rechazado->fecha_entrega->toDateString() : '',
-                    'priorizado' => $rechazado->priorizado,
-                ]);
+                $request->session()->now('_old_input', $registro === 'personalizado'
+                    ? $this->formularioDesde($rechazado) : $this->formularioDefinidoDesde($request, $rechazado));
             }
         }
 
         $nuevo = (int) $request->session()->get('pedido_nuevo', 0);
         $reservado = Producto::reservadoPorProducto();
-        // Por cada producto del carrito: stock, lo que otros pedidos ya tienen en reserva y si este pedido alcanzaría.
-        $detalleReserva = collect($carrito)->groupBy('producto_id')->map(function ($lineas, $productoId) use ($reservado) {
-            $producto = Producto::find($productoId);
-            if (!$producto) {
-                return null;
-            }
-            $pedido = (int) $lineas->sum('cantidad');
-            $enReserva = (int) ($reservado[$productoId] ?? 0);
-            $disponible = max(0, $producto->stock - $enReserva);
-
-            return [
-                'producto' => $producto, 'pedido' => $pedido, 'stock' => $producto->stock,
-                'reservado' => $enReserva, 'disponible' => $disponible, 'falta' => max(0, $pedido - $disponible),
-                'detalle' => $enReserva > 0 ? $producto->detalleReservas() : [],
-            ];
-        })->filter();
-
         return view('pedidos.index', [
             'registro' => $registro,
             'reservado' => $reservado,
-            'detalleReserva' => $detalleReserva,
+            'detallesReserva' => $registro === 'definido' ? Producto::detallesDeReserva() : [],
             // Por fecha de entrega: la más próxima arriba; los cerrados (entregados/cancelados) al final.
             // Un rechazado que aún no se volvió a hacer sigue arriba: le falta una acción del vendedor.
             'nuevo' => $nuevo,
@@ -85,104 +60,26 @@ class PedidoController extends Controller
             'productosGenericos' => Producto::activos()->genericos()->orderBy('nombre')->get(),
             'colores' => Producto::COLORES,
             'tiposPedido' => Pedido::TIPOS,
-            'carrito' => $carrito,
-            'totalCarrito' => $totalCarrito,
-            'minimoAdelanto' => Pedido::adelantoMinimo(round($totalCarrito, 2)),
             'minimoPersonalizado' => Pedido::adelantoMinimo(5),
         ]);
     }
 
-    public function agregar(Request $request)
+    /** Un pedido definido rechazado escrito como los campos del formulario. Avisa de lo que ya no se puede pedir. */
+    private function formularioDefinidoDesde(Request $request, Pedido $pedido): array
     {
-        $datos = $request->validate([
-            'producto_id' => ['required', 'integer', 'exists:productos,id'],
-            'cantidad' => ['required', 'integer', 'min:1'],
-        ]);
-
-        $producto = Producto::activos()->conStock()->find($datos['producto_id']);
-        if (!$producto) {
-            return back()->with('error', 'Producto no válido.');
+        $vigentes = Producto::activos()->conStock()->whereIn('id', $pedido->items->pluck('producto_id')->filter())->pluck('id')->all();
+        [$disponibles, $faltan] = $pedido->items->partition(fn ($i) => in_array($i->producto_id, $vigentes));
+        if ($faltan->isNotEmpty()) {
+            $request->session()->now('error', 'Ya no está disponible y no se copió: ' . $faltan->pluck('producto_nombre')->implode(', ') . '.');
         }
 
-        // El pedido no reserva stock: se descuenta al convertirlo en venta.
-        $carrito = $request->session()->get(self::CARRITO, []);
-        $carrito[] = $this->lineaCarrito($producto, (int) $datos['cantidad']);
-        $request->session()->put(self::CARRITO, $carrito);
-
-        return back()->with('ok', 'Producto agregado al pedido.');
-    }
-
-    private function lineaCarrito(Producto $producto, int $cantidad): array
-    {
         return [
-            'producto_id' => $producto->id,
-            'codigo' => (string) $producto->codigo,
-            'nombre' => $producto->nombre,
-            'cantidad' => $cantidad,
-            'precio' => (float) $producto->precio,
+            'pedido_origen_id' => $pedido->id, 'cliente_id' => $pedido->cliente_id, 'adelanto' => $pedido->adelanto,
+            'forma_pago_adelanto' => $pedido->forma_pago_adelanto,
+            'fecha_entrega' => $pedido->fecha_entrega?->gte(today()) ? $pedido->fecha_entrega->toDateString() : '',
+            'priorizado' => $pedido->priorizado,
+            'productos' => $disponibles->map(fn ($i) => ['producto_id' => $i->producto_id, 'cantidad' => $i->cantidad])->values()->all(),
         ];
-    }
-
-    /** Vendedor: llena el carrito con los productos de un pedido definido rechazado, para corregirlo y enviarlo de nuevo. */
-    public function rehacer(Request $request, Pedido $pedido)
-    {
-        if ($pedido->tipo_pedido !== 'definido' || !$pedido->se_puede_rehacer) {
-            return redirect()->route('pedidos.index')->with('error', 'Ese pedido no se puede volver a hacer: no está rechazado o ya se hizo de nuevo.');
-        }
-        $carrito = [];
-        $faltan = [];
-        foreach ($pedido->items as $item) {
-            $producto = Producto::activos()->conStock()->find($item->producto_id);
-            if ($producto) {
-                $carrito[] = $this->lineaCarrito($producto, $item->cantidad); // con el precio vigente
-            } else {
-                $faltan[] = $item->producto_nombre;
-            }
-        }
-        $request->session()->put(self::CARRITO, $carrito);
-        $destino = redirect()->route('pedidos.index', ['registrar' => 'definido', 'rehacer' => $pedido->id]);
-
-        return $faltan ? $destino->with('error', 'Ya no está disponible y no se copió: ' . implode(', ', $faltan) . '.') : $destino;
-    }
-
-    public function actualizarCarrito(Request $request, int $indice)
-    {
-        $datos = $request->validate([
-            'cantidad' => ['required', 'integer', 'min:0'],
-        ]);
-
-        $carrito = $request->session()->get(self::CARRITO, []);
-        if (!isset($carrito[$indice])) {
-            return back()->with('error', 'La línea del carrito ya no existe.');
-        }
-
-        $cantidad = (int) $datos['cantidad'];
-        if ($cantidad <= 0) {
-            unset($carrito[$indice]);
-            $request->session()->put(self::CARRITO, array_values($carrito));
-            return back()->with('ok', 'Producto quitado del carrito.');
-        }
-
-        $producto = Producto::activos()->find($carrito[$indice]['producto_id']);
-        if (!$producto) {
-            unset($carrito[$indice]);
-            $request->session()->put(self::CARRITO, array_values($carrito));
-            return back()->with('error', 'Producto no válido.');
-        }
-
-        $carrito[$indice]['cantidad'] = $cantidad;
-        $request->session()->put(self::CARRITO, array_values($carrito));
-
-        return back()->with('ok', 'Cantidad actualizada.');
-    }
-
-    public function quitar(Request $request, int $indice)
-    {
-        $carrito = $request->session()->get(self::CARRITO, []);
-        unset($carrito[$indice]);
-        $request->session()->put(self::CARRITO, array_values($carrito));
-
-        return back();
     }
 
     public function store(Request $request)
@@ -190,6 +87,7 @@ class PedidoController extends Controller
         $this->normalizarDatosCliente($request);
         $datos = $request->validate([
             'cliente_id' => ['nullable', 'integer', 'exists:clientes,id'],
+            'cliente_corregir' => ['nullable', 'boolean'],
             'cliente_nombre' => ['nullable', 'required_without:cliente_id', 'string', 'max:150'],
             'cliente_documento' => ['nullable', 'required_without:cliente_id', 'string', 'max:50'],
             'cliente_telefono' => ['nullable', 'regex:/^[67]\d{7}$/'],
@@ -201,7 +99,14 @@ class PedidoController extends Controller
             'forma_pago_adelanto' => ['nullable', Rule::in(Venta::FORMAS_PAGO)],
             'priorizado' => ['sometimes', 'boolean'],
             'pedido_origen_id' => ['nullable', 'integer'], // pedido rechazado que se vuelve a hacer
+            'productos' => ['required', 'array', 'min:1', 'max:100'],
+            'productos.*' => ['required', 'array:producto_id,cantidad'],
+            'productos.*.producto_id' => ['required', 'integer', 'exists:productos,id'],
+            'productos.*.cantidad' => ['required', 'integer', 'min:1', 'max:100000'],
         ], [
+            'productos.required' => 'Agrega al menos un producto al pedido.',
+            'productos.*.producto_id.required' => 'Selecciona el producto en cada línea.',
+            'productos.*.cantidad.min' => 'La cantidad de cada producto debe ser al menos 1.',
             'cliente_id.exists' => 'El cliente seleccionado ya no existe.',
             'cliente_nombre.required_without' => 'Ingresa el nombre completo del cliente.',
             'cliente_documento.required_without' => 'Ingresa el CI/NIT del cliente.',
@@ -210,19 +115,22 @@ class PedidoController extends Controller
             'fecha_entrega.after_or_equal' => 'La fecha de entrega no puede ser anterior a la fecha del pedido.',
         ]);
 
-        $carrito = $request->session()->get(self::CARRITO, []);
-        if ($carrito === []) {
-            return back()->withInput()->with('error', 'Agrega al menos un producto al pedido.');
+        // Con el precio y la disponibilidad vigentes al confirmar.
+        $ids = array_map(fn ($l) => (int) $l['producto_id'], $datos['productos']);
+        $vigentes = Producto::activos()->conStock()->whereIn('id', $ids)->get()->keyBy('id');
+        $noDisponibles = Producto::whereIn('id', array_diff($ids, $vigentes->keys()->all()))->pluck('nombre');
+        if ($noDisponibles->isNotEmpty()) {
+            return back()->withInput()->with('error', 'Ya no está disponible: ' . $noDisponibles->implode(', ') . '. Cambia o quita esa línea.');
         }
+        $lineas = array_map(function ($l) use ($vigentes) {
+            $producto = $vigentes[(int) $l['producto_id']];
 
-        // El carrito vive en sesión: un producto pudo desactivarse desde que se agregó.
-        $inactivos = Producto::whereIn('id', collect($carrito)->pluck('producto_id'))->where('activo', false)->pluck('nombre');
-        if ($inactivos->isNotEmpty()) {
-            return back()->withInput()->with('error', 'Ya no está disponible: ' . $inactivos->implode(', ') . '. Quítalo del carrito para continuar.');
-        }
+            return ['producto_id' => $producto->id, 'codigo' => (string) $producto->codigo, 'nombre' => $producto->nombre,
+                'cantidad' => (int) $l['cantidad'], 'precio' => (float) $producto->precio];
+        }, array_values($datos['productos']));
 
         // Redondeado a centavos: sin esto, 0.7 + 0.1 da 0.7999… y un adelanto de 0.80 se rechazaría.
-        $total = round(collect($carrito)->sum(fn ($l) => $l['cantidad'] * $l['precio']), 2);
+        $total = round(collect($lineas)->sum(fn ($l) => $l['cantidad'] * $l['precio']), 2);
         $adelanto = round((float) ($datos['adelanto'] ?? 0), 2);
         if ($adelanto > $total) {
             return back()->withInput()->with('error', 'El adelanto no puede ser mayor al total del pedido.');
@@ -231,12 +139,12 @@ class PedidoController extends Controller
         if ($adelanto < $minimo) {
             return back()->withInput()->with('error', 'El adelanto debe ser al menos el 50 % del total: Bs ' . number_format($minimo, 2) . '.');
         }
-        $requerido = collect($carrito)->groupBy('producto_id')
+        $requerido = collect($lineas)->groupBy('producto_id')
             ->map(fn ($l) => $l->sum('cantidad'))->all();
-        $resumen = collect($carrito)->map(fn ($l) => $l['cantidad'] . 'x ' . $l['nombre'])->implode(', ');
+        $resumen = collect($lineas)->map(fn ($l) => $l['cantidad'] . 'x ' . $l['nombre'])->implode(', ');
         $priorizado = $request->boolean('priorizado');
 
-        $resultado = DB::transaction(function () use ($datos, $carrito, $total, $adelanto, $resumen, $priorizado, $requerido) {
+        $resultado = DB::transaction(function () use ($datos, $lineas, $total, $adelanto, $resumen, $priorizado, $requerido) {
             $origenId = $datos['pedido_origen_id'] ?? null;
             if ($origenId) {
                 $origen = Pedido::lockForUpdate()->find($origenId);
@@ -275,7 +183,7 @@ class PedidoController extends Controller
             }
             $pedido->save();
 
-            foreach ($carrito as $l) {
+            foreach ($lineas as $l) {
                 $pedido->items()->create([
                     'producto_id' => $l['producto_id'],
                     'producto_codigo' => $l['codigo'],
@@ -293,8 +201,6 @@ class PedidoController extends Controller
             return back()->withInput()->with('error', $resultado['error']);
         }
 
-        $request->session()->forget(self::CARRITO);
-
         $mensaje = $resultado['estado'] === 'Listo'
             ? 'Pedido registrado y marcado como Listo porque hay stock disponible.'
             : 'Pedido registrado correctamente. Quedó pendiente por falta de stock: pasará solo a Listo cuando el inventario alcance.';
@@ -308,6 +214,7 @@ class PedidoController extends Controller
         $this->normalizarDatosCliente($request);
         $datos = $request->validate([
             'cliente_id' => ['nullable', 'integer', 'exists:clientes,id'],
+            'cliente_corregir' => ['nullable', 'boolean'],
             'cliente_nombre' => ['nullable', 'required_without:cliente_id', 'string', 'max:150'],
             'cliente_documento' => ['nullable', 'required_without:cliente_id', 'string', 'max:50'],
             'cliente_telefono' => ['nullable', 'regex:/^[67]\d{7}$/'],
@@ -477,7 +384,7 @@ class PedidoController extends Controller
         }
 
         return redirect()->to(route('pedidos.index') . '#pedidos-registrados')
-            ->with('ok', 'Pedido personalizado registrado. Queda Pendiente hasta que el administrador lo apruebe; podrás facturarlo cuando lo entregue (Listo).')
+            ->with('ok', 'Pedido personalizado registrado. Queda Pendiente hasta que el administrador lo apruebe; podrás emitir su comprobante cuando lo entregue (Listo).')
             ->with('pedido_nuevo', $registrado);
     }
 
@@ -758,7 +665,7 @@ class PedidoController extends Controller
             return $respuesta;
         }
 
-        $mensaje = 'Pedido Nº ' . $pedido->id . ' entregado: quedó Listo para que el vendedor lo facture.';
+        $mensaje = 'Pedido Nº ' . $pedido->id . ' entregado: quedó Listo para que el vendedor emita su comprobante.';
         if ($resultado['unidades_ingresadas'] > 0) {
             $mensaje .= ' Se registró el ingreso de ' . $resultado['unidades_ingresadas'] . ' unidad(es) faltantes en el inventario.';
         }

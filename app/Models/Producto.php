@@ -110,9 +110,17 @@ class Producto extends Model
     /** Pedidos Listo que tienen reservado este producto: "Pedido Nº 5 · Ana (3 u.)". */
     public function detalleReservas(): array
     {
-        return PedidoItem::with('pedido.cliente')->where('producto_id', $this->id)
+        return static::detallesDeReserva($this->id)[$this->id] ?? [];
+    }
+
+    /** producto_id => líneas de detalle de lo reservado, de uno o de todos los productos, en una sola consulta. */
+    public static function detallesDeReserva(?int $productoId = null): array
+    {
+        return PedidoItem::with('pedido.cliente')->whereNotNull('producto_id')
+            ->when($productoId, fn ($q) => $q->where('producto_id', $productoId))
             ->whereHas('pedido', fn ($q) => $q->where('estado', 'Listo')->where('tipo_pedido', '<>', 'personalizado'))->orderBy('pedido_id')->get()
-            ->map(fn ($i) => 'Pedido Nº ' . $i->pedido_id . ' · ' . ($i->pedido->cliente->nombre ?? '—') . ' (' . $i->cantidad . ' u.)')
+            ->groupBy('producto_id')
+            ->map(fn ($items) => $items->map(fn ($i) => 'Pedido Nº ' . $i->pedido_id . ' · ' . ($i->pedido->cliente->nombre ?? '—') . ' (' . $i->cantidad . ' u.)')->all())
             ->all();
     }
 

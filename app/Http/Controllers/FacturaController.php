@@ -23,7 +23,7 @@ class FacturaController extends Controller
     {
         return response(Pdfs::factura($venta), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="factura_' . $venta->id . '.pdf"',
+            'Content-Disposition' => 'attachment; filename="comprobante_' . $venta->id . '.pdf"',
         ]);
     }
 }

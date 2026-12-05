@@ -13,15 +13,7 @@
       <span class="pedido-traza">Se volvió a hacer: pedido Nº {{ $p->reemplazo->id }}</span>
     @else
       @can('pedidos.registrar')
-        @if ($p->tipo_pedido === 'personalizado')
-        <a class="btn btn-primary btn-small" href="{{ route('pedidos.index', ['registrar' => 'personalizado', 'rehacer' => $p->id]) }}">Volver a hacer el pedido</a>
-        @else
-        <form method="POST" action="{{ route('pedidos.rehacer', $p) }}">
-          @csrf
-          <button type="submit" class="btn btn-primary btn-small"
-                  data-confirm="¿Volver a hacer el pedido Nº {{ $p->id }}? El carrito de pedidos se llenará con sus productos.">Volver a hacer el pedido</button>
-        </form>
-        @endif
+        <a class="btn btn-primary btn-small" href="{{ route('pedidos.index', ['registrar' => $p->tipo_pedido, 'rehacer' => $p->id]) }}">Volver a hacer el pedido</a>
       @endcan
     @endif
   @elseif ($p->pedido_origen_id)
@@ -53,7 +45,7 @@
       <form method="POST" action="{{ route('pedidos.entregar', $p) }}">
         @csrf
         <button type="submit" class="btn btn-primary btn-small pedido-entregar"
-                data-confirm="¿Entregar el pedido Nº {{ $p->id }} al vendedor? Quedará Listo y se podrá facturar.">Entregar</button>
+                data-confirm="¿Entregar el pedido Nº {{ $p->id }} al vendedor? Quedará Listo y se podrá emitir su comprobante.">Entregar</button>
       </form>
       @php $ingresoPendiente = session('pedido_ingreso_pendiente'); @endphp
       @if ($p->tipo_pedido !== 'personalizado' && is_array($ingresoPendiente) && (int) ($ingresoPendiente['pedido_id'] ?? 0) === $p->id)
@@ -88,11 +80,11 @@
     @endif
   @endcan
 
-  {{-- Oculto a pedido: el botón "Facturar" no va en Pedidos; lo Listo se vende desde Ventas → Ventas por pedido. Para reponerlo, quitar este comentario.
+  {{-- Oculto a pedido: el botón "Emitir comprobante" no va en Pedidos; lo Listo se vende desde Ventas → Ventas por pedido. Para reponerlo, quitar este comentario.
   @can('ventas.registrar')
     @if ($p->estado === 'Listo')
     <a class="btn btn-primary btn-small" href="{{ route('ventas.index', ['modal_venta' => 'pedido', 'editar_pedido_id' => $p->id]) }}"
-       target="_blank" rel="noopener noreferrer" title="Se abre en una pestaña nueva">Facturar</a>
+       target="_blank" rel="noopener noreferrer" title="Se abre en una pestaña nueva">Emitir comprobante</a>
     @endif
   @endcan
   --}}

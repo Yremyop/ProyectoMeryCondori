@@ -49,6 +49,7 @@ Route::middleware(['auth', 'activo', 'throttle:app'])->group(function () {
 
     // --- Clientes ---
     Route::resource('clientes', ClienteController::class)->only(['index'])->middleware('permiso:clientes.ver');
+    Route::get('/clientes/{cliente}/historial', [ClienteController::class, 'historial'])->middleware('permiso:clientes.ver')->name('clientes.historial');
     Route::resource('clientes', ClienteController::class)->only(['store'])->middleware('permiso:clientes.registrar');
     Route::resource('clientes', ClienteController::class)->only(['edit', 'update', 'destroy'])->middleware('permiso:clientes.editar');
 
@@ -65,10 +66,6 @@ Route::middleware(['auth', 'activo', 'throttle:app'])->group(function () {
     Route::middleware('permiso:pedidos.registrar')->group(function () {
         Route::post('/pedidos', [PedidoController::class, 'store'])->name('pedidos.store');
         Route::post('/pedidos/personalizado', [PedidoController::class, 'storePersonalizado'])->name('pedidos.personalizado.store');
-        Route::post('/pedidos/{pedido}/rehacer', [PedidoController::class, 'rehacer'])->name('pedidos.rehacer');
-        Route::post('/pedidos/carrito', [PedidoController::class, 'agregar'])->name('pedidos.carrito.agregar');
-        Route::patch('/pedidos/carrito/{indice}', [PedidoController::class, 'actualizarCarrito'])->whereNumber('indice')->name('pedidos.carrito.actualizar');
-        Route::delete('/pedidos/carrito/{indice}', [PedidoController::class, 'quitar'])->whereNumber('indice')->name('pedidos.carrito.quitar');
     });
     Route::patch('/pedidos/{pedido}/cancelar', [PedidoController::class, 'cancelar'])->middleware('permiso:pedidos.editar')->name('pedidos.cancelar');
     Route::middleware('permiso:pedidos.aprobar')->group(function () {
@@ -81,8 +78,8 @@ Route::middleware(['auth', 'activo', 'throttle:app'])->group(function () {
     Route::middleware('permiso:ventas.ver')->group(function () {
         Route::get('/ventas', [VentaController::class, 'index'])->name('ventas.index');
         Route::get('/ventas/historial.pdf', [VentaController::class, 'pdf'])->name('ventas.pdf');
-        Route::get('/ventas/{venta}/factura', [FacturaController::class, 'show'])->name('facturas.show');
-        Route::get('/ventas/{venta}/factura.pdf', [FacturaController::class, 'pdf'])->name('facturas.pdf');
+        Route::get('/ventas/{venta}/comprobante', [FacturaController::class, 'show'])->name('facturas.show');
+        Route::get('/ventas/{venta}/comprobante.pdf', [FacturaController::class, 'pdf'])->name('facturas.pdf');
     });
     Route::middleware('permiso:ventas.registrar')->group(function () {
         Route::post('/ventas', [VentaController::class, 'store'])->name('ventas.store');

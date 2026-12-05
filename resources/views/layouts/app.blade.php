@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=43">
+<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=45">
 </head>
 <body class="@yield('body-class')">
 @php
@@ -162,6 +162,6 @@
     </main>
   </div>
 </div>
-<script src="{{ asset('js/app.js') }}?v=41" defer></script>
+<script src="{{ asset('js/app.js') }}?v=44" defer></script>
 </body>
 </html>

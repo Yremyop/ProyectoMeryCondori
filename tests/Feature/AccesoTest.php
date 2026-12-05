@@ -168,7 +168,7 @@ class AccesoTest extends TestCase
             ->assertSee('data-open-on-load', false)
             ->assertSee('data-cliente-search', false)
             ->assertSee('name="productos[0][producto_id]"', false)
-            ->assertSee('Guardar y emitir factura')
+            ->assertSee('Guardar y emitir comprobante')
             ->assertSee('Venta directa')
             ->assertSee('Ventas por pedido')
             ->assertDontSee('<span>Producto definido</span>', false)
@@ -239,16 +239,16 @@ class AccesoTest extends TestCase
             ['get', '/', [$A, $V]], ['get', '/buscar?q=a', [$A, $V]], ['get', '/buscar/sugerencias?q=a', [$A, $V]],
             ['get', '/productos', [$A, $V]], ['get', "/productos/{$p->id}", [$A, $V]],
             ['post', '/productos', [$A]], ['get', "/productos/{$p->id}/edit", [$A]], ['put', "/productos/{$p->id}", [$A]],
-            ['get', '/clientes', [$A, $V]], ['post', '/clientes', [$V]],
+            ['get', '/clientes', [$A, $V]], ['get', "/clientes/{$c->id}/historial", [$A, $V]], ['post', '/clientes', [$V]],
             ['get', "/clientes/{$c->id}/edit", [$V]], ['put', "/clientes/{$c->id}", [$V]],
             ['get', '/inventario', [$A, $V]], ['post', '/inventario/ingresos', [$A]],
             ['post', "/inventario/{$p->id}/ingresos", [$A]], ['post', "/inventario/{$p->id}/ajustar", [$A]], ['post', "/productos/{$p->id}/precio", [$A]],
             ['get', '/pedidos', [$A, $V]], ['post', '/pedidos', [$V]], ['post', '/pedidos/personalizado', [$V]],
-            ['post', '/pedidos/carrito', [$V]], ['post', "/pedidos/{$pedido->id}/aprobar", [$A]],
+            ['post', "/pedidos/{$pedido->id}/aprobar", [$A]],
             ['post', "/pedidos/{$pedido->id}/rechazar", [$A]], ['post', "/pedidos/{$pedido->id}/entregar", [$A]],
-            ['post', "/pedidos/{$pedido->id}/rehacer", [$V]], ['patch', "/pedidos/{$pedido->id}/cancelar", [$V]],
+            ['patch', "/pedidos/{$pedido->id}/cancelar", [$V]],
             ['get', '/ventas', [$A, $V]], ['get', '/ventas/historial.pdf', [$A, $V]],
-            ['get', "/ventas/{$venta->id}/factura", [$A, $V]], ['get', "/ventas/{$venta->id}/factura.pdf", [$A, $V]],
+            ['get', "/ventas/{$venta->id}/comprobante", [$A, $V]], ['get', "/ventas/{$venta->id}/comprobante.pdf", [$A, $V]],
             ['post', '/ventas', [$V]], ['post', '/ventas/carrito', [$V]], ['post', "/ventas/pedido/{$pedido->id}", [$V]],
             ['get', '/reportes', [$A]],
             ['get', '/usuarios', [$A]], ['post', '/usuarios', [$A]],

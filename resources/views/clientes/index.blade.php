@@ -54,6 +54,7 @@
             <td class="num muted nowrap">{{ fechaCorta($c->created_at) }}</td>
             <td class="nowrap">
               <div class="row-actions">
+                <a class="btn btn-outline btn-small" href="{{ route('clientes.historial', $c) }}">Historial</a>
                 @can('clientes.editar')
                 <a class="btn btn-outline btn-small" href="{{ route('clientes.edit', ['cliente' => $c, 'buscar' => $buscar, 'page' => $clientes->currentPage()]) }}">Editar</a>
                 <form method="POST" action="{{ route('clientes.destroy', $c) }}" style="display:inline">
@@ -61,8 +62,6 @@
                   <button type="submit" class="btn btn-wine btn-small"
                           data-confirm="¿Eliminar a {{ $c->nombre }}? Esta acción no se puede deshacer.">Eliminar</button>
                 </form>
-                @else
-                <span class="muted">—</span>
                 @endcan
               </div>
             </td>
@@ -89,7 +88,8 @@
 
       <div class="field">
         <label>Nombre completo</label>
-        <input type="text" name="nombre" value="{{ old('nombre', $editando->nombre) }}" required>
+        <input type="text" name="nombre" value="{{ old('nombre', $editando->nombre) }}" required data-solo-texto title="Solo texto, sin números">
+        @error('nombre')<div class="field-error">{{ $message }}</div>@enderror
       </div>
 
       <div class="field">
@@ -138,7 +138,7 @@
 
     <div class="field">
       <label for="cliente-nombre">NOMBRE COMPLETO</label>
-      <input id="cliente-nombre" type="text" name="nombre" value="{{ $editando ? '' : old('nombre') }}" required
+      <input id="cliente-nombre" type="text" name="nombre" value="{{ $editando ? '' : old('nombre') }}" required data-solo-texto title="Solo texto, sin números"
              @if (!$editando && $errors->has('nombre')) aria-invalid="true" aria-describedby="cliente-nombre-error" @endif>
       @if (!$editando) @error('nombre')<div class="field-error" id="cliente-nombre-error">{{ $message }}</div>@enderror @endif
     </div>

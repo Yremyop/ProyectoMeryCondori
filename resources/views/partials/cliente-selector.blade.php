@@ -38,6 +38,7 @@
               data-cliente-opcion-documento="{{ $cliente->documento }}"
               data-cliente-opcion-telefono="{{ $cliente->telefono }}"
               data-cliente-opcion-email="{{ $cliente->email }}"
+              data-cliente-opcion-historial="{{ route('clientes.historial', $cliente) }}"
               role="option">
         <strong>{{ $cliente->nombre }}</strong>
         <span>CI/NIT: {{ $cliente->documento }}</span>
@@ -49,11 +50,25 @@
   <input type="hidden" name="cliente_id" value="{{ $idClienteFormulario }}" data-cliente-id
          @if ($formId) form="{{ $formId }}" @endif>
 
+  <input type="hidden" name="cliente_corregir" value="{{ is_scalar(old('cliente_corregir')) ? old('cliente_corregir') : '' }}" data-cliente-corregir
+         @if ($formId) form="{{ $formId }}" @endif>
+  {{-- Oculto a pedido: el recuadro de corrección. Los cambios se guardan igual y quedan en el historial. Para verlo, quitar el "hidden" de fuera. --}}
+  <div hidden data-cliente-aviso>
+  <div class="cliente-elegido" data-cliente-elegido hidden>
+    <p data-cliente-elegido-texto aria-live="polite"></p>
+    <div class="cliente-elegido-acciones">
+      <button type="button" class="btn btn-outline btn-small" data-cliente-deshacer hidden>Deshacer cambios</button>
+      <button type="button" class="btn btn-outline btn-small" data-cliente-quitar>Elegir otro cliente</button>
+      <a class="btn btn-outline btn-small" data-cliente-historial target="_blank" rel="noopener">Ver historial</a>
+    </div>
+  </div>
+  </div>
+
   <div class="form-row cliente-selector-campos">
     <div class="field">
       <label for="{{ $prefijoCliente }}-nombre">Nombre completo</label>
       <input id="{{ $prefijoCliente }}-nombre" type="text" name="cliente_nombre" maxlength="150"
-             value="{{ $nombreCliente }}" data-cliente-nombre autocomplete="name"
+             value="{{ $nombreCliente }}" data-cliente-nombre data-solo-texto title="Solo texto, sin números" autocomplete="name"
              @if ($formId) form="{{ $formId }}" @endif
              @if ($errors->has('cliente_nombre')) aria-invalid="true" @endif>
       @error('cliente_nombre')<div class="field-error">{{ $message }}</div>@enderror

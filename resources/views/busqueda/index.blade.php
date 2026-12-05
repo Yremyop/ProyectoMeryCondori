@@ -108,7 +108,7 @@
             <td class="num muted nowrap">{{ fechaCorta($v->fecha) }}</td>
             <td class="right"><strong>{{ dinero($v->total) }}</strong></td>
             <td class="nowrap"><div class="row-actions">
-              <a class="btn btn-outline btn-small" href="{{ route('facturas.show', $v) }}">{{ icono('documento', 14) }} Factura</a>
+              <a class="btn btn-outline btn-small" href="{{ route('facturas.show', $v) }}">{{ icono('documento', 14) }} Comprobante</a>
             </div></td>
           </tr>
           @endforeach

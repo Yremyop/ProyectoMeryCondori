@@ -26,59 +26,11 @@
     <h4 class="venta-modal-subtitle">Productos</h4>
     <div class="venta-modal-productos" data-venta-productos-list>
       @foreach ($filasModalVenta as $indice => $linea)
-      @php
-          $productoModalId = $linea['producto_id'] ?? '';
-          $cantidadModal = $linea['cantidad'] ?? 1;
-          $productoModalId = is_scalar($productoModalId) ? $productoModalId : '';
-          $cantidadModal = is_scalar($cantidadModal) ? $cantidadModal : 1;
-      @endphp
-      <div class="venta-modal-product-row" data-venta-product-row>
-        <div class="field">
-          <label for="venta-modal-producto-{{ $indice }}" data-venta-product-label>Producto {{ $loop->iteration }}</label>
-          <input type="search" data-venta-product-search placeholder="Buscar por código o nombre…"
-                 aria-label="Buscar producto" class="venta-product-search">
-          <select id="venta-modal-producto-{{ $indice }}" name="productos[{{ $indice }}][producto_id]" required>
-            <option value="">Selecciona un producto</option>
-            @foreach ($productos as $producto)
-            <option value="{{ $producto->id }}" data-precio="{{ $producto->precio }}" {{ (string) $productoModalId === (string) $producto->id ? 'selected' : '' }}>
-              {{ $producto->codigo ? $producto->codigo . ' · ' : '' }}{{ $producto->nombre }} ({{ $producto->stock }} disp.)
-            </option>
-            @endforeach
-          </select>
-        </div>
-        <div class="field">
-          <label for="venta-modal-cantidad-{{ $indice }}" data-venta-quantity-label>Cantidad</label>
-          <input id="venta-modal-cantidad-{{ $indice }}" type="number" name="productos[{{ $indice }}][cantidad]"
-                 value="{{ $cantidadModal }}" min="1" max="100000" required>
-        </div>
-        <button type="button" class="btn btn-outline btn-small" data-venta-product-remove
-                @if (count($filasModalVenta) <= 1) hidden @endif>Quitar</button>
-        <div class="venta-modal-linea" data-venta-linea hidden></div>
-      </div>
+        @include('partials.fila-producto', ['prefijo' => 'venta-modal', 'i' => $indice, 'linea' => $linea, 'unica' => count($filasModalVenta) <= 1])
       @endforeach
     </div>
     <template data-venta-product-template>
-      <div class="venta-modal-product-row" data-venta-product-row>
-        <div class="field">
-          <label data-venta-product-label>Producto</label>
-          <input type="search" data-venta-product-search placeholder="Buscar por código o nombre…"
-                 aria-label="Buscar producto" class="venta-product-search">
-          <select required>
-            <option value="">Selecciona un producto</option>
-            @foreach ($productos as $producto)
-            <option value="{{ $producto->id }}" data-precio="{{ $producto->precio }}">
-              {{ $producto->codigo ? $producto->codigo . ' · ' : '' }}{{ $producto->nombre }} ({{ $producto->stock }} disp.)
-            </option>
-            @endforeach
-          </select>
-        </div>
-        <div class="field">
-          <label data-venta-quantity-label>Cantidad</label>
-          <input type="number" value="1" min="1" max="100000" required>
-        </div>
-        <button type="button" class="btn btn-outline btn-small" data-venta-product-remove>Quitar</button>
-        <div class="venta-modal-linea" data-venta-linea hidden></div>
-      </div>
+      @include('partials.fila-producto', ['prefijo' => 'venta-modal', 'i' => null, 'linea' => []])
     </template>
     <button type="button" class="btn btn-outline btn-small" data-venta-product-add>Agregar otro producto</button>
     <div class="venta-resumen-cobro" data-venta-totales>
@@ -102,14 +54,14 @@
         <input id="venta-directa-descuento" type="number" name="descuento" step="0.01" min="0"
                value="{{ $descuentoModal }}">
       </div>
-      <button type="submit" class="btn btn-primary">Guardar y emitir factura</button>
+      <button type="submit" class="btn btn-primary">Guardar y emitir comprobante</button>
     </div>
   </form>
 </dialog>
 @elseif ($modalVenta === 'pedido')
 <dialog class="app-dialog venta-pedido-dialog" id="venta-pedido-modal" aria-labelledby="venta-pedido-title" data-open-on-load>
   <div class="app-dialog-head">
-    <h3 id="venta-pedido-title">{{ $pedidoEdicion ? 'Facturar pedido listo' : 'Ventas por pedido' }}</h3>
+    <h3 id="venta-pedido-title">{{ $pedidoEdicion ? 'Emitir comprobante de pedido listo' : 'Ventas por pedido' }}</h3>
     <a class="app-dialog-close" href="{{ route('ventas.index') }}" aria-label="Cerrar ventana" title="Cerrar">&times;</a>
   </div>
   @include('partials.mensajes')
@@ -176,12 +128,12 @@
     </div>
     <div class="form-row venta-modal-footer">
       <div class="field">
-        <label for="pedido-modal-descuento">Descuento al facturar (Bs)</label>
+        <label for="pedido-modal-descuento">Descuento en el comprobante (Bs)</label>
         <input id="pedido-modal-descuento" type="number" name="descuento" step="0.01" min="0"
                value="{{ $descuentoModal }}">
       </div>
       <div class="venta-modal-actions">
-        <button type="submit" class="btn btn-primary">Emitir factura</button>
+        <button type="submit" class="btn btn-primary">Emitir comprobante</button>
       </div>
     </div>
   </form>
@@ -283,7 +235,7 @@
           <td class="muted">{{ $v->forma_pago }}</td>
           <td class="nowrap">
             <div class="row-actions row-actions-linea">
-              <a class="btn btn-outline btn-small" href="{{ route('facturas.show', $v) }}">{{ icono('documento', 14) }} Factura</a>
+              <a class="btn btn-outline btn-small" href="{{ route('facturas.show', $v) }}">{{ icono('documento', 14) }} Comprobante</a>
               @if ($v->anulacion_pendiente)
                 <span class="chip chip-warn">Anulación solicitada</span>
                 @can('ventas.anular')
