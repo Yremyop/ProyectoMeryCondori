@@ -36,7 +36,163 @@
     initVerClave();
     initFeedbackModal();
     initSemanasDelMes();
+    initCargaNavegacion(); // al final: así ve si otro comportamiento ya canceló el clic o el envío
   });
+
+  /* ---------- Sensación de velocidad al cambiar de página ----------
+   * Al hacer clic en un enlace o enviar un formulario, la respuesta se ve al instante:
+   * barra de progreso arriba, menú y título actualizados, skeleton si la página tarda
+   * y spinner en el botón que envió (que además evita el doble envío). */
+  var carga = { activa: false, temporizadorSkeleton: null, temporizadorSeguridad: null, original: null };
+
+  function barraProgreso() {
+    var barra = document.querySelector('.nav-progress');
+    if (!barra) {
+      barra = document.createElement('div');
+      barra.className = 'nav-progress no-print';
+      barra.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(barra);
+    }
+    return barra;
+  }
+
+  function iniciarCarga() {
+    if (carga.activa) return;
+    carga.activa = true;
+    var barra = barraProgreso();
+    barra.classList.remove('is-done');
+    void barra.offsetWidth; // reinicia la animación si se usa dos veces en la misma página
+    barra.classList.add('is-active');
+    document.documentElement.setAttribute('aria-busy', 'true');
+    // Si nada reemplaza la página (descarga no detectada, servidor caído), se limpia sola.
+    carga.temporizadorSeguridad = window.setTimeout(terminarCarga, 15000);
+  }
+
+  function terminarCarga() {
+    window.clearTimeout(carga.temporizadorSkeleton);
+    window.clearTimeout(carga.temporizadorSeguridad);
+    carga.activa = false;
+    document.documentElement.removeAttribute('aria-busy');
+    var barra = document.querySelector('.nav-progress');
+    if (barra && barra.classList.contains('is-active')) {
+      barra.classList.add('is-done');
+      window.setTimeout(function () { barra.classList.remove('is-active', 'is-done'); }, 300);
+    }
+    var content = document.querySelector('.content');
+    if (content) content.classList.remove('is-loading');
+    var skeleton = document.querySelector('.page-skeleton');
+    if (skeleton) skeleton.remove();
+    Array.prototype.forEach.call(document.querySelectorAll('.btn.is-loading, .rail-item.is-loading'), function (b) {
+      b.classList.remove('is-loading');
+      b.removeAttribute('aria-disabled');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('form[data-enviando]'), function (f) {
+      f.removeAttribute('data-enviando');
+    });
+    if (carga.original) {
+      Array.prototype.forEach.call(document.querySelectorAll('.rail-item'), function (item) {
+        item.classList.toggle('is-active', carga.original.activos.indexOf(item) !== -1);
+      });
+      var h1 = document.querySelector('.appbar-title h1');
+      if (h1) h1.textContent = carga.original.titulo;
+      document.title = carga.original.tituloDocumento;
+      carga.original = null;
+    }
+  }
+
+  function crearSkeleton() {
+    var s = document.createElement('div');
+    s.className = 'page-skeleton';
+    s.setAttribute('role', 'status');
+    s.innerHTML =
+      '<span class="sr-only">Cargando…</span>' +
+      '<div class="sk-row">' + new Array(5).join('<div class="sk sk-stat"></div>') + '</div>' +
+      '<div class="sk-card">' +
+        '<div class="sk sk-line sk-w40"></div>' +
+        new Array(7).join('<div class="sk sk-line"></div>') +
+        '<div class="sk sk-line sk-w60"></div>' +
+      '</div>';
+    return s;
+  }
+
+  function mostrarSkeleton() {
+    var content = document.querySelector('.content');
+    if (!content || content.querySelector('.page-skeleton')) return;
+    content.appendChild(crearSkeleton());
+    content.classList.add('is-loading');
+    window.scrollTo(0, 0);
+  }
+
+  function esDescarga(url) {
+    return /\.(pdf|csv|xlsx?)$/i.test(url.pathname) || url.searchParams.has('export');
+  }
+
+  function initCargaNavegacion() {
+    document.addEventListener('click', function (event) {
+      if (event.defaultPrevented || event.button !== 0 ||
+          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      var enlace = event.target.closest('a[href]');
+      if (!enlace || enlace.hasAttribute('download') || enlace.hasAttribute('data-sin-carga')) return;
+      if (enlace.target && enlace.target !== '_self') return;
+      var url = new URL(enlace.href, window.location.href);
+      if (url.origin !== window.location.origin || !/^https?:$/.test(url.protocol) || esDescarga(url)) return;
+      var actual = window.location;
+      if (url.pathname === actual.pathname && url.search === actual.search && url.hash) return; // ancla en la misma página
+
+      // Guarda el estado para restaurarlo si el usuario vuelve atrás (caché del navegador).
+      var h1 = document.querySelector('.appbar-title h1');
+      carga.original = {
+        activos: Array.prototype.filter.call(document.querySelectorAll('.rail-item'), function (i) {
+          return i.classList.contains('is-active');
+        }),
+        titulo: h1 ? h1.textContent : '',
+        tituloDocumento: document.title
+      };
+      iniciarCarga();
+
+      var itemMenu = enlace.closest('.rail-item');
+      if (itemMenu) {
+        Array.prototype.forEach.call(document.querySelectorAll('.rail-item.is-active'), function (i) {
+          i.classList.remove('is-active');
+        });
+        itemMenu.classList.add('is-active', 'is-loading');
+        var etiqueta = itemMenu.querySelector('.rail-label');
+        if (h1 && etiqueta) h1.textContent = etiqueta.textContent.trim();
+      }
+      // Otra página (no un filtro, modal o paginación de la misma): skeleton si tarda.
+      if (itemMenu || url.pathname !== actual.pathname) {
+        carga.temporizadorSkeleton = window.setTimeout(mostrarSkeleton, 150);
+      }
+    });
+
+    document.addEventListener('submit', function (event) {
+      var form = event.target;
+      if (form.hasAttribute('data-enviando')) { // segundo clic mientras se envía: se ignora
+        event.preventDefault();
+        return;
+      }
+      if (event.defaultPrevented || form.hasAttribute('data-sin-carga')) return;
+      if ((form.getAttribute('method') || '').toLowerCase() === 'dialog') return;
+      if (form.target && form.target !== '_self') return;
+      var boton = event.submitter;
+      if (boton && boton.name === 'export') return; // descarga: la página no cambia
+      var url = new URL((boton && boton.getAttribute('formaction')) || form.action, window.location.href);
+      if (esDescarga(url)) return;
+
+      form.setAttribute('data-enviando', '');
+      iniciarCarga();
+      if (boton && boton.classList.contains('btn')) {
+        // No se usa "disabled": el navegador quitaría el name/value del botón del envío.
+        boton.classList.add('is-loading');
+        boton.setAttribute('aria-disabled', 'true');
+      }
+    });
+
+    // Volver atrás con el botón del navegador muestra la página guardada: se deja como estaba.
+    window.addEventListener('pageshow', function (event) {
+      if (event.persisted) terminarCarga();
+    });
+  }
 
   /* Reporte semanal: al cambiar el mes, rehace "Semana 1..5" con sus fechas (bloques de 7 días). */
   function initFormasPagoMixtas() {
@@ -1574,7 +1730,9 @@
     var controles = document.querySelectorAll('select[data-autosubmit], input[data-autosubmit]');
     Array.prototype.forEach.call(controles, function (control) {
       control.addEventListener('change', function () {
-        if (control.form) control.form.submit();
+        if (!control.form) return;
+        iniciarCarga(); // form.submit() no dispara el evento "submit"
+        control.form.submit();
       });
     });
   }

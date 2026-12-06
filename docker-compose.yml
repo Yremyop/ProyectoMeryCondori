@@ -5,6 +5,8 @@ services:
     environment:
       # Varios procesos: una petición lenta o abortada (buscador en vivo) no deja esperando a las demás.
       PHP_CLI_SERVER_WORKERS: "4"
+      # 0 = rápido (tras editar código: docker compose restart app). 1 = recarga sola, pero lento en Windows.
+      PHP_OPCACHE_VALIDATE_TIMESTAMPS: "${PHP_OPCACHE_VALIDATE_TIMESTAMPS:-0}"
     ports:
       - "8000:8000"
     volumes:
