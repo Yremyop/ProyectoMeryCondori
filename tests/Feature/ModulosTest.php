@@ -52,18 +52,18 @@ class ModulosTest extends TestCase
 
     public function test_corregir_el_cliente_elegido_actualiza_sus_datos_y_queda_en_el_historial(): void
     {
-        $cliente = $this->cliente(['nombre' => 'Juan Peres', 'documento' => '111', 'telefono' => '70000000']);
-        $otro = $this->cliente(['nombre' => 'Ana Ruiz', 'documento' => '222']);
+        $cliente = $this->cliente(['nombre' => 'Juan Peres', 'documento' => '11111', 'telefono' => '70000000']);
+        $otro = $this->cliente(['nombre' => 'Ana Ruiz', 'documento' => '22222']);
         $p = $this->producto(['precio' => 10, 'stock' => 9]);
         $venta = fn (array $x) => $this->post('/ventas', $x + ['cliente_id' => $cliente->id, 'cliente_corregir' => '1', 'cliente_nombre' => 'Juan Pérez',
-            'cliente_documento' => '111', 'cliente_telefono' => '71111111', 'cliente_email' => '', 'productos' => [['producto_id' => $p->id, 'cantidad' => 1]]]);
+            'cliente_documento' => '11111', 'cliente_telefono' => '71111111', 'cliente_email' => '', 'productos' => [['producto_id' => $p->id, 'cantidad' => 1]]]);
 
-        $venta(['cliente_documento' => '222'])->assertSessionHasErrors('cliente_documento'); // ese CI es de otro
+        $venta(['cliente_documento' => '22222'])->assertSessionHasErrors('cliente_documento'); // ese CI es de otro
         $venta(['cliente_nombre' => 'Juan 2'])->assertSessionHasErrors('cliente_nombre');
         $this->assertSame(['Juan Peres', 0], [$cliente->fresh()->nombre, Venta::count()]);
 
         $venta([])->assertSessionHasNoErrors();
-        $this->assertSame(['Juan Pérez', '111', '71111111'], [$cliente->fresh()->nombre, $cliente->fresh()->documento, $cliente->fresh()->telefono]);
+        $this->assertSame(['Juan Pérez', '11111', '71111111'], [$cliente->fresh()->nombre, $cliente->fresh()->documento, $cliente->fresh()->telefono]);
         $this->assertSame([2, $cliente->id, 'Ana Ruiz'], [\App\Models\Cliente::count(), (int) Venta::sole()->cliente_id, $otro->fresh()->nombre]);
 
         $cambios = $cliente->cambios()->orderBy('id')->get();
@@ -81,7 +81,7 @@ class ModulosTest extends TestCase
     {
         $cliente = $this->cliente([
             'nombre' => 'Juan Peres',
-            'documento' => '111',
+            'documento' => '11111',
             'telefono' => '50000000',
             'email' => 'anterior@example.com',
         ]);
@@ -98,7 +98,7 @@ class ModulosTest extends TestCase
             'cliente_id' => $cliente->id,
             'cliente_corregir' => '1',
             'cliente_nombre' => 'Juan Pérez',
-            'cliente_documento' => '111',
+            'cliente_documento' => '11111',
             'cliente_telefono' => '79999999',
             'cliente_email' => 'nuevo@example.com',
             'productos' => $productos,
@@ -106,18 +106,18 @@ class ModulosTest extends TestCase
         $ventaNueva = Venta::latest('id')->firstOrFail();
 
         $this->assertSame(
-            ['Juan Peres', '111', '50000000', 'anterior@example.com'],
+            ['Juan Peres', '11111', '50000000', 'anterior@example.com'],
             [$ventaAnterior->nombre_cliente, $ventaAnterior->documento_cliente, $ventaAnterior->telefono_cliente, $ventaAnterior->email_cliente]
         );
         $this->assertSame(
-            ['Juan Pérez', '111', '79999999', 'nuevo@example.com'],
+            ['Juan Pérez', '11111', '79999999', 'nuevo@example.com'],
             [$ventaNueva->nombre_cliente, $ventaNueva->documento_cliente, $ventaNueva->telefono_cliente, $ventaNueva->email_cliente]
         );
         $this->get(route('facturas.show', $ventaAnterior))->assertOk()
-            ->assertSee('Juan Peres')->assertSee('NIT: 111')->assertSee('Tel. 50000000')
+            ->assertSee('Juan Peres')->assertSee('NIT: 11111')->assertSee('Tel. 50000000')
             ->assertDontSee('Juan Pérez')->assertDontSee('79999999');
         $this->get(route('facturas.show', $ventaNueva))->assertOk()
-            ->assertSee('Juan Pérez')->assertSee('NIT: 111')->assertSee('Tel. 79999999');
+            ->assertSee('Juan Pérez')->assertSee('NIT: 11111')->assertSee('Tel. 79999999');
         $this->get(route('buscar', ['q' => 'Juan Peres']))->assertOk()->assertSee('Juan Peres');
     }
 
@@ -136,20 +136,20 @@ class ModulosTest extends TestCase
 
     public function test_el_nombre_del_cliente_no_admite_numeros(): void
     {
-        $base = ['documento' => '999', 'telefono' => '', 'email' => ''];
+        $base = ['documento' => '99999', 'telefono' => '', 'email' => ''];
         foreach (['Juan 123', 'Pedro2', '4444', '<b>x</b>'] as $malo) {
             $this->post('/clientes', ['nombre' => $malo] + $base)->assertSessionHasErrors('nombre');
         }
         $p = $this->producto(['precio' => 10, 'stock' => 3]);
-        $this->post('/ventas', ['cliente_nombre' => 'Luis 7', 'cliente_documento' => '555', 'productos' => [['producto_id' => $p->id, 'cantidad' => 1]]])
+        $this->post('/ventas', ['cliente_nombre' => 'Luis 7', 'cliente_documento' => '55555', 'productos' => [['producto_id' => $p->id, 'cantidad' => 1]]])
             ->assertSessionHasErrors('cliente_nombre');
         $this->assertSame(0, \App\Models\Cliente::count());
 
         $this->post('/clientes', ['nombre' => "María-José D'Ávila Ñ. (Club T&O)"] + $base)->assertSessionHasNoErrors();
         // Un nombre antiguo con números no impide corregir otro dato.
-        $viejo = $this->cliente(['nombre' => 'Grupo 7', 'documento' => '777']);
-        $this->put("/clientes/{$viejo->id}", ['nombre' => 'Grupo 7', 'documento' => '777', 'telefono' => '72222222', 'email' => ''])->assertSessionHasNoErrors();
-        $this->put("/clientes/{$viejo->id}", ['nombre' => 'Grupo 8', 'documento' => '777', 'telefono' => '', 'email' => ''])->assertSessionHasErrors('nombre');
+        $viejo = $this->cliente(['nombre' => 'Grupo 7', 'documento' => '77777']);
+        $this->put("/clientes/{$viejo->id}", ['nombre' => 'Grupo 7', 'documento' => '77777', 'telefono' => '72222222', 'email' => ''])->assertSessionHasNoErrors();
+        $this->put("/clientes/{$viejo->id}", ['nombre' => 'Grupo 8', 'documento' => '77777', 'telefono' => '', 'email' => ''])->assertSessionHasErrors('nombre');
         $this->assertSame(['registro', 'telefono'], $viejo->cambios()->orderBy('id')->pluck('campo')->all());
         $this->get('/clientes')->assertSee(route('clientes.historial', $viejo), false)->assertSee('data-solo-texto', false);
         $this->get('/pedidos?registrar=definido')->assertSee('name="cliente_corregir"', false)->assertSee('<div hidden data-cliente-aviso>', false); // el recuadro va oculto
@@ -196,7 +196,7 @@ class ModulosTest extends TestCase
 
         // Celular boliviano: 8 dígitos, de 50000000 a 79999999.
         foreach (['7000000', '49999999', '80000000', '7000000a', '700000011'] as $malo) {
-            $this->post('/clientes', ['nombre' => 'X', 'documento' => '999', 'telefono' => $malo])->assertSessionHasErrors('telefono');
+            $this->post('/clientes', ['nombre' => 'X', 'documento' => '99999', 'telefono' => $malo])->assertSessionHasErrors('telefono');
         }
         $this->put("/clientes/{$ana->id}", ['nombre' => 'Ana', 'documento' => '123456', 'telefono' => '50000000'])->assertSessionHasNoErrors();
         $this->put("/clientes/{$ana->id}", ['nombre' => 'Ana', 'documento' => '123456', 'telefono' => '79999999'])->assertSessionHasNoErrors();
@@ -352,14 +352,14 @@ class ModulosTest extends TestCase
     {
         $this->actingAs($this->admin);
         Storage::fake('public');
-        $datos = ['nombre' => 'Camisa', 'categoria' => 'Esp. Aventureros', 'color' => 'Azul', 'stock' => 7, 'stock_minimo' => 3];
+        $datos = ['nombre' => 'Camisa', 'categoria' => 'Esp. Aventureros', 'color' => 'Azul', 'precio' => 15, 'stock' => 7, 'stock_minimo' => 3];
 
         $this->post('/productos', $datos + ['imagen' => UploadedFile::fake()->createWithContent('foto.png', base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg=='))])->assertSessionHasNoErrors();
         $p = Producto::first();
         $this->assertSame('EAAZU001', $p->codigo);
         $this->assertSame(7, $p->stock);
         $this->assertSame(3, $p->stock_minimo);
-        $this->assertEquals(0.0, $p->precio); // el precio se asigna en Inventario
+        $this->assertEquals(15.0, $p->precio);
         $this->assertNotNull($p->imagen);
         Storage::disk('public')->assertExists('productos/' . $p->imagen);
 
@@ -380,6 +380,17 @@ class ModulosTest extends TestCase
         $this->assertSame('Camisa v2', $p->fresh()->nombre);
         $this->assertSame('EAAZU001', $p->fresh()->codigo);
 
+        // El stock de un producto existente no se cambia desde el Catálogo (solo desde Inventario).
+        $this->put("/productos/{$p->id}", ['stock' => 99] + $datos)->assertSessionHasNoErrors();
+        $this->assertSame(7, $p->fresh()->stock);
+        $this->get("/productos/{$p->id}/edit")->assertOk()->assertDontSee('name="stock"', false)->assertSee('Stock actual: <strong>7</strong>', false);
+
+        // Sin precio o con precio cero no se crea; nombre muy corto o stock exagerado tampoco.
+        $this->post('/productos', ['precio' => ''] + $datos)->assertSessionHasErrors('precio');
+        $this->post('/productos', ['precio' => '0'] + $datos)->assertSessionHasErrors('precio');
+        $this->post('/productos', ['nombre' => 'C'] + $datos)->assertSessionHasErrors('nombre');
+        $this->post('/productos', ['stock' => 100001] + $datos)->assertSessionHasErrors('stock');
+
         $this->post('/productos', ['categoria' => 'Inventada'] + $datos)->assertSessionHasErrors('categoria');
         $this->post('/productos', ['imagen' => UploadedFile::fake()->create('virus.php', 5)] + $datos)->assertSessionHasErrors('imagen');
 
@@ -396,6 +407,7 @@ class ModulosTest extends TestCase
             'categoria' => 'Esp. Aventureros',
             'color' => 'Otro',
             'otro_color' => ' Turquesa ',
+            'precio' => 8,
             'stock' => 0,
             'stock_minimo' => 0,
         ])->assertSessionHasNoErrors();
@@ -413,13 +425,21 @@ class ModulosTest extends TestCase
             'stock_minimo' => 0,
         ])->assertSessionHasNoErrors();
         $this->assertSame('Turquesa', $producto->fresh()->color);
+
+        // "Otro" sin escribir el color ya no se acepta.
+        $this->post('/productos', ['nombre' => 'Parche sin color', 'categoria' => 'Esp. Aventureros', 'color' => 'Otro', 'otro_color' => '',
+            'precio' => 8, 'stock' => 0, 'stock_minimo' => 0])->assertSessionHasErrors('otro_color');
+        // Un producto antiguo que quedó como "Otro" se sigue pudiendo editar sin escribirlo.
+        $antiguo = $this->producto(['codigo' => 'OTRO1', 'nombre' => 'Antiguo', 'color' => 'Otro']);
+        $this->put("/productos/{$antiguo->id}", ['nombre' => 'Antiguo', 'categoria' => $antiguo->categoria, 'color' => 'Otro', 'stock_minimo' => 1])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Otro', $antiguo->fresh()->color);
     }
 
     public function test_producto_con_ventas_no_cambia_nombre_categoria_ni_color(): void
     {
         $p = $this->producto(['nombre' => 'Original', 'stock' => 10]);
-        $this->post('/ventas/carrito', ['producto_id' => $p->id, 'cantidad' => 1]);
-        $this->post('/ventas', ['cliente_id' => $this->cliente()->id])->assertSessionMissing('error');
+        $this->post('/ventas', ['cliente_id' => $this->cliente()->id, 'productos' => [['producto_id' => $p->id, 'cantidad' => 1]]])->assertSessionMissing('error');
         $this->actingAs($this->admin);
         $datos = ['nombre' => 'Original', 'categoria' => $p->categoria, 'color' => $p->color, 'stock' => 9, 'stock_minimo' => 2];
 
@@ -553,9 +573,10 @@ class ModulosTest extends TestCase
         $this->assertSame([$p->id, $this->admin->id, 1.7, 2.5], [$h->producto_id, $h->usuario_id, $h->precio_anterior, $h->precio_nuevo]);
         $this->get('/productos')->assertSee('Bs 2.50')->assertSee($this->admin->nombre);
 
-        // Un producto nuevo aún sin precio puede guardarse en cero.
-        $sinPrecio = $this->producto(['codigo' => 'SINP1', 'nombre' => 'Sin precio', 'precio' => 0]);
-        $this->put(route('productos.update', $sinPrecio), ['nombre' => 'Sin precio', 'precio' => '0.00'] + $datos)->assertSessionHasNoErrors();
+        // Ningún producto puede quedar con precio cero; vacío conserva el actual.
+        $this->put(route('productos.update', $p), $datos + ['precio' => '0.00'])->assertSessionHasErrors('precio');
+        $this->put(route('productos.update', $p), $datos + ['precio' => ''])->assertSessionHasNoErrors();
+        $this->assertSame(2.5, $p->fresh()->precio);
     }
 
     public function test_catalogo_pagina_resultados_y_conserva_filtros(): void
@@ -759,11 +780,12 @@ class ModulosTest extends TestCase
         $a = $this->producto(['codigo' => 'A', 'precio' => 10, 'stock' => 10]);
         $b = $this->producto(['codigo' => 'B', 'precio' => 5, 'stock' => 4]);
 
-        $this->post('/ventas/carrito', ['producto_id' => $a->id, 'cantidad' => 3])->assertSessionHas('ok');
-        $this->post('/ventas/carrito', ['producto_id' => $b->id, 'cantidad' => 2]);
-        $this->post('/ventas/carrito', ['producto_id' => $b->id, 'cantidad' => 3])->assertSessionHas('error'); // 2+3 > 4 en stock
+        // El mismo producto en dos líneas suma: 2+3 > 4 en stock.
+        $this->post('/ventas', ['cliente_id' => $c->id, 'productos' => [['producto_id' => $b->id, 'cantidad' => 2], ['producto_id' => $b->id, 'cantidad' => 3]]])
+            ->assertSessionHas('error');
+        $this->assertSame(0, Venta::count());
 
-        $r = $this->post('/ventas', ['cliente_id' => $c->id]);
+        $r = $this->post('/ventas', ['cliente_id' => $c->id, 'productos' => [['producto_id' => $a->id, 'cantidad' => 3], ['producto_id' => $b->id, 'cantidad' => 2]]]);
         $venta = Venta::with('detalles')->firstOrFail();
         $r->assertRedirect(route('facturas.show', $venta));
 
@@ -773,8 +795,8 @@ class ModulosTest extends TestCase
         $this->assertSame(2, $b->fresh()->stock);
         $this->assertSame($this->vendedor->id, $venta->usuario_id);
 
-        // El carrito se vacía tras confirmar.
-        $this->post('/ventas', ['cliente_id' => $c->id])->assertSessionHas('error');
+        // Sin productos no hay venta.
+        $this->post('/ventas', ['cliente_id' => $c->id])->assertSessionHasErrors('productos');
         $this->assertSame(1, Venta::count());
     }
 
@@ -845,7 +867,7 @@ class ModulosTest extends TestCase
             'productos' => [['producto_id' => $producto->id, 'cantidad' => 1]],
         ])->assertOk()
             ->assertSee('id="venta-directa-modal"', false)
-            ->assertSee('Ingresa el nombre completo del cliente.')
+            ->assertSee('Ingresa el apellido o el nombre completo del cliente.')
             ->assertSee('Ingresa el CI/NIT del cliente.')
             ->assertDontSee('data-feedback-modal', false);
 
@@ -1022,34 +1044,12 @@ class ModulosTest extends TestCase
         $this->assertSame(10, $producto->fresh()->stock);
     }
 
-    public function test_no_se_agregan_productos_a_un_pedido_listo(): void
-    {
-        $cliente = $this->cliente();
-        $producto = $this->producto(['codigo' => 'PEDMOD1', 'nombre' => 'Producto inicial', 'stock' => 10]);
-        $adicional = $this->producto(['codigo' => 'PEDMOD2', 'nombre' => 'Producto adicional', 'stock' => 10]);
-        $pedido = $this->crearPedido($cliente, $producto, 1, 5, 'Listo');
-
-        $this->post(route('ventas.pedido.item', [
-            'pedido' => $pedido,
-            'modal_venta' => 'pedido',
-            'editar_pedido_id' => $pedido->id,
-        ]), [
-            'producto_id' => $adicional->id,
-            'cantidad' => 2,
-        ])->assertSessionHas('error', 'No se pueden agregar productos a un pedido Listo.');
-
-        $this->assertCount(1, $pedido->fresh()->items);
-        $this->assertSame(10, $adicional->fresh()->stock);
-        $this->assertSame('Listo', $pedido->fresh()->estado);
-    }
-
     public function test_venta_cobra_el_precio_vigente_al_confirmar(): void
     {
         $p = $this->producto(['precio' => 10, 'stock' => 5]);
-        $this->post('/ventas/carrito', ['producto_id' => $p->id, 'cantidad' => 2]);
-        $p->update(['precio' => 12]);
+        $p->update(['precio' => 12]); // cambió después de abrir la ventana de venta
 
-        $this->post('/ventas', ['cliente_id' => $this->cliente()->id]);
+        $this->post('/ventas', ['cliente_id' => $this->cliente()->id, 'productos' => [['producto_id' => $p->id, 'cantidad' => 2]]]);
         $venta = Venta::with('detalles')->firstOrFail();
         $this->assertEquals(24.0, $venta->total);
         $this->assertEquals(12.0, $venta->detalles->first()->precio_unitario);
@@ -1058,10 +1058,9 @@ class ModulosTest extends TestCase
     public function test_error_de_base_en_venta_no_se_muestra_al_usuario(): void
     {
         $p = $this->producto(['stock' => 5]);
-        $this->post('/ventas/carrito', ['producto_id' => $p->id, 'cantidad' => 2]);
         Schema::drop('venta_detalle');
 
-        $this->post('/ventas', ['cliente_id' => $this->cliente()->id])->assertStatus(500)->assertSessionMissing('error');
+        $this->post('/ventas', ['cliente_id' => $this->cliente()->id, 'productos' => [['producto_id' => $p->id, 'cantidad' => 2]]])->assertStatus(500)->assertSessionMissing('error');
         $this->assertSame(0, Venta::count());
         $this->assertSame(5, $p->fresh()->stock);
     }
@@ -1070,45 +1069,37 @@ class ModulosTest extends TestCase
     {
         $p = $this->producto(['precio' => 10, 'stock' => 5]);
         $c = $this->cliente();
-        $this->post('/ventas/carrito', ['producto_id' => $p->id, 'cantidad' => 3]);
+        $base = ['cliente_id' => $c->id, 'productos' => [['producto_id' => $p->id, 'cantidad' => 3]]];
 
-        $this->post('/ventas', ['cliente_id' => $c->id, 'descuento' => 31])->assertSessionHas('error');
-        $this->post('/ventas', ['cliente_id' => $c->id, 'descuento' => -1])->assertSessionHasErrors('descuento');
+        $this->post('/ventas', $base + ['descuento' => 31])->assertSessionHas('error');
+        $this->post('/ventas', $base + ['descuento' => -1])->assertSessionHasErrors('descuento');
         $this->assertSame(0, Venta::count());
         $this->assertSame(5, $p->fresh()->stock);
 
-        $this->post('/ventas', ['cliente_id' => $c->id, 'descuento' => '4.50'])->assertSessionMissing('error');
+        $this->post('/ventas', $base + ['descuento' => '4.50'])->assertSessionMissing('error');
         $venta = Venta::firstOrFail();
         $this->assertEquals([25.5, 4.5], [$venta->total, $venta->descuento]);
         $this->get(route('facturas.show', $venta))->assertSee('Descuento');
         $this->get(route('facturas.pdf', $venta))->assertOk();
     }
 
-    public function test_venta_valida_datos_del_cliente_y_carrito_vacio(): void
+    public function test_venta_valida_datos_del_cliente_y_que_tenga_productos(): void
     {
-        $this->post('/ventas', [])->assertSessionHasErrors(['cliente_nombre', 'cliente_documento']);
-        $this->post('/ventas', ['cliente_id' => $this->cliente()->id])->assertSessionHas('error');
+        $this->post('/ventas', [])->assertSessionHasErrors(['cliente_nombre', 'cliente_documento', 'productos']);
+        $this->post('/ventas', ['cliente_id' => $this->cliente()->id, 'productos' => []])->assertSessionHasErrors('productos');
     }
 
-    public function test_carrito_no_permite_productos_inactivos_ni_cantidades_invalidas(): void
+    public function test_venta_no_permite_productos_inactivos_ni_cantidades_invalidas(): void
     {
+        $c = $this->cliente();
         $p = $this->producto(['activo' => false]);
-        $this->post('/ventas/carrito', ['producto_id' => $p->id, 'cantidad' => 1])->assertSessionHas('error');
+        $this->post('/ventas', ['cliente_id' => $c->id, 'productos' => [['producto_id' => $p->id, 'cantidad' => 1]]])->assertSessionHas('error');
         $ok = $this->producto();
-        $this->post('/ventas/carrito', ['producto_id' => $ok->id, 'cantidad' => 0])->assertSessionHasErrors('cantidad');
+        $this->post('/ventas', ['cliente_id' => $c->id, 'productos' => [['producto_id' => $ok->id, 'cantidad' => 0]]])->assertSessionHasErrors('productos.0.cantidad');
+        $this->post('/ventas', ['cliente_id' => $c->id, 'productos' => [['producto_id' => $ok->id, 'cantidad' => 100001]]])->assertSessionHasErrors('productos.0.cantidad');
+        $this->assertSame(0, Venta::count());
     }
 
-    public function test_quitar_del_carrito(): void
-    {
-        $p = $this->producto();
-        $this->post('/ventas/carrito', ['producto_id' => $p->id, 'cantidad' => 1]);
-        $this->post('/ventas/carrito', ['producto_id' => $p->id, 'cantidad' => 2]);
-        $this->delete('/ventas/carrito/0');
-        $this->assertCount(1, session('carrito_venta'));
-        $this->assertSame(2, session('carrito_venta')[0]['cantidad']);
-    }
-
-    // ---------- Pedidos ----------
     public function test_pedidos_muestra_botones_y_solo_el_formulario_seleccionado(): void
     {
         $this->get('/pedidos')->assertOk()
@@ -1323,7 +1314,7 @@ class ModulosTest extends TestCase
         $html = $form->getContent();
         $this->assertSame(6, substr_count($html, '<option value="Naranja" data-tono="#FB8C00"'));
         $this->assertStringNotContainsString('<option value="Sin borde"', $html);
-        $ok = ['nombre' => 'A', 'cantidad' => 1, 'color' => 'Rojo', 'color_fondo' => 'Blanco', 'color_borde' => 'Naranja', 'descripcion' => 'd', 'tamano' => 'Pequeño'];
+        $ok = ['nombre' => 'Ab', 'cantidad' => 1, 'color' => 'Rojo', 'color_fondo' => 'Blanco', 'color_borde' => 'Naranja', 'descripcion' => 'd', 'tamano' => 'Pequeño'];
         $base = ['cliente_id' => $this->cliente()->id, 'fecha_entrega' => today()->addDays(5)->toDateString(), 'estado' => 'Pendiente', 'adelanto' => 5];
         $enviar = fn (array $productos) => $this->post(route('pedidos.personalizado.store'), $base + ['productos' => $productos]);
 
@@ -1413,7 +1404,7 @@ class ModulosTest extends TestCase
         // Al volver a entrar, manda otra vez la fecha de entrega.
         $this->get('/pedidos')->assertViewHas('pedidos', fn ($l) => $l->first()->id === $pronto->id)->assertDontSee('pedido-nuevo', false);
 
-        $definido = $this->crearPedido($this->cliente(['documento' => '555']), $this->producto(['stock' => 5]), 1);
+        $definido = $this->crearPedido($this->cliente(['documento' => '55555']), $this->producto(['stock' => 5]), 1);
         $this->get('/pedidos')->assertViewHas('pedidos', fn ($l) => $l->first()->id === $definido->id);
     }
 
@@ -1735,7 +1726,7 @@ class ModulosTest extends TestCase
             ->assertViewHas('productosParaIngreso', fn ($x) => !$x->contains('id', $producto->id));
         $this->get('/ventas?modal_venta=directa')->assertViewHas('productos', fn ($x) => !$x->contains('id', $producto->id));
         $this->get('/pedidos?registrar=definido')->assertViewHas('productos', fn ($x) => !$x->contains('id', $producto->id));
-        $this->post('/ventas/carrito', ['producto_id' => $producto->id, 'cantidad' => 1])->assertSessionHas('error');
+        $this->post('/ventas', ['cliente_id' => $pedido->cliente_id, 'productos' => [['producto_id' => $producto->id, 'cantidad' => 1]]])->assertSessionHas('error');
         $this->registrarPedido(['cliente_id' => $pedido->cliente_id, 'fecha_entrega' => today()->addDay()->toDateString(), 'estado' => 'Pendiente', 'adelanto' => 100,
             'productos' => [['producto_id' => $producto->id, 'cantidad' => 1]]])->assertSessionHas('error', fn ($m) => str_contains($m, 'Ya no está disponible'));
         $this->assertSame(0, Producto::activos()->conStock()->whereKey($producto->id)->count());
@@ -1754,7 +1745,7 @@ class ModulosTest extends TestCase
         $this->put(route('productos.update', $suelto), ['tipo' => 'personalizado', 'nombre' => 'Suelto', 'categoria' => 'Parches Personalizados', 'color' => 'Azul', 'precio' => 6])->assertSessionHasNoErrors();
         $this->assertSame([0, 6.0], [$suelto->fresh()->stock, $suelto->fresh()->precio]);
         // Un producto definido sigue exigiendo su stock.
-        $this->post('/productos', ['tipo' => 'catalogo', 'nombre' => 'Definido', 'categoria' => 'Esp. Aventureros', 'color' => 'Azul'])->assertSessionHasErrors(['stock', 'stock_minimo']);
+        $this->post('/productos', ['tipo' => 'catalogo', 'nombre' => 'Definido', 'categoria' => 'Esp. Aventureros', 'color' => 'Azul', 'precio' => 5])->assertSessionHasErrors(['stock', 'stock_minimo']);
     }
 
     public function test_la_migracion_publica_en_catalogo_los_personalizados_con_pedido_abierto(): void
@@ -1929,13 +1920,6 @@ class ModulosTest extends TestCase
         $pedido = Pedido::with('items')->latest('id')->firstOrFail();
         $producto = Producto::findOrFail($pedido->items->first()->producto_id);
 
-        $extra = $this->producto(['codigo' => 'NO-EDITAR']);
-        $this->post("/ventas/pedido/{$pedido->id}/item", [
-            'producto_id' => $extra->id,
-            'cantidad' => 1,
-        ])->assertSessionHas('error', 'Los pedidos personalizados no se pueden editar.');
-        $this->assertCount(1, $pedido->fresh()->items);
-
         // El vendedor no puede marcarlo Listo ni venderlo antes de la aprobación, aunque haya stock.
         $producto->update(['stock' => 5]);
         $this->actingAs($this->admin)->post(route('pedidos.entregar', $pedido))->assertSessionHas('error');
@@ -1954,7 +1938,7 @@ class ModulosTest extends TestCase
     {
         $p = $this->producto(['precio' => 10]);
         $this->linea($p->id, 1);
-        $this->registrarPedido(['cliente_id' => $this->cliente()->id, 'fecha_entrega' => '2026-12-01', 'estado' => 'Pendiente', 'adelanto' => 99])
+        $this->registrarPedido(['cliente_id' => $this->cliente()->id, 'fecha_entrega' => today()->addDays(5)->toDateString(), 'estado' => 'Pendiente', 'adelanto' => 99])
             ->assertSessionHas('error');
         $this->assertSame(0, Pedido::count());
     }
@@ -1963,7 +1947,7 @@ class ModulosTest extends TestCase
     {
         $p = $this->producto(['precio' => 10.25]);
         $this->linea($p->id, 1);
-        $datos = ['cliente_id' => $this->cliente()->id, 'fecha_entrega' => '2026-12-01', 'estado' => 'Pendiente'];
+        $datos = ['cliente_id' => $this->cliente()->id, 'fecha_entrega' => today()->addDays(5)->toDateString(), 'estado' => 'Pendiente'];
         $this->get(route('pedidos.index', ['registrar' => 'definido']))
             ->assertOk()->assertSee('data-precio="10.25"', false)->assertSee('data-pedido-minimo', false); // el mínimo lo muestra app.js
 
@@ -1978,7 +1962,7 @@ class ModulosTest extends TestCase
     {
         $p = $this->producto(['precio' => 10, 'stock' => 3]);
         $this->linea($p->id, 5);
-        $datos = ['cliente_id' => $this->cliente()->id, 'fecha_entrega' => '2026-12-01', 'adelanto' => 25];
+        $datos = ['cliente_id' => $this->cliente()->id, 'fecha_entrega' => today()->addDays(5)->toDateString(), 'adelanto' => 25];
 
         $this->registrarPedido($datos + ['estado' => 'Entregado'])->assertSessionHasErrors('estado');
         $this->registrarPedido($datos + ['estado' => 'Listo'])->assertSessionHas('error');
@@ -2010,6 +1994,48 @@ class ModulosTest extends TestCase
         $this->registrarPedido(['cliente_id' => $this->cliente()->id, 'fecha_entrega' => today()->toDateString(), 'estado' => 'Pendiente', 'adelanto' => '0.80'])
             ->assertSessionMissing('error');
         $this->assertEquals(0.0, Pedido::firstOrFail()->saldo);
+    }
+
+    public function test_fecha_de_entrega_desde_hoy_y_fecha_del_pedido_hasta_hoy(): void
+    {
+        $this->linea($this->producto()->id, 1);
+        $datos = ['cliente_id' => $this->cliente()->id, 'estado' => 'Pendiente', 'adelanto' => 5];
+        $this->registrarPedido($datos + ['fecha_entrega' => today()->subDay()->toDateString()])->assertSessionHasErrors('fecha_entrega');
+        $this->registrarPedido($datos + ['fecha_entrega' => today()->addDay()->toDateString(), 'fecha_pedido' => today()->addDay()->toDateString()])
+            ->assertSessionHasErrors('fecha_pedido');
+        $this->assertSame(0, Pedido::count());
+        $this->registrarPedido($datos + ['fecha_entrega' => today()->toDateString()])->assertSessionHasNoErrors();
+        $this->assertSame(1, Pedido::count());
+    }
+
+    public function test_carnet_solo_numeros_y_correo_con_formato_valido(): void
+    {
+        $base = ['nombre' => 'Ana Ruiz', 'telefono' => ''];
+        foreach (['1234', '1234567890123456', '12A456', 'ABC-123'] as $malo) {
+            $this->post('/clientes', $base + ['documento' => $malo])->assertSessionHasErrors('documento');
+        }
+        foreach (['anagmail.com', 'ana@gmail', 'ana @gmail.com', 'ana..x@gmail.com', '.ana@gmail.com', 'ana@gmail.c', 'ana@@gmail.com'] as $malo) {
+            $this->post('/clientes', $base + ['documento' => '5555501', 'email' => $malo])->assertSessionHasErrors('email');
+        }
+        $this->assertSame(0, Cliente::count());
+        $this->post('/clientes', $base + ['documento' => '55-555 01', 'email' => ' Ana.Ruiz@Gmail.com.bo '])->assertSessionHasNoErrors();
+        $this->assertSame(['5555501', 'ana.ruiz@gmail.com.bo'], [Cliente::sole()->documento, Cliente::sole()->email]);
+
+        // El selector de ventas y pedidos aplica las mismas reglas.
+        $p = $this->producto(['stock' => 5]);
+        $venta = ['cliente_nombre' => 'Luis Mamani', 'productos' => [['producto_id' => $p->id, 'cantidad' => 1]]];
+        $this->post('/ventas', $venta + ['cliente_documento' => '123'])->assertSessionHasErrors('cliente_documento');
+        $this->post('/ventas', $venta + ['cliente_documento' => '1234567', 'cliente_email' => 'luis@correo'])->assertSessionHasErrors('cliente_email');
+        $this->assertSame(0, Venta::count());
+    }
+
+    public function test_inventario_no_deja_el_precio_en_cero(): void
+    {
+        $this->actingAs($this->admin);
+        $p = $this->producto(['precio' => 10, 'stock' => 5]);
+        $this->post("/inventario/{$p->id}/ajustar", ['stock' => 5, 'precio' => 0])->assertSessionHasErrors('precio');
+        $this->assertSame(10.0, $p->fresh()->precio);
+        $this->post("/inventario/{$p->id}/ajustar", ['stock' => 100001, 'precio' => 10])->assertSessionHasErrors('stock');
     }
 
     public function test_fecha_de_entrega_no_puede_ser_anterior_al_pedido(): void
@@ -2135,32 +2161,6 @@ class ModulosTest extends TestCase
         $this->assertNotNull($aTiempo->fresh()->entregado_at);
     }
 
-    public function test_venta_por_pedido_permite_anadir_items_antes_de_marcarlo_listo(): void
-    {
-        $p = $this->producto(['precio' => 10, 'stock' => 1]);
-        $extra = $this->producto(['codigo' => 'EXTRA', 'precio' => 4, 'stock' => 10]);
-        $pedido = $this->crearPedido($this->cliente(), $p, 2, null, 'Pendiente');
-
-        $this->post("/ventas/pedido/{$pedido->id}/item", ['producto_id' => $extra->id, 'cantidad' => 3])
-            ->assertRedirect(route('ventas.index', ['modo_venta' => 'pedido', 'editar_pedido_id' => $pedido->id]));
-        $this->assertCount(2, $pedido->fresh()->items);
-        $this->assertEquals(32.0, $pedido->fresh()->total_pedido);
-        $this->post("/ventas/pedido/{$pedido->id}/item", ['producto_id' => $extra->id, 'cantidad' => 0])->assertSessionHasErrors('cantidad');
-
-        $p->update(['stock' => 5]);
-        $this->entregarComoAdmin($pedido)->assertSessionHas('ok');
-        $this->get(route('ventas.index', ['modal_venta' => 'pedido', 'editar_pedido_id' => $pedido->id]))
-            ->assertOk()->assertSee('Descuento en el comprobante (Bs)')
-            ->assertDontSee('data-filtro="venta-pedido-producto"', false);
-        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
-        $this->assertEquals(32.0, Venta::firstOrFail()->total);
-        $this->assertSame(7, $extra->fresh()->stock);
-
-        // Pedido ya facturado: no admite más items.
-        $this->post("/ventas/pedido/{$pedido->id}/item", ['producto_id' => $extra->id, 'cantidad' => 1])->assertSessionHas('error');
-        $this->assertCount(2, $pedido->fresh()->items);
-    }
-
     // ---------- Reportes ----------
     public function test_reportes_no_duplican_importes_en_ventas_con_varias_lineas(): void
     {
@@ -2169,9 +2169,7 @@ class ModulosTest extends TestCase
         $b = $this->producto(['codigo' => 'B', 'precio' => 5, 'stock' => 100, 'categoria' => 'Esp. Aventureros', 'color' => 'Azul']);
 
         foreach ([[$a, 3, $b, 2], [$a, 1, $b, 1]] as [$p1, $q1, $p2, $q2]) {
-            $this->post('/ventas/carrito', ['producto_id' => $p1->id, 'cantidad' => $q1]);
-            $this->post('/ventas/carrito', ['producto_id' => $p2->id, 'cantidad' => $q2]);
-            $this->post('/ventas', ['cliente_id' => $c->id]);
+            $this->post('/ventas', ['cliente_id' => $c->id, 'productos' => [['producto_id' => $p1->id, 'cantidad' => $q1], ['producto_id' => $p2->id, 'cantidad' => $q2]]]);
         }
         $this->assertSame(2, Venta::count()); // totales: 40 y 15 = 55
 
@@ -2270,9 +2268,7 @@ class ModulosTest extends TestCase
             'codigo' => 'EXPB', 'nombre' => 'Producto no filtrado', 'categoria' => 'Emblema Aventureros',
             'color' => 'Azul', 'precio' => 5, 'stock' => 10,
         ]);
-        $this->post('/ventas/carrito', ['producto_id' => $incluido->id, 'cantidad' => 2]);
-        $this->post('/ventas/carrito', ['producto_id' => $excluido->id, 'cantidad' => 1]);
-        $this->post('/ventas', ['cliente_id' => $cliente->id]);
+        $this->post('/ventas', ['cliente_id' => $cliente->id, 'productos' => [['producto_id' => $incluido->id, 'cantidad' => 2], ['producto_id' => $excluido->id, 'cantidad' => 1]]]);
 
         $query = http_build_query([
             'desde' => today()->toDateString(),
@@ -2579,7 +2575,7 @@ class ModulosTest extends TestCase
         $this->get('/pedidos?registrar=personalizado')->assertOk()
             ->assertSee('name="producto_base_id" data-producto-base', false);
         $base = ['cliente_id' => $this->cliente()->id, 'color_fondo' => 'Blanco',
-            'nombre_producto' => 'X', 'color' => 'Azul', 'descripcion' => 'd', 'cantidad' => 1, 'tamano' => 'Pequeño',
+            'nombre_producto' => 'Xa', 'color' => 'Azul', 'descripcion' => 'd', 'cantidad' => 1, 'tamano' => 'Pequeño',
             'fecha_entrega' => today()->addDay()->toDateString(), 'estado' => 'Pendiente', 'adelanto' => 3.5];
         $this->postPersonalizado($base + ['producto_base_id' => ''])->assertSessionHasNoErrors();
         $this->postPersonalizado($base)->assertSessionHasNoErrors();
@@ -2673,9 +2669,9 @@ class ModulosTest extends TestCase
         $b = $this->producto(['precio' => 10, 'stock' => 10, 'color' => 'Azul']);
         $entregado = $this->crearPedido($this->cliente(), $a, 4, 20, 'Listo'); // total 40, adelanto 20
         $this->post("/ventas/pedido/{$entregado->id}", ['saldo_cobrado' => 1]);
-        $cancelado = $this->crearPedido($this->cliente(['documento' => '777']), $a, 2, 10);
+        $cancelado = $this->crearPedido($this->cliente(['documento' => '77777']), $a, 2, 10);
         $this->patch("/pedidos/{$cancelado->id}/cancelar");
-        $abierto = $this->crearPedido($this->cliente(['documento' => '888']), $b, 2, 10); // total 20, saldo 10
+        $abierto = $this->crearPedido($this->cliente(['documento' => '88888']), $b, 2, 10); // total 20, saldo 10
 
         $this->actingAs($this->admin);
         $r = $this->get('/reportes?tipo=pedidos');
@@ -2849,7 +2845,7 @@ class ModulosTest extends TestCase
             'name="nombre"',
             'name="categoria"',
         ], false);
-        $base = ['categoria' => 'Esp. Aventureros', 'color' => 'Azul', 'stock' => 0, 'stock_minimo' => 1];
+        $base = ['categoria' => 'Esp. Aventureros', 'color' => 'Azul', 'precio' => 5, 'stock' => 0, 'stock_minimo' => 1];
 
         $this->producto(['codigo' => 'GEN1', 'nombre' => 'Tipo generico', 'es_generico' => true]); // registro anterior
         $this->post('/productos', $base + ['nombre' => 'Tipo retirado', 'tipo' => 'generico'])->assertSessionHasErrors('tipo');
@@ -2883,7 +2879,9 @@ class ModulosTest extends TestCase
         $this->assertSame([$p->id, $this->admin->id, 0.0, 4.75], [$h->producto_id, $h->usuario_id, $h->precio_anterior, $h->precio_nuevo]);
         $this->get('/productos')->assertSee('Bs 4.75');
 
-        $this->post('/productos', $base + ['nombre' => 'Gratis', 'precio' => '0'])->assertSessionHasNoErrors();
+        // Sin precio o en cero no se registra.
+        $this->post('/productos', $base + ['nombre' => 'Gratis', 'precio' => '0'])->assertSessionHasErrors('precio');
+        $this->post('/productos', $base + ['nombre' => 'Sin precio'])->assertSessionHasErrors('precio');
         $this->assertDatabaseCount('precios_historial', 1);
     }
 
@@ -3033,7 +3031,7 @@ class ModulosTest extends TestCase
     {
         $p = $this->producto(['precio' => 10, 'stock' => 0]);
         $viejo = $this->crearPedido($this->cliente(), $p, 2);
-        $nuevo = $this->crearPedido($this->cliente(['documento' => '555']), $p, 2);
+        $nuevo = $this->crearPedido($this->cliente(['documento' => '55555']), $p, 2);
         $viejo->forceFill(['created_at' => '2026-01-01'])->save();
         $nuevo->forceFill(['created_at' => '2026-02-01'])->save();
 
@@ -3105,7 +3103,7 @@ class ModulosTest extends TestCase
         $p = $this->producto(['precio' => 10, 'stock' => 2]);
         $primero = $this->crearPedido($this->cliente(), $p, 2, null, 'Listo');
         $this->post("/ventas/pedido/{$primero->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors(); // stock 0
-        $esperando = $this->crearPedido($this->cliente(['documento' => '777']), $p, 2);
+        $esperando = $this->crearPedido($this->cliente(['documento' => '77777']), $p, 2);
         $this->assertSame('Pendiente', $esperando->estado);
 
         $venta = Venta::firstOrFail();
@@ -3347,7 +3345,7 @@ class ModulosTest extends TestCase
         $this->linea($p->id, 4);
 
         $this->registrarPedido([
-            'cliente_id' => $this->cliente(['documento' => '321'])->id, 'fecha_entrega' => today()->addDays(2)->toDateString(),
+            'cliente_id' => $this->cliente(['documento' => '32100'])->id, 'fecha_entrega' => today()->addDays(2)->toDateString(),
             'estado' => 'Pendiente', 'adelanto' => 20,
         ])->assertSessionHasNoErrors();
         $this->assertSame('Pendiente', Pedido::latest('id')->firstOrFail()->estado);
@@ -3656,7 +3654,7 @@ class ModulosTest extends TestCase
         $this->assertSame(10, $p->fresh()->stock);
 
         // Si se vende, ahí sí baja el stock y termina la reserva.
-        $otro = $this->crearPedido($this->cliente(['documento' => '999']), $p, 3);
+        $otro = $this->crearPedido($this->cliente(['documento' => '99999']), $p, 3);
         $this->post("/ventas/pedido/{$otro->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
         $this->assertSame(7, $p->fresh()->stock);
         $fila()->assertSeeInOrder(['<strong>7</strong>', '0', '<strong>7</strong>'], false);

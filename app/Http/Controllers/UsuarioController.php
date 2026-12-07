@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\LogSeguridad;
 use App\Models\Usuario;
+use App\Support\Correo;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -23,7 +24,7 @@ class UsuarioController extends Controller
             'usuario' => ['required', 'regex:/^[a-z0-9._-]+$/', 'min:3', 'max:50', 'unique:usuarios,usuario'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'rol' => ['required', Rule::in(Usuario::ROLES)],
-            'correo_recuperacion' => ['nullable', 'required_if:rol,Administrador', 'email', 'max:150', 'unique:usuarios,correo_recuperacion'],
+            'correo_recuperacion' => ['nullable', 'required_if:rol,Administrador', 'string', 'max:150', 'email:rfc', 'regex:' . Correo::REGEX, 'unique:usuarios,correo_recuperacion'],
         ], self::MENSAJES_CORREO + [
             'correo_recuperacion.required_if' => 'Los administradores deben registrar un correo electrónico.',
             'nombre.regex' => 'Escribe al menos un nombre y un apellido, separados por un solo espacio. Ej.: Sandra Condori.',
@@ -39,20 +40,22 @@ class UsuarioController extends Controller
     }
 
     private const MENSAJES_CORREO = [
-        'correo_recuperacion.email' => 'Escribe un correo electrónico válido.',
+        'correo_recuperacion.email' => Correo::MENSAJE,
+        'correo_recuperacion.regex' => Correo::MENSAJE,
+        'correo_recuperacion.max' => 'El correo no puede pasar de 150 caracteres.',
         'correo_recuperacion.unique' => 'Ese correo ya está registrado en otra cuenta.',
     ];
 
     private function normalizarCorreo(Request $request): void
     {
-        $request->merge(['correo_recuperacion' => strtolower(trim((string) $request->input('correo_recuperacion'))) ?: null]);
+        $request->merge(['correo_recuperacion' => Correo::normalizar((string) $request->input('correo_recuperacion'))]);
     }
 
     /** Correo de recuperación de una cuenta existente: obligatorio para administradores, opcional para el resto. */
     public function actualizarCorreo(Request $request, Usuario $usuario)
     {
         $this->normalizarCorreo($request);
-        $reglas = ['correo_recuperacion' => [$usuario->esAdmin() ? 'required' : 'nullable', 'email', 'max:150',
+        $reglas = ['correo_recuperacion' => [...Correo::reglas($usuario->esAdmin()),
             Rule::unique('usuarios', 'correo_recuperacion')->ignore($usuario->id)]];
         // Cambiar el correo propio pide la contraseña: una sesión olvidada abierta no basta para desviar la recuperación.
         if ($usuario->id === $request->user()->id) {

@@ -93,14 +93,14 @@
     <input type="hidden" name="page" value="{{ $clientes->currentPage() }}">
 
     <div class="field">
-      <label for="cliente-editar-nombre">Nombre completo</label>
-      <input id="cliente-editar-nombre" type="text" name="nombre" value="{{ old('nombre', $editando->nombre) }}" required data-solo-texto title="Solo texto, sin números">
+      <label for="cliente-editar-nombre">Apellido o nombre completo</label>
+      <input id="cliente-editar-nombre" type="text" name="nombre" value="{{ old('nombre', $editando->nombre) }}" minlength="2" maxlength="150" required data-solo-texto title="Solo texto, sin números">
       @error('nombre')<div class="field-error">{{ $message }}</div>@enderror
     </div>
 
     <div class="field">
       <label for="cliente-editar-documento">Carnet / NIT</label>
-      <input id="cliente-editar-documento" type="text" name="documento" value="{{ old('documento', $editando->documento) }}" required>
+      <input id="cliente-editar-documento" type="text" name="documento" value="{{ old('documento', $editando->documento) }}" inputmode="numeric" minlength="5" maxlength="15" pattern="[0-9]{5,15}" title="Solo números, de 5 a 15 dígitos" required>
       @error('documento')<div class="field-error">{{ $message }}</div>@enderror
     </div>
 
@@ -112,7 +112,7 @@
 
     <div class="field">
       <label for="cliente-editar-email">Email</label>
-      <input id="cliente-editar-email" type="email" name="email" value="{{ old('email', $editando->email) }}">
+      <input id="cliente-editar-email" type="email" name="email" value="{{ old('email', $editando->email) }}" maxlength="150" pattern="{{ \App\Support\Correo::PATRON_HTML }}" title="Un correo como nombre@gmail.com: con @, sin espacios y con un dominio como .com o .bo">
       @error('email')<div class="field-error">{{ $message }}</div>@enderror
     </div>
 
@@ -144,15 +144,15 @@
     @endif
 
     <div class="field">
-      <label for="cliente-nombre">NOMBRE COMPLETO</label>
-      <input id="cliente-nombre" type="text" name="nombre" value="{{ $editando ? '' : old('nombre') }}" required data-solo-texto title="Solo texto, sin números"
+      <label for="cliente-nombre">APELLIDO O NOMBRE COMPLETO</label>
+      <input id="cliente-nombre" type="text" name="nombre" value="{{ $editando ? '' : old('nombre') }}" minlength="2" maxlength="150" required data-solo-texto title="Solo texto, sin números"
              @if (!$editando && $errors->has('nombre')) aria-invalid="true" aria-describedby="cliente-nombre-error" @endif>
       @if (!$editando) @error('nombre')<div class="field-error" id="cliente-nombre-error">{{ $message }}</div>@enderror @endif
     </div>
 
     <div class="field">
       <label for="cliente-documento">CARNET / NIT</label>
-      <input id="cliente-documento" type="text" name="documento" value="{{ $editando ? '' : old('documento') }}" required
+      <input id="cliente-documento" type="text" name="documento" value="{{ $editando ? '' : old('documento') }}" inputmode="numeric" minlength="5" maxlength="15" pattern="[0-9]{5,15}" title="Solo números, de 5 a 15 dígitos" required
              @if (!$editando && $errors->has('documento')) aria-invalid="true" aria-describedby="cliente-documento-error" @endif>
       @if (!$editando) @error('documento')<div class="field-error" id="cliente-documento-error">{{ $message }}</div>@enderror @endif
     </div>
@@ -167,7 +167,7 @@
 
     <div class="field">
       <label for="cliente-email">EMAIL</label>
-      <input id="cliente-email" type="email" name="email" value="{{ $editando ? '' : old('email') }}"
+      <input id="cliente-email" type="email" name="email" value="{{ $editando ? '' : old('email') }}" maxlength="150" pattern="{{ \App\Support\Correo::PATRON_HTML }}" title="Un correo como nombre@gmail.com: con @, sin espacios y con un dominio como .com o .bo"
              @if (!$editando && $errors->has('email')) aria-invalid="true" aria-describedby="cliente-email-error" @endif>
       @if (!$editando) @error('email')<div class="field-error" id="cliente-email-error">{{ $message }}</div>@enderror @endif
     </div>

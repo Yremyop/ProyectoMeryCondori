@@ -66,8 +66,8 @@
 
   <div class="form-row cliente-selector-campos">
     <div class="field">
-      <label for="{{ $prefijoCliente }}-nombre">Nombre completo</label>
-      <input id="{{ $prefijoCliente }}-nombre" type="text" name="cliente_nombre" maxlength="150"
+      <label for="{{ $prefijoCliente }}-nombre">Apellido o nombre completo</label>
+      <input id="{{ $prefijoCliente }}-nombre" type="text" name="cliente_nombre" minlength="2" maxlength="150"
              value="{{ $nombreCliente }}" data-cliente-nombre data-solo-texto title="Solo texto, sin números" autocomplete="name"
              @if ($formId) form="{{ $formId }}" @endif
              @if ($errors->has('cliente_nombre')) aria-invalid="true" @endif>
@@ -75,7 +75,7 @@
     </div>
     <div class="field">
       <label for="{{ $prefijoCliente }}-documento">CI / NIT</label>
-      <input id="{{ $prefijoCliente }}-documento" type="text" name="cliente_documento" maxlength="50"
+      <input id="{{ $prefijoCliente }}-documento" type="text" name="cliente_documento" inputmode="numeric" minlength="5" maxlength="15" pattern="[0-9]{5,15}" title="Solo números, de 5 a 15 dígitos"
              value="{{ $documentoCliente }}" data-cliente-documento autocomplete="off"
              @if ($formId) form="{{ $formId }}" @endif
              @if ($errors->has('cliente_documento')) aria-invalid="true" @endif>
@@ -91,7 +91,7 @@
     </div>
     <div class="field">
       <label for="{{ $prefijoCliente }}-email">Email</label>
-      <input id="{{ $prefijoCliente }}-email" type="text" name="cliente_email" maxlength="150"
+      <input id="{{ $prefijoCliente }}-email" type="text" name="cliente_email" maxlength="150" pattern="{{ \App\Support\Correo::PATRON_HTML }}" title="Un correo como nombre@gmail.com: con @, sin espacios y con un dominio como .com o .bo"
              value="{{ $emailCliente }}" data-cliente-email inputmode="email" autocomplete="email"
              @if ($formId) form="{{ $formId }}" @endif
              @if ($errors->has('cliente_email')) aria-invalid="true" @endif>

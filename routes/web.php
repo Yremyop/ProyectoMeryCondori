@@ -83,11 +83,7 @@ Route::middleware(['auth', 'activo', 'throttle:app'])->group(function () {
     });
     Route::middleware('permiso:ventas.registrar')->group(function () {
         Route::post('/ventas', [VentaController::class, 'store'])->name('ventas.store');
-        Route::post('/ventas/carrito', [VentaController::class, 'agregar'])->name('ventas.carrito.agregar');
-        Route::patch('/ventas/carrito/{indice}', [VentaController::class, 'actualizarCarrito'])->whereNumber('indice')->name('ventas.carrito.actualizar');
-        Route::delete('/ventas/carrito/{indice}', [VentaController::class, 'quitar'])->whereNumber('indice')->name('ventas.carrito.quitar');
         Route::post('/ventas/pedido/{pedido}', [VentaController::class, 'venderPedido'])->name('ventas.pedido');
-        Route::post('/ventas/pedido/{pedido}/item', [VentaController::class, 'agregarItemPedido'])->name('ventas.pedido.item');
     });
     Route::post('/ventas/{venta}/solicitar-anulacion', [VentaController::class, 'solicitarAnulacion'])->middleware('permiso:ventas.editar')->name('ventas.anulacion.solicitar');
     Route::middleware('permiso:ventas.anular')->group(function () {

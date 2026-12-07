@@ -119,7 +119,7 @@
     </div>
     <div class="field">
       <label for="nuevo-correo">Correo electrónico</label>
-      <input id="nuevo-correo" type="email" name="correo_recuperacion" value="{{ old('correo_recuperacion') }}" maxlength="150" placeholder="nombre@gmail.com" autocomplete="off" autocapitalize="none" {{ !$reabrirNuevo || old('rol') === 'Administrador' ? 'required' : '' }}>
+      <input id="nuevo-correo" type="email" name="correo_recuperacion" value="{{ old('correo_recuperacion') }}" maxlength="150" pattern="{{ \App\Support\Correo::PATRON_HTML }}" title="Un correo como nombre@gmail.com: con @, sin espacios y con un dominio como .com o .bo" placeholder="nombre@gmail.com" autocomplete="off" autocapitalize="none" {{ !$reabrirNuevo || old('rol') === 'Administrador' ? 'required' : '' }}>
       <div class="hint">Obligatorio para Administradores y opcional para Vendedores. Con él pueden recuperar su contraseña.</div>
     </div>
     <div class="form-actions">
@@ -141,7 +141,7 @@
     <p class="hint" style="margin:0 0 12px;"><strong>{{ $u->nombre }}</strong> ({{ $u->usuario }}). {{ $u->esAdmin() ? 'Obligatorio por ser Administrador.' : 'Opcional: déjalo vacío para quitarlo.' }}</p>
     <div class="field">
       <label for="correo-{{ $u->id }}">Correo electrónico</label>
-      <input id="correo-{{ $u->id }}" type="email" name="correo_recuperacion" value="{{ $u->correo_recuperacion }}" maxlength="150" placeholder="nombre@gmail.com" autocapitalize="none" {{ $u->esAdmin() ? 'required' : '' }}>
+      <input id="correo-{{ $u->id }}" type="email" name="correo_recuperacion" value="{{ $u->correo_recuperacion }}" maxlength="150" pattern="{{ \App\Support\Correo::PATRON_HTML }}" title="Un correo como nombre@gmail.com: con @, sin espacios y con un dominio como .com o .bo" placeholder="nombre@gmail.com" autocapitalize="none" {{ $u->esAdmin() ? 'required' : '' }}>
     </div>
     @if ($u->id === auth()->id())
     <div class="field">

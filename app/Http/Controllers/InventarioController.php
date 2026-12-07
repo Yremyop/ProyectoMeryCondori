@@ -48,7 +48,11 @@ class InventarioController extends Controller
         }
         $datos = $request->validate([
             'stock' => ['required', 'integer', 'min:0', 'max:100000'],
-            'precio' => ['required', 'numeric', 'min:0', 'max:99999999'],
+            'precio' => ['required', 'numeric', 'min:0.01', 'max:99999999'],
+        ], [
+            'precio.min' => 'El precio debe ser mayor a cero.',
+            'precio.max' => 'El precio es demasiado grande.',
+            'stock.max' => 'El stock no puede pasar de 100000 unidades.',
         ]);
 
         $promovidos = DB::transaction(function () use ($producto, $datos, $request) {

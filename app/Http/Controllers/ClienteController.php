@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Cliente;
+use App\Support\Correo;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -71,27 +72,34 @@ class ClienteController extends Controller
         $request->merge([
             'documento' => Cliente::normalizarDocumento((string) $request->input('documento')),
             'telefono' => preg_replace('/[\s-]+/', '', (string) $request->input('telefono')) ?: null,
+            'email' => Correo::normalizar($request->input('email')),
         ]);
 
         $datos = $request->validate([
-            'nombre' => ['required', 'string', 'max:150', function ($attr, $valor, $fail) use ($actual) {
+            'nombre' => ['required', 'string', 'min:2', 'max:150', function ($attr, $valor, $fail) use ($actual) {
                 // Un nombre antiguo que no se toca no impide corregir los otros datos.
                 if (trim($valor) !== trim((string) $actual?->nombre) && !preg_match(Cliente::NOMBRE_VALIDO, trim($valor))) {
                     $fail(Cliente::ERROR_NOMBRE);
                 }
             }],
-            'documento' => ['required', 'string', 'max:50', function ($attr, $valor, $fail) use ($actual) {
+            'documento' => ['bail', 'required', 'string', 'regex:' . Cliente::DOCUMENTO_VALIDO, function ($attr, $valor, $fail) use ($actual) {
                 $existe = Cliente::conDocumentoNormalizado($valor)
                     ->when($actual, fn ($q) => $q->where('id', '<>', $actual->id))->exists();
                 if ($existe) {
                     $fail('El carnet/NIT ya está registrado para otro cliente.');
                 }
             }],
-            'telefono' => ['nullable', 'regex:/^[5-7]\d{7}$/'],
-            'email' => ['nullable', 'email', 'max:150'],
+            'telefono' => ['nullable', 'regex:' . Cliente::TELEFONO_VALIDO],
+            'email' => Correo::reglas(),
         ], [
+            'nombre.required' => Cliente::ERROR_NOMBRE_VACIO,
+            'nombre.min' => 'El nombre del cliente debe tener al menos 2 letras.',
             'documento.required' => 'Ingresa el carnet/NIT del cliente.',
-            'telefono.regex' => 'El celular debe tener 8 dígitos, de 50000000 a 79999999.',
+            'documento.regex' => Cliente::ERROR_DOCUMENTO,
+            'telefono.regex' => Cliente::ERROR_TELEFONO,
+            'email.email' => Correo::MENSAJE,
+            'email.regex' => Correo::MENSAJE,
+            'email.max' => 'El correo no puede pasar de 150 caracteres.',
         ]);
 
         $datos['nombre'] = trim($datos['nombre']);

@@ -191,7 +191,7 @@
 
       <div class="field">
         <label>Nombre del producto</label>
-        <input type="text" name="nombre" value="{{ old('nombre', $editando->nombre ?? '') }}" placeholder="Ej. Camisa Aventureros" required @disabled($bloqueado)>
+        <input type="text" name="nombre" value="{{ old('nombre', $editando->nombre ?? '') }}" placeholder="Ej. Camisa Aventureros" minlength="2" maxlength="150" required @disabled($bloqueado)>
       </div>
 
       <div class="field">
@@ -216,15 +216,17 @@
         <div class="field" data-color-otro-field hidden>
           <label for="otro_color">Especificar otro color</label>
           <input type="text" id="otro_color" name="otro_color" value="{{ old('otro_color', $colorActualPersonalizado ? $editando->color : '') }}"
-                 maxlength="40" placeholder="Ej. Turquesa" @disabled($bloqueado)>
-          <div class="hint">Opcional. Si lo dejas vacío, se guardará como “Otro”.</div>
+                 minlength="2" maxlength="40" placeholder="Ej. Turquesa" @disabled($bloqueado)
+                 @unless (($editando->color ?? null) === 'Otro') data-requerido-si-otro @endunless>
+          <div class="hint">Escribe el nombre del color.</div>
+          @error('otro_color')<div class="field-error">{{ $message }}</div>@enderror
         </div>
       </div>
 
       <div class="field">
         <label for="producto-precio">Precio (Bs)</label>
         <input id="producto-precio" type="number" name="precio" value="{{ old('precio', $editando ? number_format($editando->precio, 2, '.', '') : '') }}"
-               min="{{ $editando && $editando->precio > 0 ? '0.01' : '0' }}" max="99999999" step="0.01" placeholder="0.00" {{ $editando ? '' : 'required' }}>
+               min="0.01" max="99999999" step="0.01" placeholder="0.00" {{ $editando ? '' : 'required' }}>
         @if ($editando)<div class="hint">Si no lo cambias, se conserva. Cada cambio queda registrado con tu usuario y la fecha; las ventas y pedidos ya registrados mantienen su precio.</div>@endif
         @error('precio')<div class="field-error">{{ $message }}</div>@enderror
       </div>
@@ -267,22 +269,28 @@
       </div>
       @endunless
       <div data-campos-stock>
-      @if ($esAdmin)
+      @if ($esAdmin && !$editando)
       <div class="form-row">
         <div class="field">
-          <label>Stock {{ $editando ? 'actual' : 'inicial' }}</label>
-          <input type="number" name="stock" min="0" value="{{ old('stock', $editando->stock ?? 0) }}" required>
+          <label>Stock inicial</label>
+          <input type="number" name="stock" min="0" max="100000" value="{{ old('stock', 0) }}" required>
         </div>
         <div class="field">
           <label>Stock mínimo (alerta)</label>
-          <input type="number" name="stock_minimo" min="0" value="{{ old('stock_minimo', $editando->stock_minimo ?? 5) }}" required>
+          <input type="number" name="stock_minimo" min="0" max="100000" value="{{ old('stock_minimo', 5) }}" required>
         </div>
       </div>
       @else
       <div class="field">
         <label>Stock mínimo (alerta)</label>
-        <input type="number" name="stock_minimo" min="0" value="{{ old('stock_minimo', $editando->stock_minimo ?? 5) }}" required>
-        <div class="hint">El stock se registra desde Inventario mediante entradas.</div>
+        <input type="number" name="stock_minimo" min="0" max="100000" value="{{ old('stock_minimo', $editando->stock_minimo ?? 5) }}" required>
+        <div class="hint">
+          @if ($editando)
+            Stock actual: <strong>{{ $editando->stock }}</strong> u. Para cambiarlo usa Inventario (entradas o ajuste).
+          @else
+            El stock se registra desde Inventario mediante entradas.
+          @endif
+        </div>
       </div>
       @endif
       </div>

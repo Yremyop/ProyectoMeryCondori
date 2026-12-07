@@ -145,6 +145,6 @@
 @if ($cerrarModalVenta)
 <div data-venta-modal-completada data-ventas-url="{{ route('ventas.index') }}" hidden></div>
 @endif
-<script src="{{ asset('js/app.js') }}?v=10" defer></script>
+<script src="{{ asset('js/app.js') }}?v=48" defer></script>
 </body>
 </html>

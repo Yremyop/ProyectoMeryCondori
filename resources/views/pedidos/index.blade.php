@@ -137,12 +137,13 @@
 
     <div class="pedido-form-section">
       <div class="form-row">
-        <div class="field"><label>Fecha de entrega</label><input type="date" name="fecha_entrega" value="{{ old('fecha_entrega') }}" required></div>
+        <div class="field"><label>Fecha de entrega</label><input type="date" name="fecha_entrega" value="{{ old('fecha_entrega') }}" min="{{ today()->toDateString() }}" required></div>
       </div>
       <div class="form-row">
         <div class="field">
           <label>Adelanto (Bs)</label>
-          <input type="number" step="0.01" min="0" name="adelanto" value="{{ old('adelanto') }}" required>
+          <input type="number" step="0.01" min="0.01" max="99999999" name="adelanto" value="{{ old('adelanto') }}" required>
+          <div class="hint">Mínimo el 50 % del total y como máximo el total; se ajusta al elegir los productos.</div>
         </div>
         <div class="field">
           <label for="pedido-definido-forma-pago-adelanto">Forma de pago del adelanto</label>
@@ -208,7 +209,7 @@
         <div class="form-row">
           <div class="field">
             <label>Fecha de entrega</label>
-            <input type="date" name="fecha_entrega" value="{{ old('fecha_entrega') }}" required>
+            <input type="date" name="fecha_entrega" value="{{ old('fecha_entrega') }}" min="{{ today()->toDateString() }}" required>
           </div>
           <div class="field">
             <label>Adelanto (Bs)</label>

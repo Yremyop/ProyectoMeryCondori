@@ -37,6 +37,10 @@
     initFeedbackModal();
     initSemanasDelMes();
     initCargaNavegacion(); // al final: así ve si otro comportamiento ya canceló el clic o el envío
+    // Las ventanas (modales) solo se cierran con su botón Cerrar o al completar la acción: ni clic afuera ni la tecla Esc.
+    document.addEventListener('cancel', function (event) {
+      if (event.target.tagName === 'DIALOG') event.preventDefault();
+    }, true);
   });
 
   /* ---------- Sensación de velocidad al cambiar de página ----------
@@ -765,10 +769,6 @@
     var closeButton = dialog.querySelector('[data-product-modal-close]');
     if (closeButton) closeButton.addEventListener('click', function () { dialog.close(); });
 
-    dialog.addEventListener('click', function (event) {
-      if (event.target === dialog) dialog.close();
-    });
-
     var tipo = dialog.querySelector('[data-producto-tipo]');
     var formularioProducto = dialog.querySelector('form');
     var botonGuardarProducto = dialog.querySelector('[data-producto-guardar]');
@@ -925,19 +925,11 @@
       var closeButton = dialog.querySelector('[data-cliente-modal-close]');
       if (closeButton) closeButton.addEventListener('click', function () { dialog.close(); });
 
-      dialog.addEventListener('click', function (event) {
-        if (event.target === dialog) dialog.close();
-      });
-
       if (dialog.hasAttribute('data-open-on-load')) dialog.showModal();
     }
 
     var editDialog = document.getElementById('cliente-editar-modal');
     if (editDialog && typeof editDialog.showModal === 'function') {
-      editDialog.addEventListener('click', function (event) {
-        if (event.target === editDialog) editDialog.close();
-      });
-
       if (editDialog.hasAttribute('data-open-on-load')) editDialog.showModal();
     }
   }
@@ -945,10 +937,6 @@
   function initPedidoModal() {
     var dialog = document.getElementById('pedido-modal');
     if (!dialog || typeof dialog.showModal !== 'function') return;
-
-    dialog.addEventListener('click', function (event) {
-      if (event.target === dialog) dialog.close();
-    });
 
     if (dialog.hasAttribute('data-open-on-load')) dialog.showModal();
   }
@@ -1072,7 +1060,9 @@
       form.querySelector('[data-pedido-resultado]').textContent = !completas ? '' : faltaStock
         ? 'Falta stock en algún producto: el pedido quedará Pendiente, sin reservar nada, y pasará solo a Listo cuando el inventario alcance.'
         : 'Este pedido quedará Listo: sus cantidades se pondrán en reserva y el stock no baja hasta emitir el comprobante de venta.';
+      // El navegador avisa antes de enviar: el adelanto va del 50 % al total del pedido.
       adelanto.min = minimo.toFixed(2);
+      if (total > 0) adelanto.max = total.toFixed(2); else adelanto.removeAttribute('max');
       var actual = parseFloat(adelanto.value) || 0;
       if (total > 0 && (!adelanto.value || actual < minimo || actual > total)) adelanto.value = minimo.toFixed(2);
       boton.setAttribute('data-confirm', '¿Registrar el pedido de producto definido por ' + bs(total) + '? Revisa cantidades, fecha de entrega y adelanto.');
@@ -1117,10 +1107,6 @@
     dialog.addEventListener('input', recalcularTotales);
     dialog.addEventListener('change', recalcularTotales);
 
-    dialog.addEventListener('click', function (event) {
-      if (event.target === dialog) dialog.close();
-    });
-
     if (dialog.hasAttribute('data-open-on-load')) dialog.showModal();
   }
 
@@ -1151,10 +1137,6 @@
   function initPedidoSaleModal() {
     var dialog = document.getElementById('venta-pedido-modal');
     if (!dialog || typeof dialog.showModal !== 'function') return;
-
-    dialog.addEventListener('click', function (event) {
-      if (event.target === dialog) dialog.close();
-    });
 
     if (dialog.hasAttribute('data-open-on-load')) dialog.showModal();
   }
@@ -1204,10 +1186,6 @@
 
     if (openButton) openButton.addEventListener('click', abrir);
     if (closeButton) closeButton.addEventListener('click', function () { dialog.close(); });
-    dialog.addEventListener('click', function (event) {
-      if (event.target === dialog) dialog.close();
-    });
-
     if (list) {
       list.addEventListener('click', function (event) {
         var removeButton = event.target.closest('[data-ingreso-remove]');
@@ -1296,9 +1274,6 @@
       if (dialog.open) dialog.close();
       dialog.remove();
     };
-    dialog.addEventListener('click', function (event) {
-      if (event.target === dialog) close();
-    });
     dialog.addEventListener('close', function () { dialog.remove(); });
     Array.prototype.forEach.call(dialog.querySelectorAll('[data-confirm-cancel]'), function (button) {
       button.addEventListener('click', close);
@@ -1460,10 +1435,6 @@
     Array.prototype.forEach.call(dialog.querySelectorAll('[data-feedback-close]'), function (button) {
       button.addEventListener('click', function () { dialog.close(); });
     });
-    dialog.addEventListener('click', function (event) {
-      if (event.target === dialog) dialog.close();
-    });
-
     if (dialog.hasAttribute('data-open-on-load')) dialog.showModal();
   }
 
@@ -1651,6 +1622,7 @@
       total = Math.round(total * 100) / 100;
       var minimo = Math.ceil(Math.round(total * 50 * 10000) / 10000) / 100;
       adelanto.min = minimo.toFixed(2);
+      if (total > 0) adelanto.max = total.toFixed(2); else adelanto.removeAttribute('max');
       var actual = parseFloat(adelanto.value) || 0;
       if (!adelanto.value || actual < minimo || actual > total) adelanto.value = minimo.toFixed(2);
       resumen.textContent = 'Total estimado: Bs ' + total.toFixed(2) + ' · Adelanto mínimo (50 %): Bs ' + minimo.toFixed(2)

@@ -121,7 +121,7 @@ class ProductoController extends Controller
             return $this->completarDesdePedido($request);
         }
 
-        $precio = $this->validarPrecio($request) ?? 0.0;
+        $precio = $this->validarPrecio($request, true);
         $sinStock = $request->input('tipo') === 'personalizado';
         $datos = $this->validar($request, null, $sinStock);
         if ($sinStock) {
@@ -154,7 +154,7 @@ class ProductoController extends Controller
 
         $request->merge($producto->only(['nombre', 'categoria', 'color']));
         $request->request->remove('otro_color');
-        $precio = $this->validarPrecio($request, $producto->precio);
+        $precio = $this->validarPrecio($request);
         $datos = $this->validar($request, $producto->color, true);
         $datos['activo'] = true; // completarlo lo publica en el catálogo
         $anterior = $producto->imagen;
@@ -180,26 +180,24 @@ class ProductoController extends Controller
             $fijos = $producto->only(['nombre', 'categoria', 'color']);
             foreach ($fijos as $campo => $valor) {
                 if ($request->filled($campo) && $request->input($campo) !== $valor) {
-                    return back()->withInput()->with('error', "No se puede cambiar el nombre, la categoría ni el color de {$producto->codigo}: ya tiene ventas o pedidos. Sí puedes cambiar el stock, el stock mínimo y la imagen.");
+                    return back()->withInput()->with('error', "No se puede cambiar el nombre, la categoría ni el color de {$producto->codigo}: ya tiene ventas o pedidos. Sí puedes cambiar el precio, el stock mínimo y la imagen.");
                 }
             }
             $request->merge($fijos);
             $request->request->remove('otro_color');
         }
         $request->validate(['tipo' => ['nullable', Rule::in(array_keys(Producto::tiposElegibles($producto)))]]);
-        $precio = $this->validarPrecio($request, $producto->precio); // vacío o ausente: se conserva
-        $datos = $this->validar($request, $producto->color, $request->input('tipo', $producto->tipo_clave) === 'personalizado');
+        $precio = $this->validarPrecio($request); // vacío o ausente: se conserva
+        // El stock de un producto existente solo se cambia desde Inventario (ingresos y ajustes, con su registro).
+        $datos = $this->validar($request, $producto->color, $request->input('tipo', $producto->tipo_clave) === 'personalizado', true);
         // Sin "tipo" en la petición se conserva el tipo actual.
         $datos += Producto::banderasDeTipo($request->input('tipo', $producto->tipo_clave));
         $anterior = $producto->imagen;
         if ($imagen = $this->guardarImagen($request)) {
             $datos['imagen'] = $imagen;
         }
-        $promovidos = DB::transaction(function () use ($producto, $datos, $precio, $request) {
-            $subeStock = isset($datos['stock']) && $datos['stock'] > $producto->stock;
+        DB::transaction(function () use ($producto, $datos, $precio, $request) {
             $producto->update($this->conPrecio($producto, $datos, $precio, $request->user()->id));
-
-            return $subeStock ? Pedido::promoverListos([$producto->id]) : [];
         });
 
         // La imagen reemplazada ya no la usa nadie: se borra para no acumular archivos.
@@ -207,7 +205,7 @@ class ProductoController extends Controller
             Storage::disk('public')->delete('productos/' . $anterior);
         }
 
-        return redirect()->route('productos.index')->with('ok', 'Producto actualizado.' . Pedido::avisoPromovidos($promovidos));
+        return redirect()->route('productos.index')->with('ok', 'Producto actualizado.');
     }
 
     /** Eliminación lógica: el producto queda inactivo para conservar el historial. */
@@ -227,12 +225,13 @@ class ProductoController extends Controller
         return redirect()->route('productos.index')->with('ok', 'Producto desactivado correctamente.');
     }
 
-    /** Precio enviado en el formulario (null si vino vacío). Un producto que ya tiene precio no puede quedar en cero. */
-    private function validarPrecio(Request $request, float $actual = 0): ?float
+    /** Precio enviado en el formulario (null si vino vacío y no es obligatorio). Ningún producto puede tener precio cero. */
+    private function validarPrecio(Request $request, bool $obligatorio = false): ?float
     {
-        $request->validate(['precio' => ['nullable', 'numeric', 'min:' . ($actual > 0 ? '0.01' : '0'), 'max:99999999']], [
+        $request->validate(['precio' => [$obligatorio ? 'required' : 'nullable', 'numeric', 'min:0.01', 'max:99999999']], [
+            'precio.required' => 'Escribe el precio del producto.',
             'precio.numeric' => 'El precio debe ser un número.',
-            'precio.min' => $actual > 0 ? 'El precio debe ser mayor a cero.' : 'El precio no puede ser negativo.',
+            'precio.min' => 'El precio debe ser mayor a cero.',
             'precio.max' => 'El precio es demasiado grande.',
         ]);
 
@@ -253,7 +252,7 @@ class ProductoController extends Controller
         return $datos;
     }
 
-    private function validar(Request $request, ?string $colorActual = null, bool $sinStock = false): array
+    private function validar(Request $request, ?string $colorActual = null, bool $sinStock = false, bool $editando = false): array
     {
         $coloresPermitidos = Producto::COLORES;
         if ($colorActual !== null && !in_array($colorActual, $coloresPermitidos, true)) {
@@ -261,14 +260,21 @@ class ProductoController extends Controller
         }
 
         $datos = $request->validate([
-            'nombre' => ['required', 'string', 'max:150'],
+            'nombre' => ['required', 'string', 'min:2', 'max:150'],
             'categoria' => ['required', Rule::in(Producto::CATEGORIAS)],
             'color' => ['required', Rule::in($coloresPermitidos)],
-            'otro_color' => ['nullable', 'string', 'max:40'],
-            // Un personalizado no maneja stock: lo que llegue se ignora.
-            'stock' => $sinStock ? ['exclude'] : ['required', 'integer', 'min:0'],
-            'stock_minimo' => $sinStock ? ['exclude'] : ['required', 'integer', 'min:0'],
+            // "Otro" exige escribir el color; solo un producto antiguo que ya quedó como "Otro" puede seguir así.
+            'otro_color' => ['exclude_unless:color,Otro', $colorActual === 'Otro' ? 'nullable' : 'required', 'string', 'min:2', 'max:40'],
+            // Un personalizado no maneja stock, y el de un producto existente solo se cambia desde Inventario: lo que llegue se ignora.
+            'stock' => $sinStock || $editando ? ['exclude'] : ['required', 'integer', 'min:0', 'max:100000'],
+            'stock_minimo' => $sinStock ? ['exclude'] : ['required', 'integer', 'min:0', 'max:100000'],
             'imagen' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'nombre.min' => 'El nombre del producto debe tener al menos 2 caracteres.',
+            'otro_color.required' => 'Escribe el nombre del color (elegiste "Otro").',
+            'otro_color.min' => 'El nombre del color debe tener al menos 2 caracteres.',
+            'stock.max' => 'El stock inicial no puede pasar de 100000 unidades.',
+            'stock_minimo.max' => 'El stock mínimo no puede pasar de 100000 unidades.',
         ]);
 
         $otroColor = trim((string) ($datos['otro_color'] ?? ''));

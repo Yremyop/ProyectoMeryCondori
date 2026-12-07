@@ -249,7 +249,7 @@ class AccesoTest extends TestCase
             ['patch', "/pedidos/{$pedido->id}/cancelar", [$V]],
             ['get', '/ventas', [$A, $V]], ['get', '/ventas/historial.pdf', [$A, $V]],
             ['get', "/ventas/{$venta->id}/comprobante", [$A, $V]], ['get', "/ventas/{$venta->id}/comprobante.pdf", [$A, $V]],
-            ['post', '/ventas', [$V]], ['post', '/ventas/carrito', [$V]], ['post', "/ventas/pedido/{$pedido->id}", [$V]],
+            ['post', '/ventas', [$V]], ['post', "/ventas/pedido/{$pedido->id}", [$V]],
             ['get', '/reportes', [$A]],
             ['get', '/usuarios', [$A]], ['post', '/usuarios', [$A]],
             ['patch', "/usuarios/{$otro->id}/estado", [$A]], ['patch', "/usuarios/{$otro->id}/rol", [$A]], ['patch', "/usuarios/{$otro->id}/correo", [$A]],

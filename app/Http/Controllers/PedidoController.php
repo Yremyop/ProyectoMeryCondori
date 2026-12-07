@@ -20,6 +20,12 @@ use Illuminate\Validation\Rule;
 
 class PedidoController extends Controller
 {
+    private const MENSAJES_MONTOS = [
+        'adelanto.max' => 'El adelanto es demasiado grande.',
+        'adelanto_digital.max' => 'El monto por QR o transacción es demasiado grande.',
+        'adelanto_efectivo.max' => 'El monto en efectivo es demasiado grande.',
+    ];
+
     public function index(Request $request)
     {
         $registro = $request->query('registrar');
@@ -86,37 +92,30 @@ class PedidoController extends Controller
 
     public function store(Request $request)
     {
-        $this->normalizarDatosCliente($request);
+        Cliente::normalizarFormulario($request);
         $datos = $request->validate([
-            'cliente_id' => ['nullable', 'integer', 'exists:clientes,id'],
-            'cliente_corregir' => ['nullable', 'boolean'],
-            'cliente_nombre' => ['nullable', 'required_without:cliente_id', 'string', 'max:150'],
-            'cliente_documento' => ['nullable', 'required_without:cliente_id', 'string', 'max:50'],
-            'cliente_telefono' => ['nullable', 'regex:/^[5-7]\d{7}$/'],
-            'cliente_email' => ['nullable', 'email', 'max:150'],
-            'fecha_pedido' => ['nullable', 'date'],
-            'fecha_entrega' => ['required', 'date', Rule::when($request->filled('fecha_pedido'), 'after_or_equal:fecha_pedido')],
+            ...Cliente::reglasFormulario(),
+            'fecha_pedido' => ['nullable', 'date', 'before_or_equal:today'],
+            'fecha_entrega' => ['required', 'date', 'after_or_equal:today', Rule::when($request->filled('fecha_pedido'), 'after_or_equal:fecha_pedido')],
             'estado' => ['required', Rule::in(['Pendiente', 'Listo'])], // "En proceso" lo decide el Administrador
-            'adelanto' => ['nullable', 'numeric', 'min:0'],
+            'adelanto' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'forma_pago_adelanto' => ['nullable', Rule::in(Venta::FORMAS_PAGO)],
-            'adelanto_digital' => ['nullable', 'numeric', 'min:0.01'],
-            'adelanto_efectivo' => ['nullable', 'numeric', 'min:0.01'],
+            'adelanto_digital' => ['nullable', 'numeric', 'min:0.01', 'max:99999999'],
+            'adelanto_efectivo' => ['nullable', 'numeric', 'min:0.01', 'max:99999999'],
             'priorizado' => ['sometimes', 'boolean'],
             'pedido_origen_id' => ['nullable', 'integer'], // pedido rechazado que se vuelve a hacer
             'productos' => ['required', 'array', 'min:1', 'max:100'],
             'productos.*' => ['required', 'array:producto_id,cantidad'],
             'productos.*.producto_id' => ['required', 'integer', 'exists:productos,id'],
             'productos.*.cantidad' => ['required', 'integer', 'min:1', 'max:100000'],
-        ], [
+        ], Cliente::mensajesFormulario() + self::MENSAJES_MONTOS + [
             'productos.required' => 'Agrega al menos un producto al pedido.',
             'productos.*.producto_id.required' => 'Selecciona el producto en cada línea.',
             'productos.*.cantidad.min' => 'La cantidad de cada producto debe ser al menos 1.',
-            'cliente_id.exists' => 'El cliente seleccionado ya no existe.',
-            'cliente_nombre.required_without' => 'Ingresa el nombre completo del cliente.',
-            'cliente_documento.required_without' => 'Ingresa el CI/NIT del cliente.',
-            'cliente_telefono.regex' => 'El celular debe tener 8 dígitos, de 50000000 a 79999999.',
+            'productos.*.cantidad.max' => 'La cantidad de cada producto no puede pasar de 100000.',
             'fecha_entrega.required' => 'Indica la fecha de entrega.',
-            'fecha_entrega.after_or_equal' => 'La fecha de entrega no puede ser anterior a la fecha del pedido.',
+            'fecha_entrega.after_or_equal' => 'La fecha de entrega debe ser desde hoy en adelante.',
+            'fecha_pedido.before_or_equal' => 'La fecha del pedido no puede ser posterior a hoy.',
         ]);
 
         // Con el precio y la disponibilidad vigentes al confirmar.
@@ -220,14 +219,9 @@ class PedidoController extends Controller
 
     public function storePersonalizado(Request $request)
     {
-        $this->normalizarDatosCliente($request);
+        Cliente::normalizarFormulario($request);
         $datos = $request->validate([
-            'cliente_id' => ['nullable', 'integer', 'exists:clientes,id'],
-            'cliente_corregir' => ['nullable', 'boolean'],
-            'cliente_nombre' => ['nullable', 'required_without:cliente_id', 'string', 'max:150'],
-            'cliente_documento' => ['nullable', 'required_without:cliente_id', 'string', 'max:50'],
-            'cliente_telefono' => ['nullable', 'regex:/^[5-7]\d{7}$/'],
-            'cliente_email' => ['nullable', 'email', 'max:150'],
+            ...Cliente::reglasFormulario(),
             // El campo está oculto en el formulario: vacío equivale a "Ninguna".
             'producto_base_id' => [
                 'nullable',
@@ -237,16 +231,16 @@ class PedidoController extends Controller
                     ['integer', Rule::exists('productos', 'id')->where(fn ($query) => $query->where('activo', true)->where('es_generico', true))]
                 ),
             ],
-            'fecha_pedido' => ['nullable', 'date'],
-            'fecha_entrega' => ['required', 'date', Rule::when($request->filled('fecha_pedido'), 'after_or_equal:fecha_pedido')],
+            'fecha_pedido' => ['nullable', 'date', 'before_or_equal:today'],
+            'fecha_entrega' => ['required', 'date', 'after_or_equal:today', Rule::when($request->filled('fecha_pedido'), 'after_or_equal:fecha_pedido')],
             'estado' => ['required', Rule::in(['Pendiente', 'Listo'])], // "En proceso" lo decide el Administrador
-            'adelanto' => ['nullable', 'numeric', 'min:0'],
+            'adelanto' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'forma_pago_adelanto' => ['nullable', Rule::in(Venta::FORMAS_PAGO)],
-            'adelanto_digital' => ['nullable', 'numeric', 'min:0.01'],
-            'adelanto_efectivo' => ['nullable', 'numeric', 'min:0.01'],
+            'adelanto_digital' => ['nullable', 'numeric', 'min:0.01', 'max:99999999'],
+            'adelanto_efectivo' => ['nullable', 'numeric', 'min:0.01', 'max:99999999'],
             'productos' => ['required', 'array', 'min:1', 'max:' . Pedido::MAXIMO_PRODUCTOS],
             'productos.*' => ['array'],
-            'productos.*.nombre' => ['required', 'string', 'max:150'],
+            'productos.*.nombre' => ['required', 'string', 'min:2', 'max:150'],
             'productos.*.cantidad' => ['required', 'integer', 'min:1', 'max:100000'],
             'productos.*.color' => ['nullable', Rule::in(Producto::COLORES)],
             'productos.*.color_otro' => ['exclude_unless:productos.*.color,Otro', 'required', 'regex:' . Producto::HEX],
@@ -260,18 +254,17 @@ class PedidoController extends Controller
             'pedido_origen_id' => ['nullable', 'integer'], // pedido rechazado que se vuelve a hacer
             'productos.*.origen_item' => ['nullable', 'integer'],
             'productos.*.catalogo' => ['nullable', 'boolean'], // casilla "Guardar también en el Catálogo"
-        ], [
-            'cliente_id.exists' => 'El cliente seleccionado ya no existe.',
-            'cliente_nombre.required_without' => 'Ingresa el nombre completo del cliente.',
-            'cliente_documento.required_without' => 'Ingresa el CI/NIT del cliente.',
-            'cliente_telefono.regex' => 'El celular debe tener 8 dígitos, de 50000000 a 79999999.',
+        ], Cliente::mensajesFormulario() + self::MENSAJES_MONTOS + [
             'producto_base_id.required' => 'Selecciona un producto genérico como base.',
             'producto_base_id.exists' => 'El producto base seleccionado ya no está activo o no es genérico.',
             'fecha_entrega.required' => 'Indica la fecha de entrega.',
-            'fecha_entrega.after_or_equal' => 'La fecha de entrega no puede ser anterior a la fecha del pedido.',
+            'fecha_entrega.after_or_equal' => 'La fecha de entrega debe ser desde hoy en adelante.',
+            'fecha_pedido.before_or_equal' => 'La fecha del pedido no puede ser posterior a hoy.',
             'productos.required' => 'Agrega al menos un producto al pedido.',
             'productos.max' => 'Un pedido admite como máximo ' . Pedido::MAXIMO_PRODUCTOS . ' productos.',
             'productos.*.nombre.required' => 'Producto :position: ingresa el nombre.',
+            'productos.*.nombre.min' => 'Producto :position: el nombre debe tener al menos 2 caracteres.',
+            'productos.*.cantidad.max' => 'Producto :position: la cantidad no puede pasar de 100000.',
             'productos.*.cantidad.required' => 'Producto :position: indica la cantidad.',
             'productos.*.color_borde.required' => 'Producto :position: elige el color de borde.',
             'productos.*.color.in' => 'Producto :position: elige un color principal de la lista.',
@@ -495,22 +488,6 @@ class PedidoController extends Controller
         ]);
     }
 
-    private function normalizarDatosCliente(Request $request): void
-    {
-        $nombre = $request->input('cliente_nombre');
-        $documento = $request->input('cliente_documento');
-        $telefono = $request->input('cliente_telefono');
-        $email = $request->input('cliente_email');
-
-        $request->merge([
-            'cliente_nombre' => is_string($nombre) ? trim($nombre) : $nombre,
-            'cliente_documento' => is_string($documento) ? Cliente::normalizarDocumento($documento) : $documento,
-            'cliente_telefono' => is_string($telefono)
-                ? (preg_replace('/[\s-]+/', '', $telefono) ?: null)
-                : $telefono,
-            'cliente_email' => is_string($email) ? trim($email) : $email,
-        ]);
-    }
 
     /** Solo Vendedor: cancela un pedido que aún no se facturó. */
     public function cancelar(Pedido $pedido)
