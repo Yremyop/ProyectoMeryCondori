@@ -18,6 +18,10 @@
         </include>
     </source>
     <php>
+        <!-- La app usa config:cache y route:cache (docker-compose.yml). Las pruebas leen la configuración de verdad,
+             con las variables de abajo, y nunca la caché (que apunta a MySQL). -->
+        <env name="APP_CONFIG_CACHE" value="bootstrap/cache/config.testing.php" force="true"/>
+        <env name="APP_ROUTES_CACHE" value="bootstrap/cache/routes.testing.php" force="true"/>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>

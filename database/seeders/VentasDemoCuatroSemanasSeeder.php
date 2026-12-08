@@ -40,14 +40,15 @@ class VentasDemoCuatroSemanasSeeder extends Seeder
 
     public function run(): void
     {
-        $vendedores = Usuario::whereIn('usuario', ['mery.admin', 'sandra.vendedor'])
+        // Las ventas las registran los vendedores; el administrador no vende.
+        $vendedores = Usuario::where('rol', 'Vendedor')
             ->where('estado', 'Activo')
             ->orderBy('id')
             ->get()
             ->values();
 
         if ($vendedores->isEmpty()) {
-            $this->command?->warn('No hay usuarios activos para asignar las ventas de demostración.');
+            $this->command?->warn('No hay vendedores activos para asignar las ventas de demostración.');
             return;
         }
 

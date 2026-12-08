@@ -1,5 +1,6 @@
 {{-- Una línea "producto + cantidad" (venta directa y pedido definido). $i es null en la plantilla que clona app.js,
-     que le pone nombres e ids. $reservado y $detalles solo llegan en pedidos: unidades apartadas y qué pedidos las apartan. --}}
+     que le pone nombres e ids. $reservado: unidades apartadas por pedidos Listo (en la venta directa se restan de lo
+     disponible). $detalles solo llega en pedidos: qué pedidos las apartan. --}}
 @php
     $enPedido = $enPedido ?? false;
     $productoId = $linea['producto_id'] ?? '';
@@ -15,11 +16,11 @@
     <select @if ($i !== null) id="{{ $prefijo }}-producto-{{ $i }}" name="productos[{{ $i }}][producto_id]" @endif required>
       <option value="">Selecciona un producto</option>
       @foreach ($productos as $producto)
-      @php $apartado = $enPedido ? (int) ($reservado[$producto->id] ?? 0) : 0; @endphp
+      @php $apartado = (int) (($reservado ?? [])[$producto->id] ?? 0); @endphp
       <option value="{{ $producto->id }}" data-precio="{{ $producto->precio }}"
               @if ($enPedido) data-stock="{{ $producto->stock }}" data-reservado="{{ $apartado }}" data-detalle="{{ implode(' · ', $detalles[$producto->id] ?? []) }}" @endif
               {{ $productoId === (string) $producto->id ? 'selected' : '' }}>
-        {{ $producto->codigo ? $producto->codigo . ' · ' : '' }}{{ $producto->nombre }} ({{ $enPedido ? "stock {$producto->stock} · en reserva {$apartado}" : "{$producto->stock} disp." }})
+        {{ $producto->codigo ? $producto->codigo . ' · ' : '' }}{{ $producto->nombre }} ({{ $enPedido ? "stock {$producto->stock} · en reserva {$apartado}" : max(0, $producto->stock - $apartado) . ' disp.' . ($apartado > 0 ? " · {$apartado} en reserva" : '') }})
       </option>
       @endforeach
     </select>

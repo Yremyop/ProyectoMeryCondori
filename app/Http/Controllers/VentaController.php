@@ -33,6 +33,7 @@ class VentaController extends Controller
             'modo' => $modo,
             'modalVenta' => $modalVenta,
             'productos' => Producto::activos()->conStock()->orderBy('nombre')->get(),
+            'reservado' => Producto::reservadoPorProducto(), // lo apartado por pedidos Listo no se puede vender directo
             'clientes' => Cliente::orderBy('nombre')->get(),
             'pedidos' => $modo === 'pedido'
                 // Primero los Listos y después los que faltan; dentro de cada grupo, la entrega más próxima (o atrasada) arriba.
@@ -77,8 +78,9 @@ class VentaController extends Controller
 
         try {
             $venta = DB::transaction(function () use ($lineas, $datos, $request) {
+                // Venta directa: no puede llevarse lo apartado por pedidos Listo.
                 $productos = $this->verificarStock(collect($lineas)->groupBy('producto_id')
-                    ->map(fn ($l) => $l->sum('cantidad'))->all());
+                    ->map(fn ($l) => $l->sum('cantidad'))->all(), respetarReservas: true);
 
                 // Se cobra el precio vigente al confirmar, no el que se veía al abrir la ventana.
                 $subtotal = round(collect($lineas)->sum(fn ($l) => $l['cantidad'] * $productos[$l['producto_id']]->precio), 2);
@@ -301,9 +303,10 @@ class VentaController extends Controller
 
     /**
      * @param array<int,int> $requerido producto_id => unidades. Debe llamarse dentro de una transacción.
+     * @param bool $respetarReservas si es true, solo se vende lo que no está apartado por pedidos Listo (venta directa).
      * @return array<int,Producto> productos bloqueados, por id
      */
-    private function verificarStock(array $requerido): array
+    private function verificarStock(array $requerido, bool $respetarReservas = false): array
     {
         $productos = [];
         foreach ($requerido as $productoId => $cantidad) {
@@ -314,8 +317,11 @@ class VentaController extends Controller
             if ($p->precio <= 0) {
                 throw new VentaRechazada("{$p->nombre} no tiene precio. Fíjalo en el Catálogo antes de venderlo.");
             }
-            if ($p->stock < $cantidad) {
-                throw new VentaRechazada("Stock insuficiente para {$p->nombre}. Disponible: {$p->stock}.");
+            $reservado = $respetarReservas ? $p->comprometido() : 0;
+            $disponible = max(0, $p->stock - $reservado);
+            if ($disponible < $cantidad) {
+                throw new VentaRechazada("Stock insuficiente para {$p->nombre}. Disponible: {$disponible}"
+                    . ($reservado > 0 ? " ({$reservado} en reserva para pedidos Listo)." : '.'));
             }
             $productos[$productoId] = $p;
         }

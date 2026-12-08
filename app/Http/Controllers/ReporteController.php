@@ -31,11 +31,16 @@ class ReporteController extends Controller
             ? $request->query('tipo')
             : 'ventas';
         if ($tipo === 'inventario') {
-            $productosInventario = Producto::activos()->conStock()->orderBy('nombre')->get();
+            // La tabla va por páginas de 15; los totales cuentan todo el inventario.
+            // Con ?imprimir=1 se muestra completo y se abre el diálogo de impresión.
+            $consulta = Producto::activos()->conStock()->orderBy('nombre')->orderBy('id');
+            $productosInventario = (clone $consulta)->get();
             $reservado = Producto::reservadoPorProducto();
+            $imprimir = $request->boolean('imprimir');
 
             return view('reportes.inventario', [
-                'productos' => $productosInventario,
+                'productos' => $imprimir ? $productosInventario : $consulta->paginate(15)->withQueryString(),
+                'imprimir' => $imprimir,
                 'reservado' => $reservado,
                 'generado' => now(),
                 'totalProductos' => $productosInventario->count(),

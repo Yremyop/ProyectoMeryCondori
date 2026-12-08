@@ -3,15 +3,13 @@
 @section('nav', 'reportes')
 <!--@section('sub', 'Descarga rápida por periodo o reporte personalizado con filtros')-->
 @section('body-class', 'reportes-page')
+@section('encabezado-opciones')
+@include('reportes.partials.tipos', ['tipo' => $tipo])
+@endsection
 
 @section('contenido')
 <div class="report-section-head no-print">
   <h2>Reportes por periodo</h2>
-  <div class="report-tipo" role="group" aria-label="Tipo de reporte">
-    <a href="{{ route('reportes.index', ['tipo' => 'ventas']) }}" class="chip {{ $tipo === 'ventas' ? 'is-on' : '' }}" @if ($tipo === 'ventas') aria-current="true" @endif>Ventas</a>
-    <a href="{{ route('reportes.index', ['tipo' => 'pedidos']) }}" class="chip {{ $tipo === 'pedidos' ? 'is-on' : '' }}" @if ($tipo === 'pedidos') aria-current="true" @endif>Pedidos</a>
-    <a href="{{ route('reportes.index', ['tipo' => 'inventario']) }}" class="chip">Inventario</a>
-  </div>
 </div>
 
 @php

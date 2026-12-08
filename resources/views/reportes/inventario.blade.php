@@ -2,19 +2,22 @@
 @section('titulo', 'Reporte de inventario')
 @section('nav', 'reportes')
 @section('body-class', 'reportes-page')
+@section('encabezado-opciones')
+@include('reportes.partials.tipos', ['tipo' => 'inventario'])
+@endsection
 
 @section('contenido')
 <div class="report-section-head no-print">
   <h2>Inventario actual</h2>
-  <div class="report-tipo" role="group" aria-label="Tipo de reporte">
-    <a href="{{ route('reportes.index', ['tipo' => 'ventas']) }}" class="chip">Ventas</a>
-    <a href="{{ route('reportes.index', ['tipo' => 'pedidos']) }}" class="chip">Pedidos</a>
-    <a href="{{ route('reportes.index', ['tipo' => 'inventario']) }}" class="chip is-on" aria-current="true">Inventario</a>
-  </div>
 </div>
 
 <div class="report-actions no-print">
+  @if ($imprimir)
   <button type="button" class="btn btn-primary" data-print>{{ icono('imprimir', 15) }} Imprimir inventario</button>
+  @else
+  {{-- Se imprime el inventario completo, no solo la página que se ve. --}}
+  <a class="btn btn-primary" href="{{ route('reportes.index', ['tipo' => 'inventario', 'imprimir' => 1]) }}" target="_blank" rel="noopener">{{ icono('imprimir', 15) }} Imprimir inventario</a>
+  @endif
 </div>
 
 <header class="report-print-head">
@@ -90,7 +93,7 @@
       @if ($productos->isNotEmpty())
       <tfoot>
         <tr>
-          <td colspan="5"><strong>Totales</strong></td>
+          <td colspan="5"><strong>Totales del inventario</strong></td>
           <td class="right"><strong>{{ $totalUnidades }}</strong></td>
           <td class="right"><strong>{{ $totalReservado }}</strong></td>
           <td class="right"><strong>{{ $totalDisponible }}</strong></td>
@@ -100,5 +103,9 @@
       @endif
     </table>
   </div>
+  @unless ($imprimir)
+  {{ $productos->links('partials.paginacion') }}
+  @endunless
 </div>
+@if ($imprimir)<div data-autoprint hidden></div>@endif
 @endsection

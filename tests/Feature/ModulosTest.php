@@ -3371,6 +3371,29 @@ class ModulosTest extends TestCase
         $this->assertSame([], Producto::reservadoPorProducto()->all()); // y la reserva termina
     }
 
+    public function test_la_venta_directa_no_se_lleva_lo_reservado_por_pedidos_listo(): void
+    {
+        $p = $this->producto(['nombre' => 'Parche Apartado', 'precio' => 10, 'stock' => 10]);
+        $pedido = $this->crearPedido($this->cliente(['nombre' => 'Ana Reserva']), $p, 4, null, 'Listo'); // 4 u. apartadas
+        $cliente = $this->cliente(['nombre' => 'Luis Directo']);
+
+        // El selector de la venta directa muestra lo que de verdad se puede vender.
+        $this->get('/ventas?modal_venta=directa')->assertOk()->assertSee('6 disp. · 4 en reserva');
+
+        // No deja vender 7: solo quedan 6 libres.
+        $this->post('/ventas', ['cliente_id' => $cliente->id, 'productos' => [['producto_id' => $p->id, 'cantidad' => 7]]])
+            ->assertSessionHas('error', 'Stock insuficiente para Parche Apartado. Disponible: 6 (4 en reserva para pedidos Listo).');
+        $this->assertSame(0, Venta::count());
+        $this->assertSame(10, $p->fresh()->stock);
+
+        // Sí deja vender las 6 libres, y el pedido Listo se sigue pudiendo cobrar con sus 4.
+        $this->post('/ventas', ['cliente_id' => $cliente->id, 'productos' => [['producto_id' => $p->id, 'cantidad' => 6]]])->assertSessionHasNoErrors();
+        $this->assertSame(4, $p->fresh()->stock);
+        $this->post("/ventas/pedido/{$pedido->id}", ['saldo_cobrado' => 1])->assertSessionHasNoErrors();
+        $this->assertSame(0, $p->fresh()->stock);
+        $this->assertSame('Entregado', $pedido->fresh()->estado);
+    }
+
     // ---------- Precio unitario y total a la vista al vender ----------
     public function test_venta_directa_muestra_precio_unitario_y_total_a_cobrar(): void
     {

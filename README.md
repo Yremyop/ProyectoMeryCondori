@@ -27,10 +27,16 @@ cp .env.example .env            # en Windows: copy .env.example .env
 # En .env cambia DB_HOST=127.0.0.1 por DB_HOST=db
 docker compose up -d --build    # la primera vez instala las dependencias (tarda unos minutos)
 docker compose exec app php artisan key:generate
+docker compose restart app      # vuelve a generar la caché de configuración con la clave nueva
 docker compose exec app php artisan migrate --seed
 docker compose exec app php artisan storage:link
 # Abre http://localhost:8000
 ```
+
+Al arrancar, el contenedor guarda en caché la configuración y las rutas (`config:cache` y `route:cache`): las páginas
+responden en ~130 ms en vez de ~300 ms. Después de cambiar el `.env`, `config/` o `routes/`, ejecuta
+`docker compose restart app` para regenerarla (igual que tras cambiar código). Las pruebas no usan esa caché: leen
+`phpunit.xml` (SQLite en memoria) y se detienen solas si fueran a usar otra base, así tus datos de MySQL no se borran.
 
 Pruebas: `docker compose exec app php artisan test`. Para detenerlo: `docker compose down`
 (los datos quedan en el volumen `db-data`; `docker compose down -v` los borra).

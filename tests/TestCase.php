@@ -9,6 +9,19 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
+    /** Protección: las pruebas borran la base; si no es la SQLite en memoria, se detienen antes de tocar MySQL. */
+    public function createApplication()
+    {
+        $app = parent::createApplication();
+        $conexion = $app['config']['database.default'];
+        if ($conexion !== 'sqlite' || $app['config']["database.connections.{$conexion}.database"] !== ':memory:') {
+            throw new \RuntimeException('Las pruebas deben usar SQLite en memoria (phpunit.xml) y están usando "'
+                . $conexion . '". Se detienen para no borrar datos reales.');
+        }
+
+        return $app;
+    }
+
     protected function admin(array $extra = []): Usuario
     {
         return Usuario::create($extra + ['nombre' => 'Admin Prueba', 'usuario' => 'admin', 'password' => 'admin12345', 'rol' => 'Administrador', 'estado' => 'Activo']);

@@ -1,7 +1,9 @@
 services:
   app:
     build: .
-    command: sh -c "[ -d vendor ] || composer install; php artisan serve --host=0.0.0.0 --port=8000"
+    # config:cache y route:cache: cada página no relee la configuración por el volumen de Windows (~300 ms -> ~130 ms).
+    # Tras cambiar el .env, config/ o routes/: docker compose restart app (igual que al cambiar código).
+    command: sh -c "[ -d vendor ] || composer install; php artisan config:cache && php artisan route:cache; php artisan serve --host=0.0.0.0 --port=8000"
     environment:
       # Varios procesos: una petición lenta o abortada (buscador en vivo) no deja esperando a las demás.
       PHP_CLI_SERVER_WORKERS: "4"
