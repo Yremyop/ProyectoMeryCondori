@@ -66,6 +66,10 @@ Excel *ALMACEN 2024* y de los PDFs de productos. Los archivos están en `databas
   también `imagenes/` a `storage/app/public/productos/`.
 
 Para cargarlo en una base que ya tiene datos: `php artisan db:seed --class=CatalogoProductosSeeder` (añade los que faltan, actualiza los nombres corregidos de los emblemas EMCOTR001, EMCBLA001-002, EMCOTR002-003 y EMAOTR001-010, y quita el prefijo de especialidad a los nombres antiguos de Aventureros y Conquistadores; no modifica los demás productos).
+
+Para mostrar una simulación reciente en el dashboard, ejecuta:
+`php artisan db:seed --class=VentasDemoCuatroSemanasSeeder`
+El seeder reemplaza únicamente sus propias ventas asociadas a clientes con documentos `DEMO-001` a `DEMO-012`, genera 10 a 20 ventas por semana y puede ejecutarse varias veces sin duplicarlas.
 En un hosting gratuito sin disco persistente, vuelve a correr el seeder en cada despliegue para que las imágenes
 existan (las fotos subidas desde la app en ese caso se pierden al reiniciar).
 

@@ -27,7 +27,25 @@ class ReporteController extends Controller
         if ($rango = $this->rangoPeriodo((string) $request->query('rango'), $seleccion)) {
             [$desde, $hasta] = $rango;
         }
-        $tipo = $request->query('tipo') === 'pedidos' ? 'pedidos' : 'ventas';
+        $tipo = in_array($request->query('tipo'), ['pedidos', 'inventario'], true)
+            ? $request->query('tipo')
+            : 'ventas';
+        if ($tipo === 'inventario') {
+            $productosInventario = Producto::activos()->conStock()->orderBy('nombre')->get();
+            $reservado = Producto::reservadoPorProducto();
+
+            return view('reportes.inventario', [
+                'productos' => $productosInventario,
+                'reservado' => $reservado,
+                'generado' => now(),
+                'totalProductos' => $productosInventario->count(),
+                'totalUnidades' => (int) $productosInventario->sum('stock'),
+                'totalReservado' => (int) $productosInventario->sum(fn ($p) => $reservado[$p->id] ?? 0),
+                'totalDisponible' => (int) $productosInventario->sum(fn ($p) => max(0, $p->stock - ($reservado[$p->id] ?? 0))),
+                'valorInventario' => (float) $productosInventario->sum(fn ($p) => $p->stock * $p->precio),
+                'productosBajos' => $productosInventario->filter(fn ($p) => $p->stock === 0 || $p->stock < $p->stock_minimo)->count(),
+            ]);
+        }
         $clienteId = (int) $request->query('cliente', 0);
         $productoId = (int) $request->query('producto', 0);
         $categoria = trim((string) $request->query('categoria', ''));

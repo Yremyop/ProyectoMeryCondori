@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guía de defensa | Bordados T&amp;O</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172033;
+      --muted: #526078;
+      --blue: #174b82;
+      --pale: #eef4fa;
+      --line: #cbd5e1;
+      --green: #e9f5ee;
+      --amber: #fff5dd;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0 auto;
+      max-width: 980px;
+      padding: 34px 46px 60px;
+      color: var(--ink);
+      background: #fff;
+      font: 15px/1.55 "Segoe UI", Arial, sans-serif;
+    }
+    h1, h2, h3 { color: #123b68; line-height: 1.2; }
+    h1 { font-size: 34px; margin: 0 0 10px; }
+    h2 { font-size: 24px; border-bottom: 2px solid #dce7f1; padding-bottom: 7px; margin-top: 32px; }
+    h3 { font-size: 18px; margin: 23px 0 8px; }
+    p { margin: 8px 0 12px; }
+    ul, ol { padding-left: 24px; }
+    li { margin: 4px 0; }
+    a { color: var(--blue); }
+    .cover { padding: 26px 0 22px; border-bottom: 4px solid var(--blue); }
+    .subtitle { color: var(--muted); font-size: 19px; margin: 0; }
+    .meta { color: var(--muted); font-size: 13px; margin-top: 18px; }
+    .box, .answer, .warning, .tip {
+      border-left: 4px solid var(--blue);
+      background: var(--pale);
+      padding: 12px 15px;
+      margin: 13px 0;
+      break-inside: avoid;
+    }
+    .answer { border-color: #27804d; background: var(--green); }
+    .warning { border-color: #b67a00; background: var(--amber); }
+    .tip { border-color: #6b7280; background: #f3f4f6; }
+    .small { color: var(--muted); font-size: 13px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .card { border: 1px solid var(--line); border-radius: 6px; padding: 11px 13px; break-inside: avoid; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 13px; }
+    th, td { border: 1px solid var(--line); padding: 7px 9px; vertical-align: top; text-align: left; }
+    th { background: #e9f0f7; color: #173c65; }
+    code { background: #f1f3f5; padding: 1px 4px; border-radius: 3px; font-size: .92em; }
+    .diagram { page: wide; margin: 18px 0 26px; break-before: page; break-after: page; }
+    .diagram h2 { margin-top: 0; }
+    .diagram svg { width: 100%; height: auto; border: 1px solid var(--line); background: #fff; }
+    .svg-box { fill: #f8fbff; stroke: #315779; stroke-width: 2; }
+    .svg-head { fill: #dceafa; }
+    .svg-title { font: bold 20px "Segoe UI", Arial, sans-serif; fill: #173c65; }
+    .svg-text { font: 15px "Segoe UI", Arial, sans-serif; fill: #172033; }
+    .svg-small { font: 13px "Segoe UI", Arial, sans-serif; fill: #526078; }
+    .svg-line { fill: none; stroke: #526078; stroke-width: 2.2; }
+    .svg-dash { fill: none; stroke: #7c8798; stroke-width: 2; stroke-dasharray: 8 6; }
+    .question { break-inside: avoid; margin: 12px 0; }
+    .question strong { color: #173c65; }
+    .page-break { break-before: page; }
+    .footer { margin-top: 35px; border-top: 1px solid var(--line); padding-top: 10px; color: var(--muted); font-size: 12px; }
+    @page { size: A4; margin: 16mm; }
+    @page wide { size: A4 landscape; margin: 10mm; }
+    @media print {
+      body { max-width: none; padding: 0; font-size: 11pt; }
+      h1 { font-size: 28pt; }
+      h2 { font-size: 18pt; }
+      h3 { font-size: 14pt; }
+      a { color: inherit; text-decoration: none; }
+      .cover { padding-top: 8mm; }
+      .diagram svg { max-height: 175mm; }
+      .no-print { display: none; }
+      table { font-size: 9.5pt; }
+    }
+    @media screen and (max-width: 680px) {
+      body { padding: 22px 18px 40px; }
+      .grid { grid-template-columns: 1fr; }
+      .diagram svg { min-width: 720px; }
+      .diagram { overflow-x: auto; }
+    }
+  </style>
+</head>
+<body>
+  <header class="cover">
+    <h1>Guía de defensa del proyecto</h1>
+    <p class="subtitle">Sistema web de gestión de ventas, pedidos e inventario — Bordados T&amp;O</p>
+    <p class="meta">Guía de estudio basada en el código de la rama <code>mery</code>. Incluye diagramas de clases y relacional listos para imprimir.</p>
+  </header>
+
+  <section>
+    <h2>1. Presentación breve</h2>
+    <div class="answer">
+      <strong>Discurso sugerido (aprox. un minuto):</strong>
+      <p>“Desarrollé un sistema web para Bordados T&amp;O, un negocio de bordados y emblemas. El sistema centraliza el catálogo, inventario, clientes, ventas, pedidos y reportes. Está implementado con PHP 8.2 o superior y Laravel 12, usando MySQL/MariaDB como base de datos y el patrón MVC. La solución diferencia los permisos de Administrador y Vendedor, mantiene historial de precios y cambios de clientes, registra pagos y adelantos, genera comprobantes internos y protege la consistencia del stock mediante transacciones y bloqueos de filas. El catálogo se carga desde datos del negocio. El alcance es administrativo: el comprobante no es una factura fiscal electrónica del SIN.”</p>
+    </div>
+    <p><strong>Problema que aborda:</strong> organizar en un solo sistema las operaciones del negocio para reducir errores de registro y de stock, dar seguimiento a pedidos y adelantos, conservar historial de los cambios y facilitar consultas y reportes.</p>
+    <p><strong>Alcance funcional:</strong> autenticación y roles; catálogo y productos; clientes e historial; entradas y ajustes de inventario; ventas y comprobantes; pedidos definidos y personalizados; aprobaciones y anulaciones; tablero, búsqueda y reportes.</p>
+    <p><strong>Fuera de alcance:</strong> facturación fiscal electrónica/SIAT, contabilidad integral, compras y cuentas de proveedores, pagos procesados por una pasarela bancaria y aplicación móvil nativa.</p>
+    <div class="warning"><strong>Completa con tu experiencia:</strong> institución, metodología realmente usada, cómo recogiste requisitos, qué parte implementaste tú, cuánto tiempo tomó y si el negocio ya usa el sistema. No inventes entrevistas, métricas ni resultados de uso.</div>
+  </section>
+
+  <section>
+    <h2>2. Tecnologías y justificación</h2>
+    <table>
+      <thead><tr><th>Tecnología</th><th>Uso en el proyecto</th><th>Justificación para la defensa</th></tr></thead>
+      <tbody>
+        <tr><td><strong>PHP 8.2+</strong></td><td>Lógica del servidor.</td><td>Compatible con Laravel y con el entorno de hosting PHP elegido; el sistema anterior también estaba escrito en PHP.</td></tr>
+        <tr><td><strong>Laravel 12</strong></td><td>Framework web y arquitectura MVC.</td><td>Ofrece enrutamiento, validación, sesiones, protección CSRF, ORM, hash de contraseñas, migraciones y herramientas de pruebas.</td></tr>
+        <tr><td><strong>MySQL 8 / MariaDB</strong></td><td>Persistencia relacional; Docker usa MySQL 8.</td><td>Las entidades tienen relaciones claras, claves foráneas e integridad referencial; InnoDB permite transacciones y bloqueo de filas.</td></tr>
+        <tr><td><strong>Eloquent ORM</strong></td><td>Modelos y relaciones con la base.</td><td>Reduce SQL repetitivo y usa consultas parametrizadas; requiere vigilar consultas N+1 y revisar consultas críticas.</td></tr>
+        <tr><td><strong>Blade, HTML, CSS y JavaScript vanilla</strong></td><td>Vistas renderizadas en el servidor e interacciones del navegador.</td><td>Es una aplicación de gestión basada en formularios; no necesita una SPA ni un framework JavaScript adicional.</td></tr>
+        <tr><td><strong>Composer</strong></td><td>Dependencias PHP.</td><td>Gestor estándar de paquetes PHP; el manifiesto declara Laravel Framework y Tinker como dependencias de producción directas.</td></tr>
+        <tr><td><strong>PHPUnit 11 / Laravel testing</strong></td><td>Pruebas funcionales y unitarias.</td><td>Permite probar peticiones HTTP, permisos, reglas de negocio y generación de documentos.</td></tr>
+        <tr><td><strong>Docker Compose</strong></td><td>Entorno local repetible: PHP 8.3 y MySQL 8.</td><td>Reduce diferencias entre máquinas al definir servicios y versiones en configuración.</td></tr>
+        <tr><td><strong>PDF y Excel propios</strong></td><td>Comprobantes, reportes y exportación.</td><td>El repositorio incluye utilidades propias; así evita depender de una biblioteca de documentos en el hosting limitado.</td></tr>
+      </tbody>
+    </table>
+    <div class="box"><strong>Respuesta modelo — “¿Por qué no React, Node o Django?”</strong><br>El caso de uso es un sistema administrativo con formularios y listados. Laravel con Blade permite renderizar en servidor, mantener una sola aplicación y desplegar en hosting PHP económico. Otro stack sería válido, pero no aportaba una ventaja decisiva para este alcance y aumentaría piezas que mantener.</div>
+  </section>
+
+  <section>
+    <h2>3. Arquitectura y módulos</h2>
+    <p>La aplicación sigue <strong>MVC (Modelo–Vista–Controlador)</strong>. El navegador llega a <code>public/index.php</code>; Laravel aplica middleware, resuelve una ruta en <code>routes/web.php</code>, ejecuta un controlador, utiliza modelos Eloquent para validar reglas y persistir datos, y devuelve una vista Blade o una redirección.</p>
+    <div class="box"><strong>Ejemplo al registrar una venta:</strong> POST de venta → middleware de sesión, CSRF, usuario activo y permiso → <code>VentaController</code> valida los datos → abre una transacción → bloquea filas de productos y valida stock/precio → crea venta y detalles, descuenta existencias → confirma → redirige al comprobante. Ante una regla incumplida, la excepción de negocio provoca rollback.</div>
+    <table>
+      <thead><tr><th>Módulo</th><th>Responsabilidad principal</th><th>Permisos destacados</th></tr></thead>
+      <tbody>
+        <tr><td>Usuarios y acceso</td><td>Inicio/cierre de sesión, contraseña, cuentas, roles y recuperación.</td><td>Administración de cuentas solo para Administrador.</td></tr>
+        <tr><td>Clientes</td><td>Datos de clientes, CI/NIT normalizado y bitácora de cambios.</td><td>Vendedor registra y edita; ambos roles consultan.</td></tr>
+        <tr><td>Catálogo</td><td>Productos, códigos, tipos, imágenes, precios y estado activo.</td><td>Administrador crea/edita; Vendedor consulta.</td></tr>
+        <tr><td>Inventario</td><td>Ingresos, ajustes, reservas de pedidos listos y alerta de bajo stock.</td><td>Administrador modifica; Vendedor consulta.</td></tr>
+        <tr><td>Ventas</td><td>Venta directa o desde pedido, descuento, forma de pago, comprobante y anulación solicitada/aprobada.</td><td>Vendedor registra y solicita anulación; Administrador decide.</td></tr>
+        <tr><td>Pedidos</td><td>Pedido definido o personalizado, adelanto, prioridad, estado, aprobación y entrega.</td><td>Vendedor registra/cancela; Administrador aprueba, rechaza o marca listo.</td></tr>
+        <tr><td>Dashboard y reportes</td><td>Indicadores, pendientes, alertas, filtros y exportaciones.</td><td>Reportes para Administrador; tablero para ambos.</td></tr>
+        <tr><td>Búsqueda global</td><td>Acceso rápido a clientes, productos, pedidos y ventas.</td><td>Disponible para ambos roles.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="diagram">
+    <h2>4. Diagrama de clases (modelos del dominio)</h2>
+    <p class="small">Vista simplificada de los 11 modelos Eloquent. Las asociaciones y multiplicidades expresan las referencias de dominio; la tabla relacional de la siguiente página detalla las claves foráneas y las referencias opcionales.</p>
+    <svg viewBox="0 0 1460 930" role="img" aria-label="Diagrama de clases del sistema Bordados T&O">
+      <defs>
+        <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#526078"/></marker>
+      </defs>
+      <path class="svg-line" marker-end="url(#arrow)" d="M180 260 L180 380"/>
+      <path class="svg-line" marker-end="url(#arrow)" d="M455 270 L300 380"/>
+      <path class="svg-line" marker-end="url(#arrow)" d="M320 505 L380 505"/>
+      <path class="svg-line" marker-end="url(#arrow)" d="M820 245 L690 380"/>
+      <path class="svg-line" marker-end="url(#arrow)" d="M580 270 L820 380"/>
+      <path class="svg-line" marker-end="url(#arrow)" d="M1100 165 L1170 165"/>
+      <path class="svg-line" marker-end="url(#arrow)" d="M1100 490 L1170 490"/>
+      <path class="svg-line" marker-end="url(#arrow)" d="M960 285 L960 380"/>
+      <path class="svg-dash" d="M960 630 L960 700"/>
+      <text class="svg-small" x="125" y="325">1 — 0..*</text>
+      <text class="svg-small" x="330" y="325">1 — 0..*</text>
+      <text class="svg-small" x="325" y="485">1 — *</text>
+      <text class="svg-small" x="700" y="325">1 — 0..*</text>
+      <text class="svg-small" x="680" y="340">1 — 0..*</text>
+      <text class="svg-small" x="1095" y="145">1 — *</text>
+      <text class="svg-small" x="1098" y="470">1 — *</text>
+      <text class="svg-small" x="970" y="340">1 — *</text>
+
+      <g transform="translate(40 50)">
+        <rect class="svg-box" width="280" height="210" rx="8"/><path class="svg-head" d="M8 0h264a8 8 0 0 1 8 8v34H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">Usuario</text>
+        <text class="svg-text" x="14" y="68">usuario, password, rol, estado</text>
+        <text class="svg-text" x="14" y="96">correo/celular de recuperación</text>
+        <text class="svg-small" x="14" y="145">+ activo()</text><text class="svg-small" x="14" y="170">+ esAdmin()</text>
+      </g>
+      <g transform="translate(380 50)">
+        <rect class="svg-box" width="280" height="220" rx="8"/><path class="svg-head" d="M8 0h264a8 8 0 0 1 8 8v34H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">Cliente</text>
+        <text class="svg-text" x="14" y="68">nombre, documento</text>
+        <text class="svg-text" x="14" y="95">teléfono, email</text>
+        <text class="svg-small" x="14" y="145">+ resolverDesdeFormulario()</text><text class="svg-small" x="14" y="172">+ normalizarDocumento()</text>
+      </g>
+      <g transform="translate(790 50)">
+        <rect class="svg-box" width="310" height="235" rx="8"/><path class="svg-head" d="M8 0h294a8 8 0 0 1 8 8v34H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">Producto</text>
+        <text class="svg-text" x="14" y="68">codigo, precio, stock, activo</text>
+        <text class="svg-text" x="14" y="95">es_generico, es_personalizado</text>
+        <text class="svg-small" x="14" y="145">+ siguienteCodigo()</text><text class="svg-small" x="14" y="172">+ comprometido()</text><text class="svg-small" x="14" y="199">+ stockBajo</text>
+      </g>
+      <g transform="translate(1170 50)">
+        <rect class="svg-box" width="250" height="185" rx="8"/><path class="svg-head" d="M8 0h234a8 8 0 0 1 8 8v34H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">PrecioHistorial</text>
+        <text class="svg-text" x="14" y="70">precio anterior/nuevo</text>
+        <text class="svg-text" x="14" y="96">producto, usuario</text>
+        <text class="svg-small" x="14" y="145">+ registrar()</text>
+      </g>
+      <g transform="translate(40 380)">
+        <rect class="svg-box" width="280" height="250" rx="8"/><path class="svg-head" d="M8 0h264a8 8 0 0 1 8 8v34H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">Venta</text>
+        <text class="svg-text" x="14" y="68">cliente, usuario, fecha, total</text>
+        <text class="svg-text" x="14" y="95">descuento, forma de pago</text>
+        <text class="svg-text" x="14" y="122">snapshot de datos del cliente</text>
+        <text class="svg-small" x="14" y="175">+ scopeVigentes()</text><text class="svg-small" x="14" y="202">+ desglosePagoValido()</text>
+      </g>
+      <g transform="translate(380 380)">
+        <rect class="svg-box" width="310" height="200" rx="8"/><path class="svg-head" d="M8 0h294a8 8 0 0 1 8 8v34H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">VentaDetalle</text>
+        <text class="svg-text" x="14" y="68">venta, producto, cantidad</text>
+        <text class="svg-text" x="14" y="95">precio_unitario, subtotal</text>
+        <text class="svg-small" x="14" y="150">+ venta()</text><text class="svg-small" x="145" y="150">+ producto()</text>
+      </g>
+      <g transform="translate(820 380)">
+        <rect class="svg-box" width="280" height="250" rx="8"/><path class="svg-head" d="M8 0h264a8 8 0 0 1 8 8v34H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">Pedido</text>
+        <text class="svg-text" x="14" y="68">cliente, estado, tipo, prioridad</text>
+        <text class="svg-text" x="14" y="95">adelanto, total, fecha_entrega</text>
+        <text class="svg-small" x="14" y="150">+ adelantoMinimo()</text><text class="svg-small" x="14" y="177">+ faltanteParaListo()</text><text class="svg-small" x="14" y="204">+ promoverListos()</text>
+      </g>
+      <g transform="translate(1170 380)">
+        <rect class="svg-box" width="250" height="250" rx="8"/><path class="svg-head" d="M8 0h234a8 8 0 0 1 8 8v34H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">PedidoItem</text>
+        <text class="svg-text" x="14" y="68">pedido, producto opcional</text>
+        <text class="svg-text" x="14" y="95">cantidad, precio, subtotal</text>
+        <text class="svg-text" x="14" y="122">diseño, color y tamaño</text>
+        <text class="svg-small" x="14" y="175">+ detalle</text>
+      </g>
+      <g transform="translate(270 700)">
+        <rect class="svg-box" width="280" height="165" rx="8"/><path class="svg-head" d="M8 0h264a8 8 0 0 1 8 8v34H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">ClienteCambio</text>
+        <text class="svg-text" x="14" y="72">cliente, usuario opcional</text><text class="svg-text" x="14" y="99">campo, anterior, nuevo</text>
+      </g>
+      <g transform="translate(650 700)">
+        <rect class="svg-box" width="300" height="165" rx="8"/><path class="svg-head" d="M8 0h284a8 8 0 0 1 8 8v34H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">InventarioIngreso</text>
+        <text class="svg-text" x="14" y="72">producto, usuario, cantidad</text><text class="svg-text" x="14" y="99">fecha de registro</text>
+      </g>
+      <g transform="translate(1050 700)">
+        <rect class="svg-box" width="300" height="165" rx="8"/><path class="svg-head" d="M8 0h284a8 8 0 0 1 8 8v34H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">LogSeguridad</text>
+        <text class="svg-text" x="14" y="72">tipo, detalle, IP, fecha</text><text class="svg-small" x="14" y="112">Bitácora; sin FK de dominio</text>
+      </g>
+      <text class="svg-small" x="40" y="900">Nota: Pedido referencia opcionalmente Producto (producto_base_id), Venta (venta_id) y otro Pedido (pedido_origen_id).</text>
+    </svg>
+    <p class="small"><strong>Cómo explicarlo:</strong> una venta tiene varias líneas; cada línea apunta a un producto y conserva el precio histórico. Un pedido tiene varias líneas; los pedidos personalizados guardan diseño/color/tamaño en cada línea. Los modelos de auditoría conservan trazabilidad. El diagrama es una vista de dominio; no todas las FKs tienen un método inverso explícito en el modelo Eloquent.</p>
+  </section>
+
+  <section class="diagram">
+    <h2>5. Diagrama relacional (tablas y claves foráneas)</h2>
+    <p class="small">PK = clave primaria; FK = clave foránea. Los campos se muestran de forma resumida; el esquema completo está versionado en las migraciones.</p>
+    <svg viewBox="0 0 1460 980" role="img" aria-label="Diagrama relacional de tablas del sistema">
+      <defs><marker id="relArrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#526078"/></marker></defs>
+      <path class="svg-line" marker-end="url(#relArrow)" d="M185 230 L185 350"/>
+      <path class="svg-line" marker-end="url(#relArrow)" d="M590 230 L300 350"/>
+      <path class="svg-line" marker-end="url(#relArrow)" d="M350 460 L510 460"/>
+      <path class="svg-line" marker-end="url(#relArrow)" d="M1090 230 L800 350"/>
+      <path class="svg-line" marker-end="url(#relArrow)" d="M700 230 L1090 350"/>
+      <path class="svg-line" marker-end="url(#relArrow)" d="M1180 570 L1180 650"/>
+      <path class="svg-line" marker-end="url(#relArrow)" d="M1090 230 L1270 650"/>
+      <path class="svg-dash" d="M950 460 C750 760 500 760 350 460"/>
+      <path class="svg-line" marker-end="url(#relArrow)" d="M600 230 L190 770"/>
+      <path class="svg-line" marker-end="url(#relArrow)" d="M1090 230 L620 770"/>
+      <path class="svg-line" marker-end="url(#relArrow)" d="M185 230 L620 770"/>
+      <path class="svg-line" marker-end="url(#relArrow)" d="M1090 230 L1040 770"/>
+      <path class="svg-line" marker-end="url(#relArrow)" d="M185 230 L1040 770"/>
+      <path class="svg-line" marker-end="url(#relArrow)" d="M590 230 L190 770"/>
+      <text class="svg-small" x="195" y="305">1:N</text><text class="svg-small" x="420" y="305">1:N</text>
+      <text class="svg-small" x="420" y="445">1:N</text><text class="svg-small" x="900" y="305">1:N</text>
+      <text class="svg-small" x="870" y="315">1:N</text><text class="svg-small" x="1190" y="620">1:N</text>
+      <text class="svg-small" x="660" y="725">FK usuario/producto</text>
+      <text class="svg-small" x="720" y="750">FK cliente/usuario</text>
+      <text class="svg-small" x="490" y="740">FK cliente</text>
+
+      <g transform="translate(40 40)">
+        <rect class="svg-box" width="310" height="190" rx="8"/><path class="svg-head" d="M8 0h294a8 8 0 0 1 8 8v35H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">usuarios</text>
+        <text class="svg-text" x="14" y="72">PK id</text><text class="svg-text" x="14" y="99">usuario (único), password</text>
+        <text class="svg-text" x="14" y="126">rol, estado, recuperación</text>
+      </g>
+      <g transform="translate(500 40)">
+        <rect class="svg-box" width="310" height="190" rx="8"/><path class="svg-head" d="M8 0h294a8 8 0 0 1 8 8v35H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">clientes</text>
+        <text class="svg-text" x="14" y="72">PK id</text><text class="svg-text" x="14" y="99">nombre, documento</text>
+        <text class="svg-text" x="14" y="126">telefono, email</text>
+      </g>
+      <g transform="translate(970 40)">
+        <rect class="svg-box" width="350" height="190" rx="8"/><path class="svg-head" d="M8 0h334a8 8 0 0 1 8 8v35H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">productos</text>
+        <text class="svg-text" x="14" y="72">PK id, codigo único</text><text class="svg-text" x="14" y="99">nombre, categoria, color, precio</text>
+        <text class="svg-text" x="14" y="126">stock, activo, tipo, imagen</text>
+      </g>
+      <g transform="translate(40 350)">
+        <rect class="svg-box" width="310" height="220" rx="8"/><path class="svg-head" d="M8 0h294a8 8 0 0 1 8 8v35H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">ventas</text>
+        <text class="svg-text" x="14" y="72">PK id; FK cliente_id, usuario_id</text><text class="svg-text" x="14" y="99">fecha, total, descuento, pago</text>
+        <text class="svg-text" x="14" y="126">anulación y snapshots de cliente</text>
+      </g>
+      <g transform="translate(500 350)">
+        <rect class="svg-box" width="330" height="190" rx="8"/><path class="svg-head" d="M8 0h314a8 8 0 0 1 8 8v35H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">venta_detalle</text>
+        <text class="svg-text" x="14" y="72">PK id; FK venta_id, producto_id</text><text class="svg-text" x="14" y="99">cantidad, precio_unitario, subtotal</text>
+      </g>
+      <g transform="translate(970 350)">
+        <rect class="svg-box" width="350" height="220" rx="8"/><path class="svg-head" d="M8 0h334a8 8 0 0 1 8 8v35H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">pedidos</text>
+        <text class="svg-text" x="14" y="72">PK id; FK cliente_id, producto_base_id</text><text class="svg-text" x="14" y="99">FK venta_id, pedido_origen_id</text>
+        <text class="svg-text" x="14" y="126">tipo, estado, adelanto, total, fecha</text>
+        <text class="svg-small" x="14" y="163">FK usuarios: aprobado_por, listo_por</text>
+      </g>
+      <g transform="translate(970 650)">
+        <rect class="svg-box" width="350" height="220" rx="8"/><path class="svg-head" d="M8 0h334a8 8 0 0 1 8 8v35H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">pedido_items</text>
+        <text class="svg-text" x="14" y="72">PK id; FK pedido_id</text><text class="svg-text" x="14" y="99">FK producto_id (nullable)</text>
+        <text class="svg-text" x="14" y="126">nombre/codigo, cantidad, precio</text><text class="svg-text" x="14" y="153">diseno, tamano, colores</text>
+      </g>
+      <g transform="translate(40 770)">
+        <rect class="svg-box" width="300" height="150" rx="8"/><path class="svg-head" d="M8 0h284a8 8 0 0 1 8 8v35H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">cliente_cambios</text><text class="svg-text" x="14" y="72">FK cliente_id, usuario_id</text><text class="svg-text" x="14" y="99">campo, anterior, nuevo</text>
+      </g>
+      <g transform="translate(390 770)">
+        <rect class="svg-box" width="300" height="150" rx="8"/><path class="svg-head" d="M8 0h284a8 8 0 0 1 8 8v35H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">precios_historial</text><text class="svg-text" x="14" y="72">FK producto_id, usuario_id</text><text class="svg-text" x="14" y="99">precio_anterior, precio_nuevo</text>
+      </g>
+      <g transform="translate(740 770)">
+        <rect class="svg-box" width="300" height="150" rx="8"/><path class="svg-head" d="M8 0h284a8 8 0 0 1 8 8v35H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">inventario_ingresos</text><text class="svg-text" x="14" y="72">FK producto_id, usuario_id</text><text class="svg-text" x="14" y="99">cantidad, fecha</text>
+      </g>
+      <g transform="translate(1090 770)">
+        <rect class="svg-box" width="270" height="150" rx="8"/><path class="svg-head" d="M8 0h254a8 8 0 0 1 8 8v35H0V8a8 8 0 0 1 8-8z"/>
+        <text class="svg-title" x="14" y="29">log_seguridad</text><text class="svg-text" x="14" y="72">tipo, detalle, IP, fecha</text><text class="svg-small" x="14" y="100">sin FK relacional</text>
+      </g>
+      <text class="svg-small" x="370" y="620">Relación opcional: pedido.venta_id → ventas.id</text>
+      <text class="svg-small" x="370" y="645">El pedido puede derivar de otro: pedido_origen_id → pedidos.id</text>
+    </svg>
+    <div class="tip"><strong>Datos del esquema:</strong> 25 archivos de migración mantienen la evolución del esquema. El modelo de dominio tiene 11 clases Eloquent; existe además la tabla técnica <code>password_reset_tokens</code> para recuperación. El esquema base crea las tablas principales y las migraciones posteriores agregan columnas, índices, auditorías y relaciones.</div>
+  </section>
+
+  <section>
+    <h2>6. Reglas de negocio que debes dominar</h2>
+    <div class="grid">
+      <div class="card"><strong>Venta directa</strong><br>El vendedor registra líneas y cliente. Se suman líneas repetidas para verificar stock. Al confirmar se valida producto activo, precio mayor a cero y stock; se toma el precio vigente y se guarda como precio histórico de la línea.</div>
+      <div class="card"><strong>Pedidos</strong><br>Tipos definido/personalizado; estados Pendiente, En proceso, Listo, Entregado y Cancelado. El adelanto mínimo es 50% redondeado hacia arriba al centavo. La entrega solo queda registrada al facturar.</div>
+      <div class="card"><strong>Reservas</strong><br>Los productos de pedidos definidos en estado Listo se consideran comprometidos. El inventario disponible para otra venta se calcula como stock físico menos cantidades comprometidas.</div>
+      <div class="card"><strong>Pedidos personalizados</strong><br>Permiten varios productos/diseños por pedido. El sistema conserva tamaño, colores y descripción en la línea. No representan stock de productos comunes; se fabrican a pedido y su venta no descuenta existencias.</div>
+      <div class="card"><strong>Anulación de venta</strong><br>El Vendedor solicita con motivo; el Administrador aprueba o rechaza. Si aprueba, en una transacción se marca anulada, se devuelve el stock cuando corresponde y el pedido asociado vuelve a Listo.</div>
+      <div class="card"><strong>Historial y comprobante</strong><br>El precio unitario queda en cada línea. Las ventas guardan una copia de los datos del cliente (snapshot), por lo que un cambio futuro en el registro del cliente no reescribe el comprobante histórico.</div>
+    </div>
+    <div class="warning"><strong>Factura:</strong> en el código/pantalla puede aparecer “factura”, pero la aplicación genera un comprobante interno. No integra SIAT, no asigna CUF ni genera código QR fiscal; no afirmes que es factura fiscal boliviana.</div>
+  </section>
+
+  <section>
+    <h2>7. Transacciones de base de datos y concurrencia</h2>
+    <div class="answer"><strong>Respuesta corta para el tribunal:</strong> “Sí, uso transacciones locales de base de datos mediante <code>DB::transaction()</code>. Son transacciones ACID para que las operaciones que modifican varias tablas se confirmen juntas o se reviertan juntas. No son transacciones bancarias ni pagos procesados por una pasarela. Para el stock uso bloqueo pesimista con <code>lockForUpdate()</code> dentro de la transacción.”</div>
+    <table>
+      <thead><tr><th>Operación</th><th>Qué se agrupa en la transacción</th><th>Por qué</th></tr></thead>
+      <tbody>
+        <tr><td>Venta directa</td><td>Bloquear y verificar productos; resolver/crear cliente; crear cabecera y líneas; descontar stock.</td><td>Evitar venta parcial o stock negativo.</td></tr>
+        <tr><td>Facturar pedido</td><td>Bloquear pedido y productos; validar que esté Listo y no cerrado; registrar venta/detalles; ajustar stock si es definido; marcar pedido Entregado y asociar venta.</td><td>Evitar vender dos veces y mantener pedido/venta/stock sincronizados.</td></tr>
+        <tr><td>Anular venta</td><td>Bloquear venta; devolver existencias cuando corresponda; reabrir el pedido asociado; marcar anulación y promover pedidos elegibles.</td><td>Reversión coherente de efectos relacionados.</td></tr>
+        <tr><td>Inventario</td><td>Bloquear productos; ajustar existencias; guardar ingresos/auditoría; reevaluar pedidos que pueden pasar a Listo.</td><td>Que stock y trazabilidad no queden desincronizados.</td></tr>
+        <tr><td>Pedidos, catálogo e historial</td><td>Crear o cambiar estados/productos/precios y dejar su historial asociado, según la operación.</td><td>Proteger transiciones, precios y auditoría frente a operaciones simultáneas.</td></tr>
+      </tbody>
+    </table>
+    <h3>ACID en este sistema</h3>
+    <ul>
+      <li><strong>Atomicidad:</strong> venta, detalles y descuento de stock se confirman juntos o se revierten juntos.</li>
+      <li><strong>Consistencia:</strong> validaciones, claves foráneas y reglas de negocio mantienen invariantes como stock suficiente y pedido no cerrado.</li>
+      <li><strong>Aislamiento:</strong> las filas críticas se bloquean con <code>SELECT ... FOR UPDATE</code> (<code>lockForUpdate()</code>) cuando el motor lo soporta.</li>
+      <li><strong>Durabilidad:</strong> después del commit, la base de datos conserva los cambios.</li>
+    </ul>
+    <h3>¿Qué pasa si dos vendedores venden la última unidad?</h3>
+    <ol>
+      <li>La primera transacción bloquea la fila del producto y ve la existencia disponible.</li>
+      <li>La segunda debe esperar ese bloqueo antes de leer/modificar la misma fila.</li>
+      <li>La primera descuenta y confirma; la segunda continúa, observa la existencia actualizada y falla la validación si ya no alcanza.</li>
+      <li>La excepción de negocio hace rollback de la segunda operación. La meta es que el stock no quede negativo.</li>
+    </ol>
+    <div class="warning"><strong>Matiz técnico importante:</strong> SQLite usado por las pruebas no reproduce el comportamiento real de <code>FOR UPDATE</code> de MySQL/InnoDB. Por eso las pruebas funcionales respaldan las reglas de negocio, pero una prueba de concurrencia real debe ejecutarse contra MySQL. No digas que esa concurrencia fue medida si no corriste esa prueba.</div>
+    <p><strong>Bloqueo pesimista:</strong> se bloquea la fila antes de cambiarla. Es adecuado para evitar que dos operaciones vendan simultáneamente la última unidad. Un bloqueo optimista usaría una versión/timestamp y detectaría el conflicto al guardar; no es el mecanismo principal usado aquí.</p>
+  </section>
+
+  <section>
+    <h2>8. Pagos: distinguir conceptos</h2>
+    <ul>
+      <li>Se registran formas de pago: efectivo, QR, transferencia y combinaciones mixtas (QR + efectivo o transacción + efectivo).</li>
+      <li>Para pagos mixtos, la aplicación valida que la suma de las partes coincida exactamente con el importe correspondiente.</li>
+      <li>Los pedidos registran el adelanto y su forma/desglose; al vender el pedido se registra el saldo cobrado.</li>
+      <li>Esto es <strong>registro de medios de pago</strong>, no integración con banco, QR dinámico ni pasarela. La recepción del dinero se confirma en el flujo del negocio.</li>
+      <li>La palabra “transacción” en el pago “Transacción + efectivo” describe el medio de pago; <strong>no</strong> es lo mismo que la transacción ACID de la base de datos.</li>
+    </ul>
+    <div class="box"><strong>Respuesta para “¿Qué tipo de transacciones implementaste?”</strong><br>Transacciones SQL locales y atómicas coordinadas por Laravel sobre la base relacional. No hay transacción distribuida entre varios servicios ni una transacción bancaria integrada.</div>
+  </section>
+
+  <section>
+    <h2>9. Seguridad, integridad y decisiones de datos</h2>
+    <ul>
+      <li><strong>Autenticación:</strong> acceso con usuario y contraseña; se regenera la sesión al iniciar sesión y se invalida al salir.</li>
+      <li><strong>Autorización:</strong> matriz de permisos para Administrador y Vendedor, Gates, middleware en rutas y controles de presentación; cambiar la URL no elude el permiso del servidor.</li>
+      <li><strong>Contraseñas:</strong> Laravel aplica hash configurado para el modelo; contraseñas no se deben guardar en texto plano ni incluir en la defensa.</li>
+      <li><strong>Fuerza bruta:</strong> limitador por combinación de usuario e IP y límite de solicitudes; respuesta de login genérica para reducir enumeración de usuarios.</li>
+      <li><strong>CSRF:</strong> tokens en formularios web; acciones de modificación usan métodos HTTP apropiados.</li>
+      <li><strong>SQLi:</strong> Eloquent/Query Builder y bindings para parámetros; no concatenar entrada del usuario en SQL.</li>
+      <li><strong>XSS:</strong> Blade escapa valores de salida con su interpolación normal; cabecera CSP limita scripts a origen propio.</li>
+      <li><strong>Auditoría:</strong> bitácora de seguridad, cambios de clientes, cambios de precios e ingresos de inventario.</li>
+    </ul>
+    <h3>Decisiones de modelado que vale la pena justificar</h3>
+    <ul>
+      <li><strong>Venta y productos:</strong> relación N:M resuelta con <code>venta_detalle</code>, que contiene cantidad, precio y subtotal.</li>
+      <li><strong>Precio histórico:</strong> conservar el precio por línea evita que un cambio posterior al precio del catálogo modifique ventas pasadas.</li>
+      <li><strong>Snapshot del cliente:</strong> conserva el nombre/documento/contacto utilizados al vender aunque el perfil cambie después.</li>
+      <li><strong>Pedido y productos:</strong> <code>pedido_items</code> guarda nombre/código y configuración histórica; <code>producto_id</code> puede ser nulo.</li>
+      <li><strong>Borrado lógico:</strong> productos se desactivan en vez de eliminarse para preservar referencias históricas.</li>
+      <li><strong>Dinero:</strong> columnas SQL usan <code>DECIMAL(10,2)</code>; en parte de la lógica PHP se convierten a float y se redondean. Como mejora, dinero en centavos enteros o aritmética decimal evitaría errores binarios de punto flotante.</li>
+      <li><strong>Índices y FK:</strong> índices en columnas de filtros y claves únicas/referenciales protegen integridad y ayudan a búsquedas; añadir índices también tiene coste de escritura/almacenamiento.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>10. Preguntas sencillas probables</h2>
+    <div class="question"><strong>1. ¿Qué problema resuelve?</strong><br>Centraliza ventas, inventario, clientes y pedidos; ayuda a evitar inconsistencias de stock y permite dar seguimiento a adelantos y estados.</div>
+    <div class="question"><strong>2. ¿Qué lenguaje usaste y por qué?</strong><br>PHP para el servidor, con Laravel. Encaja con el hosting elegido, el sistema previo y da una estructura MVC y componentes de seguridad ya probados.</div>
+    <div class="question"><strong>3. ¿Qué es MVC?</strong><br>Modelo representa datos/reglas; Vista muestra la interfaz; Controlador recibe la petición y coordina. Por ejemplo, Venta, <code>VentaController</code> y las vistas de ventas/comprobante.</div>
+    <div class="question"><strong>4. ¿Qué base de datos usa?</strong><br>MySQL 8 en Docker; el esquema es relacional y también puede funcionar en MariaDB conforme a la configuración.</div>
+    <div class="question"><strong>5. ¿Qué es una migración?</strong><br>Una versión del esquema escrita en código que permite crear o cambiar tablas de forma reproducible y mantener historial de cambios.</div>
+    <div class="question"><strong>6. ¿Qué es un ORM?</strong><br>Una capa que mapea tablas a objetos. Eloquent permite relaciones y consultas desde modelos; aun así debo cuidar rendimiento y revisar consultas complejas.</div>
+    <div class="question"><strong>7. ¿Qué hace una clave foránea?</strong><br>Impide que una referencia apunte a una fila inexistente y establece qué ocurre al borrar el registro padre, según la regla configurada.</div>
+    <div class="question"><strong>8. ¿Para qué sirven los roles?</strong><br>Separan tareas por mínimo privilegio: el vendedor registra ventas y pedidos; el administrador mantiene catálogo/inventario, usuarios, reportes y decisiones de anulación/aprobación.</div>
+    <div class="question"><strong>9. ¿Qué significa que el comprobante no es fiscal?</strong><br>Es un documento interno; no está conectado al servicio SIAT ni tiene los elementos necesarios para ser factura fiscal válida.</div>
+    <div class="question"><strong>10. ¿Qué aprendiste o qué fue lo más difícil?</strong><br>Respuesta personal: una línea sólida es explicar cómo mantuviste sincronizados el pedido, el stock y la venta cuando se vende o anula; prepara un ejemplo concreto de un error que resolviste.</div>
+  </section>
+
+  <section class="page-break">
+    <h2>11. Preguntas técnicas y difíciles</h2>
+    <div class="question"><strong>11. ¿Por qué una cabecera y una tabla de detalle para ventas?</strong><br>Una venta contiene varios productos y cada producto puede aparecer en muchas ventas. Es una relación muchos-a-muchos con atributos propios; la tabla intermedia registra cantidad y precio aplicado.</div>
+    <div class="question"><strong>12. ¿Cómo evitas stock negativo bajo concurrencia?</strong><br>La comprobación importante se hace dentro de la transacción, con filas de producto bloqueadas mediante <code>lockForUpdate()</code>. Después de esperar, la operación concurrente verifica el stock actualizado y se rechaza si no basta. La concurrencia debe probarse con MySQL.</div>
+    <div class="question"><strong>13. ¿Por qué no basta con validar stock antes de la transacción?</strong><br>Porque el stock puede cambiar entre la lectura y la escritura. Es una condición de carrera; la validación crítica y la modificación deben estar protegidas juntas.</div>
+    <div class="question"><strong>14. ¿Qué pasa si falla al guardar una línea de venta?</strong><br>La excepción sale de <code>DB::transaction()</code>; Laravel revierte los cambios de esa operación para que no quede cabecera sin detalle ni descuento parcial.</div>
+    <div class="question"><strong>15. ¿Qué nivel de aislamiento usas?</strong><br>El nivel lo define la configuración del motor y conexión (normalmente InnoDB con su aislamiento por defecto). El código complementa ese nivel con bloqueos pesimistas explícitos en filas críticas; no afirmar un nivel cambiado si no se configuró.</div>
+    <div class="question"><strong>16. ¿Qué diferencia hay entre ACID y las formas de pago?</strong><br>ACID describe garantías de una transacción de base de datos. Efectivo, QR o transferencia son medios de pago registrados; no implican que el sistema procese dinero electrónicamente.</div>
+    <div class="question"><strong>17. ¿Por qué se guarda el precio en venta_detalle?</strong><br>Es una fotografía del precio de venta en ese momento; enlazar solo al precio actual del catálogo alteraría la historia si el precio cambia.</div>
+    <div class="question"><strong>18. ¿Por qué snapshot del cliente si hay FK al cliente?</strong><br>La FK permite navegación e integridad; el snapshot preserva exactamente los datos impresos/registrados en esa operación. Cada uno cumple una función diferente.</div>
+    <div class="question"><strong>19. ¿Cómo previenes vender dos veces un pedido?</strong><br>Se bloquea la fila del pedido durante la conversión; se comprueba que no esté cerrado y se cambia a Entregado en la misma transacción que crea la venta y descuenta stock si corresponde.</div>
+    <div class="question"><strong>20. ¿Cómo funciona la anulación?</strong><br>El vendedor no anula directamente: la solicita con motivo. El administrador decide. La aprobación bloquea la venta y, en una transacción, la marca anulada, devuelve existencias si fue venta con stock y reabre el pedido asociado como Listo.</div>
+    <div class="question"><strong>21. ¿Qué es el problema N+1 y cómo lo mitigaste?</strong><br>Se produce cuando una consulta de lista dispara otra consulta por cada fila relacionada. Se usa eager loading con <code>with()</code> en pantallas que cargan ventas, pedidos, cliente y detalles. Debe revisarse con medición/profiling en rutas de alto volumen.</div>
+    <div class="question"><strong>22. ¿Qué estrategia de borrado aplicaste?</strong><br>Desactivación lógica para productos y restricciones o nulidad en FKs según la historia que se deba preservar; detalles hijos de ventas/pedidos pueden depender de su cabecera con cascada conforme al esquema.</div>
+    <div class="question"><strong>23. ¿Está en tercera forma normal?</strong><br>Se procura separar entidades y relaciones. Hay redundancia intencional de datos históricos —precio, snapshot y campos descriptivos de ítems— para conservar el estado de una operación; no se debe llamar a toda redundancia “mala” sin considerar propósito y dependencias.</div>
+    <div class="question"><strong>24. ¿Por qué DECIMAL y no FLOAT en SQL?</strong><br>DECIMAL representa importes con escala fija. FLOAT es aproximado y puede introducir errores binarios; aun así conviene evitar float también en lógica financiera y usar centavos enteros o biblioteca decimal.</div>
+    <div class="question"><strong>25. ¿Qué limitación tiene probar transacciones con SQLite?</strong><br>SQLite en memoria es útil para probar flujos y reglas rápidamente, pero no demuestra bloqueos row-level ni concurrencia como MySQL/InnoDB. Se necesita una suite adicional sobre el motor de producción para verificar ese aspecto.</div>
+    <div class="question"><strong>26. ¿Qué es una prueba funcional frente a una unitaria?</strong><br>La funcional recorre una operación con rutas, middleware, controlador y base de pruebas; la unitaria comprueba una unidad pequeña aislada, por ejemplo una rutina de generación de PDF.</div>
+    <div class="question"><strong>27. ¿Cómo evitas inyección SQL?</strong><br>Usar consultas parametrizadas de Eloquent/Query Builder, bindings en cualquier expresión SQL y nunca concatenar entrada cruda del usuario.</div>
+    <div class="question"><strong>28. ¿Cómo evitas XSS y CSRF?</strong><br>Las vistas Blade escapan salida normal; CSRF usa token de sesión en formularios. Son riesgos diferentes: XSS ejecuta contenido en el navegador; CSRF intenta enviar acciones usando una sesión existente.</div>
+    <div class="question"><strong>29. ¿Qué pasa si un Vendedor escribe /reportes directamente?</strong><br>La autorización se aplica en el servidor mediante middleware/permiso asociado a ruta; se responde 403. Ocultar un botón no sería suficiente por sí solo.</div>
+    <div class="question"><strong>30. ¿Qué mejorarías después?</strong><br>Medir rendimiento/cobertura; ejecutar pruebas de concurrencia en MySQL; usar aritmética decimal exacta en toda la lógica monetaria; diseñar backups y monitoreo de producción; integrar SIAT solo si ese requisito entra al alcance.</div>
+  </section>
+
+  <section>
+    <h2>12. Calidad, pruebas y despliegue</h2>
+    <p>La carpeta <code>tests/</code> contiene pruebas de acceso, módulos, páginas y utilidades de PDF/Excel. El conteo estático del código identifica <strong>199 métodos con nombre de prueba</strong>: 194 pruebas funcionales y 5 unitarias por sus archivos/clases. La suite está configurada para usar SQLite en memoria con aislamiento entre pruebas.</p>
+    <div class="warning"><strong>Resultado de ejecución al preparar esta guía:</strong> <code>docker compose exec -T app php artisan test --compact</code> terminó con 198 pruebas aprobadas y 1 fallida (2552 aserciones). La fallida está en <code>ModulosTest</code>, al esperar el texto “corrige el rechazado Nº 1” al abrir el formulario para rehacer un pedido personalizado. No afirmes que la suite está completamente verde hasta revisar ese fallo y volver a ejecutarla. El conteo de métodos no es una métrica de cobertura.</div>
+    <p>Se prueban, entre otros, login/bloqueo/permisos, operaciones de ventas e inventario, reglas de pedidos, historiales, exportaciones y salida PDF. No presentes un porcentaje de cobertura si no lo mediste.</p>
+    <p><strong>Desarrollo:</strong> Docker Compose define la aplicación PHP y MySQL. <strong>Despliegue:</strong> el repositorio documenta empaquetado para InfinityFree; al ser un alojamiento gratuito, hay que explicar límites de recursos, disponibilidad, consola y copias de seguridad.</p>
+  </section>
+
+  <section>
+    <h2>13. Mini glosario para repasar</h2>
+    <table>
+      <tbody>
+        <tr><th>Middleware</th><td>Filtro/capa que procesa una petición antes o después del controlador, por ejemplo autenticación o permisos.</td></tr>
+        <tr><th>ORM</th><td>Mapeo objeto-relacional que conecta clases con tablas.</td></tr>
+        <tr><th>PK / FK</th><td>Clave primaria que identifica una fila; clave foránea que referencia otra tabla.</td></tr>
+        <tr><th>Índice</th><td>Estructura que acelera búsquedas/ordenamiento a costa de espacio y mantenimiento al escribir.</td></tr>
+        <tr><th>Rollback / commit</th><td>Rollback revierte los cambios no confirmados; commit confirma y persiste la transacción.</td></tr>
+        <tr><th>Race condition</th><td>Resultado incorrecto por operaciones simultáneas cuyo orden afecta la lectura o escritura.</td></tr>
+        <tr><th>Hash / cifrado</th><td>Hash es de una vía y sirve para verificar contraseñas; cifrado es reversible con una clave. No almacenar contraseñas cifradas ni en texto plano.</td></tr>
+        <tr><th>Snapshot</th><td>Copia de valores relevantes en el momento de una operación para preservar su historia.</td></tr>
+        <tr><th>Normalización</th><td>Organizar tablas y dependencias para reducir duplicidad accidental y anomalías de actualización.</td></tr>
+        <tr><th>CSRF / XSS / SQLi</th><td>Falsificación de petición entre sitios / ejecución de contenido no confiable / manipulación de consultas SQL.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>14. Guion de demostración y preparación personal</h2>
+    <ol>
+      <li>Iniciar sesión con cada rol y señalar que el menú y las rutas protegidas cambian por permisos.</li>
+      <li>Buscar un producto, mostrar stock y su historial de precio.</li>
+      <li>Registrar una venta de prueba; mostrar el comprobante interno y el nuevo stock.</li>
+      <li>Registrar un pedido con adelanto válido; explicar su estado, reserva y flujo hasta venderlo.</li>
+      <li>Mostrar cliente/historial, reporte y la diferencia entre documento interno y factura fiscal.</li>
+      <li>Si es posible, mostrar ejecución de pruebas con el resultado real y no datos inventados.</li>
+    </ol>
+    <div class="tip">
+      <strong>Prepara estas respuestas personales antes de imprimir:</strong>
+      <ul>
+        <li>¿Cuál fue tu metodología y cómo la aplicaste en este trabajo?</li>
+        <li>¿Cómo obtuviste/validaste los requisitos con el negocio?</li>
+        <li>¿Qué partes desarrollaste personalmente y qué herramientas utilizaste?</li>
+        <li>¿Qué evidencia tienes de la mejora: pruebas, demostración o medición?</li>
+        <li>¿Qué limitaciones reconoces y cuál sería tu prioridad para la siguiente versión?</li>
+      </ul>
+    </div>
+  </section>
+
+  <p class="footer">Guía generada a partir del código y configuración del proyecto. Contrasta los datos personales, metodología, resultados de ejecución y estado del despliegue con tu experiencia antes de exponer.</p>
+</body>
+</html>

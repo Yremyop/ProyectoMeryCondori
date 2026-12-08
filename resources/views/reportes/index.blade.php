@@ -10,6 +10,7 @@
   <div class="report-tipo" role="group" aria-label="Tipo de reporte">
     <a href="{{ route('reportes.index', ['tipo' => 'ventas']) }}" class="chip {{ $tipo === 'ventas' ? 'is-on' : '' }}" @if ($tipo === 'ventas') aria-current="true" @endif>Ventas</a>
     <a href="{{ route('reportes.index', ['tipo' => 'pedidos']) }}" class="chip {{ $tipo === 'pedidos' ? 'is-on' : '' }}" @if ($tipo === 'pedidos') aria-current="true" @endif>Pedidos</a>
+    <a href="{{ route('reportes.index', ['tipo' => 'inventario']) }}" class="chip">Inventario</a>
   </div>
 </div>
 
