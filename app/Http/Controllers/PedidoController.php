@@ -38,8 +38,9 @@ class PedidoController extends Controller
             if (!$rechazado?->se_puede_rehacer || $rechazado->tipo_pedido !== $registro) {
                 return redirect()->route('pedidos.index')->with('error', 'Ese pedido no se puede volver a hacer: no está rechazado o ya se hizo de nuevo.');
             }
-            // Salvo que se vuelva de un envío con errores, el formulario se abre con los datos del rechazado (los lee old()).
-            if (!$request->session()->hasOldInput()) {
+            // Salvo que se vuelva de un envío con errores de este mismo formulario (trae pedido_origen_id), se abre con los
+            // datos del rechazado (los lee old()). Lo escrito en otro formulario que falló (p. ej. un cobro) no cuenta.
+            if (!$request->session()->hasOldInput('pedido_origen_id')) {
                 $request->session()->now('_old_input', $registro === 'personalizado'
                     ? $this->formularioDesde($rechazado) : $this->formularioDefinidoDesde($request, $rechazado));
             }

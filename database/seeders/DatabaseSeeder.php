@@ -80,7 +80,7 @@ class DatabaseSeeder extends Seeder
         // Catálogo real del almacén con imágenes (~500 productos). Las pruebas usan solo los datos de arriba.
         if (!app()->runningUnitTests()) {
             $this->call(CatalogoProductosSeeder::class);
-            $this->call(VentasDemoCuatroSemanasSeeder::class);
+            // Las ventas demo (VentasDemoCuatroSemanasSeeder) se cargan a mano, para que no lleguen al hosting.
         }
     }
 }
