@@ -2,6 +2,18 @@
 @section('titulo', 'Inventario')
 @section('nav', 'inventario')
 @section('sub', 'Control de stock de productos e insumos')
+@section('body-class', 'con-buscador-arriba')
+@section('buscador-encabezado')
+{{-- El campo pertenece al formulario de filtros (form=...): se combina con categoría, color, etc. --}}
+<div class="clientes-appbar-search" role="search">
+  <label for="buscar-inventario">Buscar</label>
+  <input id="buscar-inventario" type="search" name="buscar" form="inventario-filtros" value="{{ $buscar }}"
+         placeholder="Nombre o código del producto…" maxlength="100" autocomplete="off">
+  <div class="clientes-appbar-actions">
+    <button class="btn btn-primary btn-small" type="submit" form="inventario-filtros">Buscar</button>
+  </div>
+</div>
+@endsection
 
 @section('contenido')
 @php
@@ -14,9 +26,8 @@
     }
 @endphp
 <div class="card">
-  <form method="GET" action="{{ route('inventario.index') }}" class="filters"
+  <form method="GET" action="{{ route('inventario.index') }}" class="filters" id="inventario-filtros"
         data-live-search-form data-live-target="inventario">
-    
     <div class="field">
       <label>Categoría</label>
       <select name="categoria">

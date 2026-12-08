@@ -586,7 +586,7 @@
         });
       }
 
-      form.addEventListener('input', function (event) {
+      function alEscribir(event) {
         if (!event.target.matches('input[type="search"], input[type="text"]')) return;
         var clearLink = form.querySelector('[data-live-clear]');
         if (clearLink) clearLink.hidden = event.target.value.trim() === '';
@@ -596,6 +596,12 @@
           temporizador = null;
           actualizar(crearUrlFormulario(form), id);
         }, 275);
+      }
+
+      form.addEventListener('input', alEscribir);
+      // Campos del formulario que están fuera de él (atributo form=...), como el buscador del encabezado.
+      Array.prototype.forEach.call(form.elements, function (campo) {
+        if (!form.contains(campo)) campo.addEventListener('input', alEscribir);
       });
 
       form.addEventListener('change', function (event) {

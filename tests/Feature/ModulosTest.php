@@ -281,7 +281,8 @@ class ModulosTest extends TestCase
         $this->get(route('inventario.index'))
             ->assertOk()
             ->assertSee('data-live-search-form', false)
-            ->assertDontSee('name="buscar"', false) // el campo "Buscar producto" se quitó a propósito; se usa el buscador superior
+            ->assertSee('name="buscar"', false) // se busca en los filtros, por nombre o código; el buscador superior no se muestra
+            ->assertDontSee('data-global-search', false)
             ->assertSee('data-live-results="inventario"', false);
         $this->actingAs($this->admin);
         $this->get(route('reportes.index'))
@@ -463,9 +464,14 @@ class ModulosTest extends TestCase
             $nombres = $productos->getCollection()->pluck('nombre');
             return $nombres->contains('Parche Azul') && !$nombres->contains('Parche Rojo');
         });
+        // El buscador del catálogo (en los filtros, no el general del sistema) busca por código y por nombre.
+        $this->get('/productos')->assertSee('placeholder="Nombre o código del producto…"', false)->assertSee('form="catalogo-filtros"', false)->assertSee('id="catalogo-filtros"', false)->assertDontSee('data-global-search', false);
         $this->get('/productos?buscar=R1')->assertOk()->assertViewHas('productos', function ($productos) {
             $nombres = $productos->getCollection()->pluck('nombre');
             return $nombres->contains('Parche Rojo') && !$nombres->contains('Parche Azul');
+        })->assertSee('value="R1"', false);
+        $this->get('/productos?buscar=parche%20azul&color=Azul')->assertOk()->assertViewHas('productos', function ($productos) {
+            return $productos->getCollection()->pluck('nombre')->all() === ['Parche Azul'];
         });
         // El filtro "genérico" se retiró: un enlace antiguo muestra todos, incluidos los registros genéricos.
         $this->get('/productos?tipo=generico')->assertOk()->assertViewHas('tipoFiltro', '')->assertViewHas('productos', function ($productos) {
@@ -3640,6 +3646,14 @@ class ModulosTest extends TestCase
     {
         $p = $this->producto(['codigo' => 'RES1', 'nombre' => 'Parche Inventario', 'precio' => 10, 'stock' => 10]);
         $fila = fn () => $this->get('/inventario?buscar=RES1')->assertOk();
+
+        // El buscador del inventario (en los filtros, no el general del sistema) busca por código y por nombre.
+        $this->producto(['codigo' => 'OTR9', 'nombre' => 'Gorra Otra', 'stock' => 3]);
+        $this->get('/inventario')->assertSee('id="buscar-inventario"', false)->assertSee('form="inventario-filtros"', false)->assertSee('id="inventario-filtros"', false)->assertDontSee('data-global-search', false);
+        $this->get('/inventario?buscar=RES1')->assertSee('value="RES1"', false)
+            ->assertViewHas('productos', fn ($l) => $l->getCollection()->pluck('codigo')->all() === ['RES1']);
+        $this->get('/inventario?buscar=parche%20inventario')
+            ->assertViewHas('productos', fn ($l) => $l->getCollection()->pluck('codigo')->all() === ['RES1']);
 
         // Un pedido Listo reserva 4: stock 10, disponible 6.
         $pedido = $this->crearPedido($this->cliente(['nombre' => 'Luis Reserva']), $p, 4);

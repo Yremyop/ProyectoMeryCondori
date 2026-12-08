@@ -45,7 +45,10 @@ class PaginasTest extends TestCase
             ->assertSee('Ingresos por día')
             ->assertSee('Estado de pedidos')
             ->assertDontSee('Accesos rápidos')
+            ->assertDontSee('data-global-search', false) // el dashboard no tiene buscador
             ->assertDontSee('Usuarios'); // el vendedor no ve el menú de administración
+        $this->get('/clientes')->assertSee('clientes-appbar-search', false); // los demás módulos sí
+        $this->get('/ventas')->assertSee('data-global-search', false);
 
         $this->actingAs(Usuario::where('rol', 'Administrador')->first())
             ->get('/')->assertOk()->assertDontSee('Accesos rápidos');

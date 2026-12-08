@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=46">
+<link rel="stylesheet" href="{{ asset('css/style.css') }}?v=47">
 </head>
 <body class="@yield('body-class')">
 @php
@@ -83,9 +83,9 @@
 
       <div class="appbar-title"><h1>@yield('titulo', 'Bordados Teo')</h1></div>
 
-      @if ($activo === 'clientes')
-      @yield('buscador-encabezado')
-      @elseif ($activo !== 'reportes')
+      @if (View::hasSection('buscador-encabezado'))
+      @yield('buscador-encabezado') {{-- buscador propio del módulo (Clientes, Catálogo, Inventario) --}}
+      @elseif (!in_array($activo, ['reportes', 'dashboard'], true))
       <form class="appbar-search" method="GET" action="{{ route('buscar') }}" role="search"
             data-live-search-form data-live-target="busqueda" data-global-search
             data-suggestions-url="{{ route('buscar.sugerencias') }}">
@@ -162,6 +162,6 @@
     </main>
   </div>
 </div>
-<script src="{{ asset('js/app.js') }}?v=48" defer></script>
+<script src="{{ asset('js/app.js') }}?v=49" defer></script>
 </body>
 </html>

@@ -2,6 +2,18 @@
 @section('titulo', 'Catálogo')
 @section('nav', 'catalogo')
 @section('sub', 'Administración de productos bordados')
+@section('body-class', 'con-buscador-arriba')
+@section('buscador-encabezado')
+{{-- El campo pertenece al formulario de filtros (form=...): se combina con categoría, color, etc. --}}
+<div class="clientes-appbar-search" role="search">
+  <label for="buscar-catalogo">Buscar</label>
+  <input id="buscar-catalogo" type="search" name="buscar" form="catalogo-filtros" value="{{ $buscar }}"
+         placeholder="Nombre o código del producto…" maxlength="100" autocomplete="off">
+  <div class="clientes-appbar-actions">
+    <button class="btn btn-primary btn-small" type="submit" form="catalogo-filtros">Buscar</button>
+  </div>
+</div>
+@endsection
 
 @section('contenido')
 @php
@@ -18,7 +30,7 @@
   <div class="stack">
 
     <div class="card">
-      <form method="GET" action="{{ route('productos.index') }}" class="filters"
+      <form method="GET" action="{{ route('productos.index') }}" class="filters" id="catalogo-filtros"
             data-live-search-form data-live-target="productos">
         <div class="field">
           <label>Categoría</label>
